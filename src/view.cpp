@@ -742,6 +742,61 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
             } else if (dir_name == "case" || dir_name == "default" ||
                        dir_name == "break" || dir_name == "endswitch") {
                 throw ViewError("@" + std::string(dir_name) + " without @switch");
+            } else if (dir_name == "checked") {
+                // @checked(expr) → emits ' checked' when truthy
+                if (is_active() && eval_expr(args, vars)) emit(" checked");
+            } else if (dir_name == "selected") {
+                // @selected(expr) → emits ' selected' when truthy
+                if (is_active() && eval_expr(args, vars)) emit(" selected");
+            } else if (dir_name == "disabled") {
+                // @disabled(expr) → emits ' disabled' when truthy
+                if (is_active() && eval_expr(args, vars)) emit(" disabled");
+            } else if (dir_name == "readonly") {
+                // @readonly(expr) → emits ' readonly' when truthy
+                if (is_active() && eval_expr(args, vars)) emit(" readonly");
+            } else if (dir_name == "required") {
+                // @required(expr) → emits ' required' when truthy
+                if (is_active() && eval_expr(args, vars)) emit(" required");
+            } else if (dir_name == "class") {
+                // @class(['a' => cond, 'b']) — simplified: emits class="..." with truthy keys
+                // For now emit the args verbatim as a class attribute (simplified).
+                if (is_active()) {
+                    // args is typically an array literal; just emit as-is stripped of outer brackets
+                    std::string ca = trim(args);
+                    if (!ca.empty() && ca.front() == '[') ca = ca.substr(1);
+                    if (!ca.empty() && ca.back() == ']') ca.pop_back();
+                    // Find quoted string keys; emit them (skip conditional entries for now)
+                    std::string classes;
+                    std::size_t pos2 = 0;
+                    while (pos2 < ca.size()) {
+                        char q = 0;
+                        if (ca[pos2] == '\'' || ca[pos2] == '"') q = ca[pos2++];
+                        else { ++pos2; continue; }
+                        std::size_t end2 = ca.find(q, pos2);
+                        if (end2 == std::string::npos) break;
+                        std::string cls = ca.substr(pos2, end2 - pos2);
+                        pos2 = end2 + 1;
+                        // Check if followed by =>  expr (conditional)
+                        std::size_t arrow = ca.find("=>", pos2);
+                        std::size_t comma = ca.find(',', pos2);
+                        if (arrow != std::string::npos && (comma == std::string::npos || arrow < comma)) {
+                            // Conditional: "cls" => expr
+                            pos2 = arrow + 2;
+                            std::size_t vend = (comma != std::string::npos) ? comma : ca.size();
+                            std::string cond_expr = trim(ca.substr(pos2, vend - pos2));
+                            pos2 = vend;
+                            if (eval_expr(cond_expr, vars)) {
+                                if (!classes.empty()) classes += ' ';
+                                classes += cls;
+                            }
+                        } else {
+                            // Unconditional class
+                            if (!classes.empty()) classes += ' ';
+                            classes += cls;
+                        }
+                    }
+                    if (!classes.empty()) emit(" class=\"" + classes + "\"");
+                }
             }
             // Unknown directives are silently skipped (forward compatibility).
             continue;

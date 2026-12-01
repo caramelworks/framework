@@ -476,6 +476,48 @@ int main() {
             require(o3.find("default!") != std::string::npos, "@switch falls through to @default");
         }
 
+        // --- @checked / @selected / @disabled / @readonly / @required ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+            TemplateMap t{{"yes", TemplateData(true)}, {"no", TemplateData(false)}};
+
+            auto o1 = eng.render_string("<input@checked($yes)>", t);
+            require(o1 == "<input checked>", "@checked emits attribute when true");
+
+            auto o2 = eng.render_string("<input@checked($no)>", t);
+            require(o2 == "<input>", "@checked omits attribute when false");
+
+            auto o3 = eng.render_string("<option@selected($yes)>", t);
+            require(o3 == "<option selected>", "@selected when true");
+
+            auto o4 = eng.render_string("<input@disabled($yes)>", t);
+            require(o4 == "<input disabled>", "@disabled when true");
+
+            auto o5 = eng.render_string("<input@readonly($yes)>", t);
+            require(o5 == "<input readonly>", "@readonly when true");
+
+            auto o6 = eng.render_string("<input@required($yes)>", t);
+            require(o6 == "<input required>", "@required when true");
+        }
+
+        // --- @class directive ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+            TemplateMap t{{"active", TemplateData(true)}, {"hidden", TemplateData(false)}};
+
+            // Unconditional class
+            auto o1 = eng.render_string("<div@class(['flex', 'p-4'])>", t);
+            require(o1.find("flex") != std::string::npos, "@class unconditional class 'flex'");
+            require(o1.find("p-4") != std::string::npos, "@class unconditional class 'p-4'");
+
+            // Conditional class
+            auto o2 = eng.render_string("<div@class(['active' => $active, 'hidden' => $hidden])>", t);
+            require(o2.find("active") != std::string::npos,  "@class conditional true emitted");
+            require(o2.find("hidden") == std::string::npos,  "@class conditional false omitted");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {
