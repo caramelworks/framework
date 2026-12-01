@@ -1,0 +1,246 @@
+// tests/view.cpp — unit tests for the Blade-like template engine
+#include <caramel/view.hpp>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+namespace {
+void require(bool condition, const char *msg) {
+    if (!condition)
+        throw std::runtime_error(msg);
+}
+namespace fs = std::filesystem;
+
+// Helper: write a template file into a temp directory.
+struct TmpViews {
+    fs::path dir;
+    TmpViews() : dir(fs::temp_directory_path() /
+                     ("caramel_view_test_" + std::to_string(::getpid()))) {
+        fs::create_directories(dir);
+    }
+    ~TmpViews() { fs::remove_all(dir); }
+    void write(const std::string &name, const std::string &content) const {
+        // name like "layout" → dir/layout.blade.html
+        std::string rel = name;
+        for (char &c : rel)
+            if (c == '.') c = '/';
+        auto path = dir / (rel + ".blade.html");
+        fs::create_directories(path.parent_path());
+        std::ofstream f(path);
+        f << content;
+    }
+};
+} // namespace
+
+#include <unistd.h>
+
+int main() {
+    try {
+        // --- TemplateData: truthy ---
+        {
+            require(!caramel::view::TemplateData{nullptr}.truthy(), "null false");
+            require(!caramel::view::TemplateData{false}.truthy(), "false false");
+            require(!caramel::view::TemplateData{int64_t{0}}.truthy(), "0 false");
+            require(!caramel::view::TemplateData{""}.truthy(), "empty str false");
+            require(caramel::view::TemplateData{true}.truthy(), "true true");
+            require(caramel::view::TemplateData{int64_t{1}}.truthy(), "1 true");
+            require(caramel::view::TemplateData{"hi"}.truthy(), "str true");
+        }
+
+        // --- Literal output ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("Hello, world!");
+            require(out == "Hello, world!", "literal output");
+        }
+
+        // --- Variable interpolation (escaped) ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("Hello, {{ $name }}!", {{"name", "Alice"}});
+            require(out == "Hello, Alice!", "variable interpolation");
+        }
+
+        // --- HTML escaping in {{ }} ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("{{ $html }}", {{"html", "<script>alert('xss')</script>"}});
+            require(out == "&lt;script&gt;alert(&#039;xss&#039;)&lt;/script&gt;", "html escape");
+        }
+
+        // --- Raw output {!! !!} ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("{!! $html !!}", {{"html", "<b>bold</b>"}});
+            require(out == "<b>bold</b>", "raw output");
+        }
+
+        // --- Template comment stripped ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("before{{-- this is hidden --}}after");
+            require(out == "beforeafter", "comment stripped");
+        }
+
+        // --- @if / @else / @endif ---
+        {
+            caramel::view::Engine eng;
+            auto tmpl = "@if($show)visible@else hidden @endif";
+            auto t = eng.render_string(tmpl, {{"show", true}});
+            auto f = eng.render_string(tmpl, {{"show", false}});
+            require(t == "visible", "@if true");
+            require(f == " hidden ", "@if false → else");
+        }
+
+        // --- @if with negation ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("@if(!$admin)guest@endif", {{"admin", false}});
+            require(out == "guest", "@if(!$var)");
+        }
+
+        // --- @elseif ---
+        {
+            caramel::view::Engine eng;
+            auto tmpl = "@if($a)A@elseif($b)B@else C @endif";
+            require(eng.render_string(tmpl, {{"a", false}, {"b", true}}) == "B", "@elseif");
+            require(eng.render_string(tmpl, {{"a", false}, {"b", false}}) == " C ", "@else");
+        }
+
+        // --- @if string comparison ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("@if($env == 'production')prod@endif",
+                                          {{"env", "production"}});
+            require(out == "prod", "@if string ==");
+        }
+
+        // --- @foreach ---
+        {
+            caramel::view::Engine eng;
+            caramel::view::TemplateArray items = {
+                caramel::view::TemplateData{"Alice"},
+                caramel::view::TemplateData{"Bob"},
+            };
+            auto out = eng.render_string(
+                "@foreach($items as $item){{ $item }},@endforeach",
+                {{"items", items}});
+            require(out == "Alice,Bob,", "@foreach");
+        }
+
+        // --- @foreach empty array ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string(
+                "@foreach($items as $item){{ $item }}@endforeach",
+                {{"items", caramel::view::TemplateArray{}}});
+            require(out.empty(), "@foreach empty");
+        }
+
+        // --- @foreach missing variable (silent skip) ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("@foreach($missing as $item){{ $item }}@endforeach", {});
+            require(out.empty(), "@foreach missing var silent");
+        }
+
+        // --- Nested @if inside @foreach ---
+        {
+            caramel::view::Engine eng;
+            caramel::view::TemplateArray items = {
+                caramel::view::TemplateData{"yes"},
+                caramel::view::TemplateData{""},
+                caramel::view::TemplateData{"ok"},
+            };
+            auto out = eng.render_string(
+                "@foreach($items as $v)@if($v){{ $v }}@endif@endforeach",
+                {{"items", items}});
+            require(out == "yesok", "nested @if in @foreach");
+        }
+
+        // --- empty() expression ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("@if(empty($x))E@endif", {});
+            require(out == "E", "empty() on missing var");
+            auto out2 = eng.render_string("@if(empty($x))E@endif", {{"x", "hi"}});
+            require(out2.empty(), "empty() on non-empty var");
+        }
+
+        // --- isset() expression ---
+        {
+            caramel::view::Engine eng;
+            auto out = eng.render_string("@if(isset($x))Y@else N @endif", {{"x", "v"}});
+            require(out == "Y", "isset() set");
+            auto out2 = eng.render_string("@if(isset($x))Y@else N @endif", {});
+            require(out2 == " N ", "isset() not set");
+        }
+
+        // --- Dot-notation variable lookup ---
+        {
+            caramel::view::Engine eng;
+            caramel::view::TemplateMap user = {{"name", "Bob"}};
+            auto out = eng.render_string("{{ $user.name }}", {{"user", user}});
+            require(out == "Bob", "dot notation lookup");
+        }
+
+        // --- @include ---
+        {
+            TmpViews tv;
+            tv.write("greeting", "Hello, {{ $name }}!");
+            caramel::view::Engine eng(tv.dir);
+            tv.write("page", "Start @include('greeting') End");
+            auto out = eng.render("page", {{"name", "World"}});
+            require(out == "Start Hello, World! End", "@include");
+        }
+
+        // --- @extends / @section / @yield ---
+        {
+            TmpViews tv;
+            tv.write("layout", "<html>@yield('title')|@yield('body')</html>");
+            tv.write("child",
+                "@extends('layout')\n"
+                "@section('title')My Page@endsection\n"
+                "@section('body')Content@endsection\n");
+            caramel::view::Engine eng(tv.dir);
+            auto out = eng.render("child");
+            require(out == "<html>My Page|Content</html>", "@extends+@section+@yield");
+        }
+
+        // --- @yield with default ---
+        {
+            TmpViews tv;
+            tv.write("layout2", "@yield('sidebar','default sidebar')");
+            tv.write("child2", "@extends('layout2')\n@section('body')body@endsection\n");
+            caramel::view::Engine eng(tv.dir);
+            auto out = eng.render("child2");
+            require(out == "default sidebar", "@yield default");
+        }
+
+        // --- View static facade ---
+        {
+            caramel::view::Engine eng;
+            caramel::view::View::set_engine(&eng);
+            auto out = caramel::view::View::make_string("{{ $v }}", {{"v", "facade"}});
+            require(out == "facade", "View::make_string");
+            caramel::view::View::set_engine(nullptr);
+        }
+
+        // --- View facade without engine throws ---
+        {
+            caramel::view::View::set_engine(nullptr);
+            bool threw = false;
+            try { caramel::view::View::make("any"); }
+            catch (const caramel::view::ViewError &) { threw = true; }
+            require(threw, "View::make without engine throws");
+        }
+
+        std::cout << "view: all tests passed\n";
+        return 0;
+    } catch (const std::exception &e) {
+        std::cerr << "FAILED: " << e.what() << '\n';
+        return 1;
+    }
+}

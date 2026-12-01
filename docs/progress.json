@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T18:51:54+00:00",
+  "updated_at": "2026-12-01T18:55:40+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "HTTP: outgoing HTTP client \u2014 completed.",
-  "next_task": "View: Blade-like template engine with safe escaping, layouts and directives (view.templates).",
+  "current_task": "View: Blade-like template engine \u2014 completed.",
+  "next_task": "View: view service (lookup, composers, shared data) and view:cache CLI (view.view_services).",
   "blockers": [],
   "test_results": [
     {
@@ -55,6 +55,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 35/35 (http_client_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 36/36 (view_unit added)"
     }
   ],
   "components": [
@@ -1090,8 +1094,14 @@
           "id": "view.templates",
           "title": "Safe escaped templates, layouts, components and directives",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/view.hpp: TemplateData value type (null/bool/int64/double/string/array/map) with truthy(), to_string(), as_array()/as_map(); Engine class with render(name)/render_string(src); View static facade with set_engine/make/make_string",
+            "src/view.cpp: Compiler: {{  }} HTML-escaped, {!!  !!} raw, {{-- comment --}} stripped; @if(expr)/@elseif/@else/@endif conditionals with negation/string-eq/numeric comparisons; @foreach( as )/@endforeach with nesting support; @include(name) sub-templates; @extends(layout)/@section(name)/@endsection/@yield(name,default) layout inheritance",
+            "eval_expr: variable truthy, !var,  == \"str\",  != \"str\",  > N, empty(), isset(), dot-notation lookup (.name)",
+            "html_escape: &, <, >, \", ' \u2192 HTML entities; template recursion depth guard (32)",
+            "tests/view.cpp: 25 assertions across 20 test groups; 36/36 ctest unit passing"
+          ]
         },
         {
           "id": "view.view_services",

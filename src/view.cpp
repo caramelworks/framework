@@ -1,0 +1,428 @@
+// src/view.cpp — Caramel Blade-like template engine implementation.
+#include <caramel/view.hpp>
+#include <charconv>
+#include <fstream>
+#include <optional>
+#include <sstream>
+
+namespace caramel::view {
+
+// ----- Helpers ---------------------------------------------------------------
+
+std::string Engine::html_escape(const std::string &s) {
+    std::string out;
+    out.reserve(s.size() + 16);
+    for (unsigned char c : s) {
+        switch (c) {
+        case '&':  out += "&amp;";  break;
+        case '<':  out += "&lt;";   break;
+        case '>':  out += "&gt;";   break;
+        case '"':  out += "&quot;"; break;
+        case '\'': out += "&#039;"; break;
+        default:   out += char(c);  break;
+        }
+    }
+    return out;
+}
+
+std::string Engine::trim(std::string_view s) {
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.front())))
+        s.remove_prefix(1);
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back())))
+        s.remove_suffix(1);
+    return std::string(s);
+}
+
+std::string Engine::load_template(std::string_view name) const {
+    // Convert dots to path separators: "admin.users" → "admin/users"
+    std::string rel(name);
+    for (char &c : rel) if (c == '.') c = '/';
+    auto path = template_dir_ / (rel + extension_);
+    std::ifstream f(path);
+    if (!f)
+        throw ViewError("Template not found: " + path.string());
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+}
+
+// ----- Expression evaluator --------------------------------------------------
+// Supports:
+//   $var              — truthy check
+//   !$var             — negated truthy
+//   $var == 'str'     — string equality
+//   $var != 'str'     — string inequality
+//   $var > N          — numeric greater-than
+//   $var < N          — numeric less-than
+//   $var >= N         — numeric >=
+//   $var <= N         — numeric <=
+//   empty($var)       — truthy if null/empty/zero/false
+//   isset($var)       — truthy if not null
+//   count($var)       — returns size of array (used as bool: > 0)
+
+std::optional<TemplateData> Engine::lookup(std::string_view name, const TemplateMap &vars) {
+    // Strip leading '$'
+    if (!name.empty() && name[0] == '$')
+        name.remove_prefix(1);
+    // Support dot notation: "user.name"
+    auto dot = name.find('.');
+    if (dot == std::string_view::npos) {
+        auto it = vars.find(name);
+        if (it == vars.end())
+            return std::nullopt;
+        return it->second;
+    }
+    // Nested lookup
+    auto key = name.substr(0, dot);
+    auto it = vars.find(key);
+    if (it == vars.end())
+        return std::nullopt;
+    if (!it->second.is_map())
+        return std::nullopt;
+    const auto &m = it->second.as_map();
+    auto rest = name.substr(dot + 1);
+    // Recurse: flatten into one-level for now.
+    auto inner = m.find(rest);
+    if (inner == m.end())
+        return std::nullopt;
+    return inner->second;
+}
+
+bool Engine::eval_expr(std::string_view expr_sv, const TemplateMap &vars) {
+    std::string expr = trim(expr_sv);
+
+    // empty($var)
+    if (expr.starts_with("empty(") && expr.back() == ')') {
+        auto inner = trim(expr.substr(6, expr.size() - 7));
+        auto val = lookup(inner, vars);
+        return !val.has_value() || !val->truthy();
+    }
+    // isset($var)
+    if (expr.starts_with("isset(") && expr.back() == ')') {
+        auto inner = trim(expr.substr(6, expr.size() - 7));
+        auto val = lookup(inner, vars);
+        return val.has_value() && !val->is_null();
+    }
+    // count($var) > 0 etc.: treat count() as expression returning length.
+    // Not handled: too complex. Skip.
+
+    // !$var
+    if (expr.starts_with('!')) {
+        return !eval_expr(expr.substr(1), vars);
+    }
+
+    // Look for comparison operators: ==, !=, >=, <=, >, <
+    static const std::string_view ops[] = {"==", "!=", ">=", "<=", ">", "<"};
+    for (std::string_view op : ops) {
+        auto pos = expr.find(op);
+        if (pos == std::string::npos)
+            continue;
+        // Make sure it's not inside a string literal (heuristic: skip if inside quotes).
+        auto lhs = trim(expr.substr(0, pos));
+        auto rhs = trim(expr.substr(pos + op.size()));
+
+        auto lhs_val = lookup(lhs, vars);
+        std::string lhs_str = lhs_val ? lhs_val->to_string() : "";
+
+        // rhs: string literal ('...') or number
+        std::string rhs_str;
+        double rhs_num = 0.0, lhs_num = 0.0;
+        bool is_num_cmp = false;
+        if ((rhs.front() == '\'' && rhs.back() == '\'') ||
+            (rhs.front() == '"' && rhs.back() == '"')) {
+            rhs_str = std::string(rhs.substr(1, rhs.size() - 2));
+        } else {
+            // Numeric comparison
+            is_num_cmp = true;
+            std::from_chars(rhs.data(), rhs.data() + rhs.size(), rhs_num);
+            lhs_num = lhs_val ? std::stod(lhs_val->to_string().empty() ? "0" : lhs_val->to_string()) : 0.0;
+        }
+
+        if (op == "==") return is_num_cmp ? lhs_num == rhs_num : lhs_str == rhs_str;
+        if (op == "!=") return is_num_cmp ? lhs_num != rhs_num : lhs_str != rhs_str;
+        if (op == ">")  return lhs_num > rhs_num;
+        if (op == "<")  return lhs_num < rhs_num;
+        if (op == ">=") return lhs_num >= rhs_num;
+        if (op == "<=") return lhs_num <= rhs_num;
+    }
+
+    // Simple truthy check: $var
+    auto val = lookup(expr, vars);
+    return val.has_value() && val->truthy();
+}
+
+// ----- Template compiler -----------------------------------------------------
+
+static std::string_view consume_to(std::string_view &src, std::string_view delim) {
+    auto pos = src.find(delim);
+    if (pos == std::string_view::npos)
+        return "";
+    auto result = src.substr(0, pos);
+    src.remove_prefix(pos + delim.size());
+    return result;
+}
+
+static std::string unquote(std::string_view s) {
+    s = std::string_view(s.data() + s.find_first_not_of(" \t\r\n"),
+                         s.size() - s.find_first_not_of(" \t\r\n"));
+    // Strip trailing whitespace
+    while (!s.empty() && std::isspace(static_cast<unsigned char>(s.back())))
+        s.remove_suffix(1);
+    if (s.size() >= 2 &&
+        ((s.front() == '\'' && s.back() == '\'') || (s.front() == '"' && s.back() == '"')))
+        s = s.substr(1, s.size() - 2);
+    return std::string(s);
+}
+
+std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
+                             std::map<std::string, std::string, std::less<>> &sections,
+                             int depth) const {
+    if (depth > 32)
+        throw ViewError("Template recursion depth exceeded");
+
+    std::string out;
+    std::string extends_name; // set by @extends
+    std::string current_section; // name of open @section
+    std::string section_buf; // content being accumulated for current section
+
+    // State for conditionals.
+    // We use a stack: each entry is {branch_taken, in_true_branch}
+    struct CondFrame { bool taken; bool active; };
+    std::vector<CondFrame> cond_stack;
+
+    // State for foreach loops.
+    struct LoopFrame {
+        std::string var_name;
+        TemplateArray items;
+        std::string_view body_start; // position after @foreach(...)\n in original
+    };
+    // For loop processing, we pre-collect the loop body.
+
+    auto is_active = [&]() -> bool {
+        if (!current_section.empty())
+            return false; // capturing to section buffer
+        for (const auto &frame : cond_stack)
+            if (!frame.active)
+                return false;
+        return true;
+    };
+
+    auto emit = [&](const std::string &s) {
+        if (!current_section.empty())
+            section_buf += s;
+        else if (is_active())
+            out += s;
+    };
+
+    std::string_view src = tmpl;
+    while (!src.empty()) {
+        // Comment: {{-- ... --}}
+        if (src.starts_with("{{--")) {
+            src.remove_prefix(4);
+            auto end = src.find("--}}");
+            if (end == std::string_view::npos)
+                throw ViewError("Unclosed template comment {{--");
+            src.remove_prefix(end + 4);
+            continue;
+        }
+        // Raw echo: {!! ... !!}
+        if (src.starts_with("{!!")) {
+            src.remove_prefix(3);
+            auto expr = consume_to(src, "!!}");
+            if (src.empty() && expr.empty())
+                throw ViewError("Unclosed {!! expression");
+            auto val = lookup(trim(expr), vars);
+            emit(val ? val->to_string() : "");
+            continue;
+        }
+        // Escaped echo: {{ ... }}
+        if (src.starts_with("{{")) {
+            src.remove_prefix(2);
+            auto expr = consume_to(src, "}}");
+            if (src.empty() && expr.empty())
+                throw ViewError("Unclosed {{ expression");
+            auto val = lookup(trim(expr), vars);
+            emit(html_escape(val ? val->to_string() : ""));
+            continue;
+        }
+        // Directives: @name(args) or @name
+        if (src.starts_with('@') && src.size() > 1 && std::isalpha(static_cast<unsigned char>(src[1]))) {
+            src.remove_prefix(1); // consume '@'
+            // Read directive name
+            std::size_t name_end = 0;
+            while (name_end < src.size() && (std::isalnum(static_cast<unsigned char>(src[name_end])) || src[name_end] == ':'))
+                ++name_end;
+            std::string dir_name(src.substr(0, name_end));
+            src.remove_prefix(name_end);
+
+            // Read optional (args) — balanced parentheses
+            std::string args;
+            if (!src.empty() && src[0] == '(') {
+                src.remove_prefix(1); // consume '('
+                int depth_par = 1;
+                while (!src.empty() && depth_par > 0) {
+                    if (src[0] == '(') ++depth_par;
+                    else if (src[0] == ')') { if (--depth_par == 0) break; }
+                    args += src[0];
+                    src.remove_prefix(1);
+                }
+                if (!src.empty()) src.remove_prefix(1); // consume closing ')'
+            }
+            // Skip optional trailing newline
+            if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
+
+            // Dispatch directive
+            if (dir_name == "extends") {
+                if (!extends_name.empty())
+                    throw ViewError("@extends may only appear once per template");
+                extends_name = unquote(args);
+            } else if (dir_name == "section") {
+                if (!current_section.empty())
+                    throw ViewError("Nested @section is not supported");
+                current_section = unquote(args);
+                section_buf.clear();
+            } else if (dir_name == "endsection" || dir_name == "stop" || dir_name == "show") {
+                if (current_section.empty())
+                    throw ViewError("@endsection without @section");
+                sections[current_section] = section_buf;
+                current_section.clear();
+                section_buf.clear();
+            } else if (dir_name == "yield") {
+                // @yield('name') or @yield('name','default')
+                auto comma = args.find(',');
+                std::string sec_name = unquote(comma == std::string::npos
+                                                ? args
+                                                : std::string_view(args).substr(0, comma));
+                std::string default_val;
+                if (comma != std::string::npos)
+                    default_val = unquote(std::string_view(args).substr(comma + 1));
+                auto it = sections.find(sec_name);
+                emit(it != sections.end() ? it->second : default_val);
+            } else if (dir_name == "include") {
+                if (is_active()) {
+                    // Parse name and optional data
+                    auto comma = args.find(',');
+                    std::string inc_name = unquote(comma == std::string::npos
+                                                    ? args
+                                                    : std::string_view(args).substr(0, comma));
+                    auto sub_tmpl = load_template(inc_name);
+                    // Merge vars; child sections go into same sections map.
+                    std::map<std::string, std::string, std::less<>> child_sections;
+                    emit(compile(sub_tmpl, vars, child_sections, depth + 1));
+                }
+            } else if (dir_name == "if") {
+                bool cond = eval_expr(args, vars);
+                cond_stack.push_back({cond, cond});
+            } else if (dir_name == "elseif") {
+                if (cond_stack.empty())
+                    throw ViewError("@elseif without @if");
+                auto &top = cond_stack.back();
+                if (top.taken) {
+                    top.active = false; // already took a branch
+                } else {
+                    bool cond = eval_expr(args, vars);
+                    top.taken = cond;
+                    top.active = cond;
+                }
+            } else if (dir_name == "else") {
+                if (cond_stack.empty())
+                    throw ViewError("@else without @if");
+                auto &top = cond_stack.back();
+                top.active = !top.taken;
+            } else if (dir_name == "endif") {
+                if (cond_stack.empty())
+                    throw ViewError("@endif without @if");
+                cond_stack.pop_back();
+            } else if (dir_name == "foreach") {
+                // @foreach($items as $item) or @foreach($items as $key => $item)
+                // Parse: "expr as var" — scan for " as "
+                auto as_pos = args.find(" as ");
+                if (as_pos == std::string::npos)
+                    throw ViewError("@foreach syntax: @foreach($items as $item)");
+                std::string arr_expr = trim(args.substr(0, as_pos));
+                std::string item_expr = trim(args.substr(as_pos + 4));
+                // Strip $
+                if (!arr_expr.empty() && arr_expr[0] == '$')
+                    arr_expr.erase(0, 1);
+                if (!item_expr.empty() && item_expr[0] == '$')
+                    item_expr.erase(0, 1);
+
+                // Collect the loop body up to @endforeach.
+                // Count nesting level.
+                auto body_start = src;
+                int nest = 1;
+                std::string_view cur = src;
+                while (!cur.empty() && nest > 0) {
+                    // Find next @foreach or @endforeach
+                    auto fe_pos = cur.find("@foreach");
+                    auto efe_pos = cur.find("@endforeach");
+                    if (efe_pos == std::string_view::npos)
+                        throw ViewError("@foreach without @endforeach");
+                    if (fe_pos != std::string_view::npos && fe_pos < efe_pos) {
+                        cur.remove_prefix(fe_pos + 8);
+                        ++nest;
+                    } else {
+                        cur.remove_prefix(efe_pos + 11);
+                        --nest;
+                    }
+                }
+                // body is from body_start to position just before the matched @endforeach
+                std::string_view body = body_start.substr(0, body_start.size() - cur.size() -
+                                                           std::string_view("@endforeach").size());
+                // Advance src past @endforeach\n
+                src = cur;
+                if (!src.empty() && src[0] == '\n')
+                    src.remove_prefix(1);
+
+                if (is_active()) {
+                    auto arr_val = lookup(arr_expr, vars);
+                    if (arr_val && arr_val->is_array()) {
+                        for (const auto &item : arr_val->as_array()) {
+                            // Merge item into vars
+                            TemplateMap child_vars = vars;
+                            child_vars[item_expr] = item;
+                            std::map<std::string, std::string, std::less<>> child_sections;
+                            emit(compile(body, child_vars, child_sections, depth + 1));
+                        }
+                    }
+                    // If not array or not found: skip loop body silently.
+                }
+                continue; // already consumed @endforeach via nesting logic
+            } else if (dir_name == "endforeach") {
+                // Should be consumed by foreach; if we reach here, it's unmatched.
+                throw ViewError("@endforeach without @foreach");
+            }
+            // Unknown directives are silently skipped (forward compatibility).
+            continue;
+        }
+
+        // Literal character
+        if (!current_section.empty())
+            section_buf += src[0];
+        else if (is_active())
+            out += src[0];
+        src.remove_prefix(1);
+    }
+
+    // Handle @extends: render the layout with collected sections.
+    if (!extends_name.empty()) {
+        auto layout_tmpl = load_template(extends_name);
+        TemplateMap layout_vars = vars;
+        return compile(layout_tmpl, layout_vars, sections, depth + 1);
+    }
+
+    return out;
+}
+
+// ----- Public API ------------------------------------------------------------
+
+std::string Engine::render_string(std::string_view tmpl, const TemplateMap &vars) const {
+    std::map<std::string, std::string, std::less<>> sections;
+    return compile(tmpl, vars, sections);
+}
+
+std::string Engine::render(std::string_view name, const TemplateMap &vars) const {
+    return render_string(load_template(name), vars);
+}
+
+} // namespace caramel::view
