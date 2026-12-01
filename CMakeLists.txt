@@ -10,6 +10,7 @@ include(CTest)
 find_package(Threads REQUIRED)
 find_package(SQLite3 REQUIRED)
 find_package(OpenSSL REQUIRED)
+find_package(PNG QUIET)  # optional — enables Image::encode_png / decode_png
 option(CARAMEL_SANITIZE "Enable address and undefined behavior sanitizers" OFF)
 if(CARAMEL_SANITIZE)
   add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -272,11 +273,16 @@ if(BUILD_TESTING)
   target_link_libraries(jsonschema_unit PRIVATE caramel)
   add_test(NAME jsonschema_unit COMMAND jsonschema_unit)
 
-  add_executable(broadcasting_unit tests/broadcasting.cpp)
-
   add_executable(redis_unit tests/redis.cpp)
   target_link_libraries(redis_unit PRIVATE caramel)
   add_test(NAME redis_unit COMMAND redis_unit)
+
+  add_executable(image_unit tests/image.cpp)
+  target_link_libraries(image_unit PRIVATE caramel $<$<BOOL:${PNG_FOUND}>:PNG::PNG>)
+  target_compile_definitions(image_unit PRIVATE $<$<BOOL:${PNG_FOUND}>:CARAMEL_IMAGE_PNG=1>)
+  add_test(NAME image_unit COMMAND image_unit)
+
+  add_executable(broadcasting_unit tests/broadcasting.cpp)
   target_link_libraries(broadcasting_unit PRIVATE caramel)
   add_test(NAME broadcasting_unit COMMAND broadcasting_unit)
   add_executable(http_worker_unit tests/http_worker.cpp)

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T20:28:35Z",
+  "updated_at": "2026-12-01T20:32:27Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
   "current_task": "database.mysql or filesystem.remote",
-  "next_task": "image.images",
+  "next_task": "database.postgres",
   "blockers": [],
   "test_results": [
     {
@@ -882,8 +882,10 @@
           "id": "image.images",
           "title": "Core image transforms and safe native codec integration",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/image/image.hpp; Image RGBA buffer, bilinear resize, crop, fit, grayscale, flip, rotate_cw, brightness, contrast, blur; BMP/PPM encode+decode (pure C++); PNG via libpng; tests/image.cpp 47/47"
+          ]
         }
       ]
     },
