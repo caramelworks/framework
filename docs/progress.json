@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:15:54+00:00",
+  "updated_at": "2026-12-01T19:18:42+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "process + form_request \u2014 completed",
-  "next_task": "queue.drivers or collections.lazy",
+  "current_task": "lazy collection + bus dispatch \u2014 completed",
+  "next_task": "cache.tags or concurrency.tasks",
   "blockers": [],
   "test_results": [
     {
@@ -75,6 +75,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 44/44 (process_unit, form_request_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 46/46 (lazy_collection_unit, bus_unit added)"
     }
   ],
   "components": [
@@ -474,8 +478,10 @@
           "id": "bus.dispatch",
           "title": "Sync/async dispatch, middleware and after-commit behavior",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "bus_unit ctest #48; Dispatcher pipeline, dispatch_job, handler map, FakeDispatcher assert/replay/reset tested"
+          ]
         },
         {
           "id": "bus.chains_batches",
@@ -536,8 +542,10 @@
           "id": "collections.lazy",
           "title": "Lazy iteration, chunking and terminal operations",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "lazy_collection_unit ctest #47; range, filter, map, take/skip, take_while/skip_while, flat_map, chunk, unique, reduce, any/all_match/contains tested"
+          ]
         }
       ]
     },
