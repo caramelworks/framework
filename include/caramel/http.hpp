@@ -1,10 +1,13 @@
 #pragma once
 #include <caramel/container.hpp>
+#include <caramel/database/connection.hpp>
 #include <caramel/service_provider.hpp>
 #include <concepts>
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <typeinfo>
@@ -12,6 +15,46 @@
 #include <vector>
 
 namespace caramel {
+
+// ---------------------------------------------------------------------------
+// Routing helpers (used by resource<C>() and model-binding overloads)
+// ---------------------------------------------------------------------------
+namespace detail {
+
+// Convert a plural resource name to its singular form.
+// e.g. "users" → "user", "categories" → "category", "photos" → "photo"
+inline std::string route_singular(std::string_view name) {
+    // Use only the last path segment
+    size_t slash = name.rfind('/');
+    std::string_view s = (slash == std::string_view::npos) ? name : name.substr(slash + 1);
+    if (s.size() > 3 && s.ends_with("ies"))
+        return std::string(s.substr(0, s.size() - 3)) + "y";
+    if (s.size() > 2 && (s.ends_with("ses") || s.ends_with("xes") ||
+                          s.ends_with("zes") || s.ends_with("ches") || s.ends_with("shes")))
+        return std::string(s.substr(0, s.size() - 2));
+    if (s.size() > 1 && s.ends_with('s'))
+        return std::string(s.substr(0, s.size() - 1));
+    return std::string(s);
+}
+
+// Extract the last :param segment name from a route path.
+// "/users/:user_id" → "user_id";  "/a/:b/c/:d" → "d"
+inline std::string last_route_param(std::string_view path) {
+    size_t colon = path.rfind(':');
+    if (colon == std::string_view::npos) return "id";
+    size_t slash = path.find('/', colon);
+    if (slash == std::string_view::npos)
+        return std::string(path.substr(colon + 1));
+    return std::string(path.substr(colon + 1, slash - colon - 1));
+}
+
+} // namespace detail
+
+// A Model type M that exposes M::find(Connection&, int64_t) -> optional<M>.
+template <typename M>
+concept DatabaseModel = requires(db::Connection &conn, int64_t id) {
+    { M::find(conn, id) } -> std::same_as<std::optional<M>>;
+};
 
 struct Request {
     std::string method;
@@ -84,23 +127,105 @@ class Application {
     void group(std::string prefix, std::function<void(RouteGroup &)> callback);
     // Append a global middleware applied to every route (in registration order).
     void use(Middleware middleware);
-    // Typed controller member-function registration (GET only for now).
-    template <class Controller>
-    void get(std::string path, Response (Controller::*action)(const Request &)) {
-        if (!action)
-            throw std::invalid_argument("Controller action must not be null");
-        get(std::move(path), [action](const Request &request, Container &scope) {
-            return (scope.make<Controller>().get()->*action)(request);
-        });
+    // ---- Typed controller member-function registration (all HTTP verbs) ----
+#define CARAMEL_APP_CTRL_VERB_(verb)                                                  \
+    template <class C>                                                                 \
+    void verb(std::string path, Response (C::*action)(const Request &)) {             \
+        if (!action) throw std::invalid_argument("action must not be null");           \
+        verb(std::move(path), [action](const Request &req, Container &sc) {           \
+            return (sc.make<C>().get()->*action)(req);                                \
+        });                                                                            \
+    }                                                                                  \
+    template <class C>                                                                 \
+    void verb(std::string path, Response (C::*action)(const Request &) const) {       \
+        if (!action) throw std::invalid_argument("action must not be null");           \
+        verb(std::move(path), [action](const Request &req, Container &sc) {           \
+            return (sc.make<C>().get()->*action)(req);                                \
+        });                                                                            \
     }
-    template <class Controller>
-    void get(std::string path, Response (Controller::*action)(const Request &) const) {
-        if (!action)
-            throw std::invalid_argument("Controller action must not be null");
-        get(std::move(path), [action](const Request &request, Container &scope) {
-            return (scope.make<Controller>().get()->*action)(request);
-        });
+
+    CARAMEL_APP_CTRL_VERB_(get)
+    CARAMEL_APP_CTRL_VERB_(post)
+    CARAMEL_APP_CTRL_VERB_(put)
+    CARAMEL_APP_CTRL_VERB_(patch)
+    CARAMEL_APP_CTRL_VERB_(delete_)
+#undef CARAMEL_APP_CTRL_VERB_
+
+    // ---- resource<C>(name) — registers all 7 RESTful routes ----------------
+    // Routes are only registered for methods that actually exist on C.
+    // PUT and PATCH are both registered for update.
+    template <class C>
+    void resource(std::string name) {
+        if (!name.starts_with('/')) name = '/' + name;
+        std::string param = ":" + detail::route_singular(name) + "_id";
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.index(r) } -> std::convertible_to<Response>;
+                      })
+            get(name, &C::index);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.create(r) } -> std::convertible_to<Response>;
+                      })
+            get(name + "/create", &C::create);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.store(r) } -> std::convertible_to<Response>;
+                      })
+            post(name, &C::store);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.show(r) } -> std::convertible_to<Response>;
+                      })
+            get(name + "/" + param, &C::show);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.edit(r) } -> std::convertible_to<Response>;
+                      })
+            get(name + "/" + param + "/edit", &C::edit);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.update(r) } -> std::convertible_to<Response>;
+                      }) {
+            put(name + "/" + param, &C::update);
+            patch(name + "/" + param, &C::update);
+        }
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.destroy(r) } -> std::convertible_to<Response>;
+                      })
+            delete_(name + "/" + param, &C::destroy);
     }
+
+    // ---- Model-binding overloads: action receives (Request, Model) ---------
+    // The last :param in the path is used to look up the model by id.
+    // Requires db::Connection to be bound in the container.
+#define CARAMEL_APP_MODEL_VERB_(verb)                                                      \
+    template <class C, DatabaseModel M>                                                     \
+    void verb(std::string path, Response (C::*action)(const Request &, M)) {               \
+        if (!action) throw std::invalid_argument("action must not be null");                \
+        auto param = detail::last_route_param(path);                                        \
+        verb(std::move(path), [action, param](const Request &req, Container &sc) {         \
+            auto conn = sc.make<db::Connection>();                                          \
+            int64_t id = std::stoll(req.param(param));                                     \
+            auto model = M::find(*conn, id);                                                \
+            if (!model) return Response{"Not Found", 404, "text/plain", {}};               \
+            return (sc.make<C>().get()->*action)(req, *model);                             \
+        });                                                                                  \
+    }                                                                                        \
+    template <class C, DatabaseModel M>                                                     \
+    void verb(std::string path, Response (C::*action)(const Request &, const M &)) {       \
+        if (!action) throw std::invalid_argument("action must not be null");                \
+        auto param = detail::last_route_param(path);                                        \
+        verb(std::move(path), [action, param](const Request &req, Container &sc) {         \
+            auto conn = sc.make<db::Connection>();                                          \
+            int64_t id = std::stoll(req.param(param));                                     \
+            auto model = M::find(*conn, id);                                                \
+            if (!model) return Response{"Not Found", 404, "text/plain", {}};               \
+            return (sc.make<C>().get()->*action)(req, *model);                             \
+        });                                                                                  \
+    }
+
+    CARAMEL_APP_MODEL_VERB_(get)
+    CARAMEL_APP_MODEL_VERB_(post)
+    CARAMEL_APP_MODEL_VERB_(put)
+    CARAMEL_APP_MODEL_VERB_(patch)
+    CARAMEL_APP_MODEL_VERB_(delete_)
+#undef CARAMEL_APP_MODEL_VERB_
+
     Container &services();
     template <class T, class... Args>
         requires std::derived_from<T, ServiceProvider>
@@ -145,6 +270,101 @@ class RouteGroup {
     void group(std::string sub_prefix, std::function<void(RouteGroup &)> callback);
     // Append a middleware applied only to routes in this group (and nested groups).
     void middleware(Middleware mw);
+
+    // ---- Controller member-function overloads for all verbs ----------------
+#define CARAMEL_GRP_CTRL_VERB_(verb)                                                  \
+    template <class C>                                                                 \
+    void verb(std::string path, Response (C::*action)(const Request &)) {             \
+        if (!action) throw std::invalid_argument("action must not be null");           \
+        verb(std::move(path), ScopedHandler([action](const Request &req, Container &sc) { \
+            return (sc.make<C>().get()->*action)(req);                                \
+        }));                                                                           \
+    }                                                                                  \
+    template <class C>                                                                 \
+    void verb(std::string path, Response (C::*action)(const Request &) const) {       \
+        if (!action) throw std::invalid_argument("action must not be null");           \
+        verb(std::move(path), ScopedHandler([action](const Request &req, Container &sc) { \
+            return (sc.make<C>().get()->*action)(req);                                \
+        }));                                                                           \
+    }
+
+    CARAMEL_GRP_CTRL_VERB_(get)
+    CARAMEL_GRP_CTRL_VERB_(post)
+    CARAMEL_GRP_CTRL_VERB_(put)
+    CARAMEL_GRP_CTRL_VERB_(patch)
+    CARAMEL_GRP_CTRL_VERB_(delete_)
+#undef CARAMEL_GRP_CTRL_VERB_
+
+    // ---- resource<C>(name) — registers all 7 RESTful routes ----------------
+    template <class C>
+    void resource(std::string name) {
+        if (!name.starts_with('/')) name = '/' + name;
+        std::string param = ":" + detail::route_singular(name) + "_id";
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.index(r) } -> std::convertible_to<Response>;
+                      })
+            get(name, &C::index);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.create(r) } -> std::convertible_to<Response>;
+                      })
+            get(name + "/create", &C::create);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.store(r) } -> std::convertible_to<Response>;
+                      })
+            post(name, &C::store);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.show(r) } -> std::convertible_to<Response>;
+                      })
+            get(name + "/" + param, &C::show);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.edit(r) } -> std::convertible_to<Response>;
+                      })
+            get(name + "/" + param + "/edit", &C::edit);
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.update(r) } -> std::convertible_to<Response>;
+                      }) {
+            put(name + "/" + param, &C::update);
+            patch(name + "/" + param, &C::update);
+        }
+        if constexpr (requires(C &c, const Request &r) {
+                          { c.destroy(r) } -> std::convertible_to<Response>;
+                      })
+            delete_(name + "/" + param, &C::destroy);
+    }
+
+    // ---- Model-binding overloads -------------------------------------------
+#define CARAMEL_GRP_MODEL_VERB_(verb)                                                      \
+    template <class C, DatabaseModel M>                                                     \
+    void verb(std::string path, Response (C::*action)(const Request &, M)) {               \
+        if (!action) throw std::invalid_argument("action must not be null");                \
+        auto param = detail::last_route_param(path);                                        \
+        verb(std::move(path), ScopedHandler([action, param](const Request &req, Container &sc) { \
+            auto conn = sc.make<db::Connection>();                                          \
+            int64_t id = std::stoll(req.param(param));                                     \
+            auto model = M::find(*conn, id);                                                \
+            if (!model) return Response{"Not Found", 404, "text/plain", {}};               \
+            return (sc.make<C>().get()->*action)(req, *model);                             \
+        }));                                                                                \
+    }                                                                                       \
+    template <class C, DatabaseModel M>                                                     \
+    void verb(std::string path, Response (C::*action)(const Request &, const M &)) {       \
+        if (!action) throw std::invalid_argument("action must not be null");                \
+        auto param = detail::last_route_param(path);                                        \
+        verb(std::move(path), ScopedHandler([action, param](const Request &req, Container &sc) { \
+            auto conn = sc.make<db::Connection>();                                          \
+            int64_t id = std::stoll(req.param(param));                                     \
+            auto model = M::find(*conn, id);                                                \
+            if (!model) return Response{"Not Found", 404, "text/plain", {}};               \
+            return (sc.make<C>().get()->*action)(req, *model);                             \
+        }));                                                                                \
+    }
+
+    CARAMEL_GRP_MODEL_VERB_(get)
+    CARAMEL_GRP_MODEL_VERB_(post)
+    CARAMEL_GRP_MODEL_VERB_(put)
+    CARAMEL_GRP_MODEL_VERB_(patch)
+    CARAMEL_GRP_MODEL_VERB_(delete_)
+#undef CARAMEL_GRP_MODEL_VERB_
 
   private:
     friend class Application;

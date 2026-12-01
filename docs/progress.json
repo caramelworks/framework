@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Routing controllers, resource routes and route model binding.",
-  "next_task": "Cache stores (file + array drivers), TTL, remember, atomic locks.",
+  "current_task": "Cache stores (file + array drivers), TTL, remember, atomic locks.",
+  "next_task": "Validation rules: declarative rules, nested data, error messages, validated output.",
   "blockers": [],
   "test_results": [
     {
@@ -274,8 +274,14 @@
           "id": "routing.controllers",
           "title": "Controller DI, resources and route model binding",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/http.hpp: all-verb controller member-function overloads (mutable + const) on Application and RouteGroup via CARAMEL_APP_CTRL_VERB_ / CARAMEL_GRP_CTRL_VERB_ macros",
+            "resource<C>(name): auto-detects index/create/store/show/edit/update/destroy via if constexpr requires; registers GET+GET+POST+GET+GET+PUT+PATCH+DELETE; path normalisation to leading /",
+            "DatabaseModel concept: M::find(Connection&, int64_t) -> optional<M>; model-binding overloads for all verbs on Application and RouteGroup; last_route_param extracts :param name from path",
+            "detail::route_singular() helper: plurals → singular (ies→y, es stripping, trailing s)",
+            "tests/controllers.cpp: 30 assertions covering route_singular, last_route_param, all verb registration, full/partial resource, group resource, param naming, model-binding compile + dispatch"
+          ]
         },
         {
           "id": "routing.middleware",
