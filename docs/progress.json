@@ -856,8 +856,12 @@
           "id": "filesystem.remote",
           "title": "Remote disks, temporary URLs and stream operations",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/filesystem/remote.hpp: HttpRemoteDisk (plain REST), S3Disk (AWS Sig V4 via OpenSSL HMAC-SHA256), RemoteStorageManager",
+            "tests/remote_storage.cpp: 24/24 assertions with Http::fake(); sha256/hmac_sha256 known test vectors verified",
+            "67/67 ctest unit passing"
+          ]
         }
       ]
     },

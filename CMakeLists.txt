@@ -282,6 +282,10 @@ if(BUILD_TESTING)
   target_compile_definitions(image_unit PRIVATE $<$<BOOL:${PNG_FOUND}>:CARAMEL_IMAGE_PNG=1>)
   add_test(NAME image_unit COMMAND image_unit)
 
+  add_executable(remote_storage_unit tests/remote_storage.cpp)
+  target_link_libraries(remote_storage_unit PRIVATE caramel OpenSSL::Crypto)
+  add_test(NAME remote_storage_unit COMMAND remote_storage_unit)
+
   add_executable(broadcasting_unit tests/broadcasting.cpp)
   target_link_libraries(broadcasting_unit PRIVATE caramel)
   add_test(NAME broadcasting_unit COMMAND broadcasting_unit)
