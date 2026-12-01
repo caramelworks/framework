@@ -199,6 +199,60 @@ void Application::add_route(std::string method, std::string path, ScopedHandler 
 static Application::ScopedHandler wrap(Application::Handler handler) {
     return [h = std::move(handler)](const Request &req, Container &) { return h(req); };
 }
+// ---- RouteGroup -----------------------------------------------------------
+std::string RouteGroup::full_path(const std::string &sub) const {
+    // Strip trailing slash from prefix; ensure sub starts with /.
+    std::string p = prefix_;
+    while (!p.empty() && p.back() == '/')
+        p.pop_back();
+    if (!sub.empty() && sub.front() != '/')
+        p += '/';
+    p += sub;
+    return p;
+}
+void RouteGroup::get(std::string path, Handler h) {
+    app_.add_route("GET", full_path(path), wrap(std::move(h)));
+}
+void RouteGroup::get(std::string path, ScopedHandler h) {
+    app_.add_route("GET", full_path(path), std::move(h));
+}
+void RouteGroup::post(std::string path, Handler h) {
+    app_.add_route("POST", full_path(path), wrap(std::move(h)));
+}
+void RouteGroup::post(std::string path, ScopedHandler h) {
+    app_.add_route("POST", full_path(path), std::move(h));
+}
+void RouteGroup::put(std::string path, Handler h) {
+    app_.add_route("PUT", full_path(path), wrap(std::move(h)));
+}
+void RouteGroup::put(std::string path, ScopedHandler h) {
+    app_.add_route("PUT", full_path(path), std::move(h));
+}
+void RouteGroup::patch(std::string path, Handler h) {
+    app_.add_route("PATCH", full_path(path), wrap(std::move(h)));
+}
+void RouteGroup::patch(std::string path, ScopedHandler h) {
+    app_.add_route("PATCH", full_path(path), std::move(h));
+}
+void RouteGroup::delete_(std::string path, Handler h) {
+    app_.add_route("DELETE", full_path(path), wrap(std::move(h)));
+}
+void RouteGroup::delete_(std::string path, ScopedHandler h) {
+    app_.add_route("DELETE", full_path(path), std::move(h));
+}
+void RouteGroup::group(std::string sub_prefix, std::function<void(RouteGroup &)> callback) {
+    if (!callback)
+        throw std::invalid_argument("Route group callback must not be null");
+    RouteGroup nested(app_, full_path(sub_prefix));
+    callback(nested);
+}
+void Application::group(std::string prefix, std::function<void(RouteGroup &)> callback) {
+    if (!callback)
+        throw std::invalid_argument("Route group callback must not be null");
+    RouteGroup grp(*this, std::move(prefix));
+    callback(grp);
+}
+// ---------------------------------------------------------------------------
 void Application::get(std::string path, Handler h) { add_route("GET", std::move(path), wrap(std::move(h))); }
 void Application::get(std::string path, ScopedHandler h) { add_route("GET", std::move(path), std::move(h)); }
 void Application::post(std::string path, Handler h) { add_route("POST", std::move(path), wrap(std::move(h))); }

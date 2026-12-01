@@ -59,6 +59,7 @@ struct RouteInfo {
     std::string method;
     std::string path;
 };
+class RouteGroup;
 class Application {
   public:
     using Handler = std::function<Response(const Request &)>;
@@ -77,6 +78,7 @@ class Application {
     void patch(std::string path, ScopedHandler handler);
     void delete_(std::string path, Handler handler);
     void delete_(std::string path, ScopedHandler handler);
+    void group(std::string prefix, std::function<void(RouteGroup &)> callback);
     // Typed controller member-function registration (GET only for now).
     template <class Controller>
     void get(std::string path, Response (Controller::*action)(const Request &)) {
@@ -109,10 +111,36 @@ class Application {
     int run(int argc, char **argv);
 
   private:
+    friend class RouteGroup;
     bool needs_provider(const std::type_info &type) const;
     void add_provider(const std::type_info &type, std::unique_ptr<ServiceProvider> provider);
     void add_route(std::string method, std::string path, ScopedHandler handler);
     struct Impl;
     std::unique_ptr<Impl> impl_;
+};
+
+// A fluent builder returned by Application::group() for registering routes under a shared prefix.
+class RouteGroup {
+  public:
+    using Handler = Application::Handler;
+    using ScopedHandler = Application::ScopedHandler;
+    void get(std::string path, Handler h);
+    void get(std::string path, ScopedHandler h);
+    void post(std::string path, Handler h);
+    void post(std::string path, ScopedHandler h);
+    void put(std::string path, Handler h);
+    void put(std::string path, ScopedHandler h);
+    void patch(std::string path, Handler h);
+    void patch(std::string path, ScopedHandler h);
+    void delete_(std::string path, Handler h);
+    void delete_(std::string path, ScopedHandler h);
+    void group(std::string sub_prefix, std::function<void(RouteGroup &)> callback);
+
+  private:
+    friend class Application;
+    RouteGroup(Application &app, std::string prefix) : app_(app), prefix_(std::move(prefix)) {}
+    std::string full_path(const std::string &sub) const;
+    Application &app_;
+    std::string prefix_;
 };
 } // namespace caramel

@@ -130,6 +130,39 @@ int main() {
             require(t.body == "hello", "text body");
         }
 
+        // --- Route groups ---
+        {
+            caramel::Application app;
+            app.group("/api", [](caramel::RouteGroup &g) {
+                g.get("/users", [](const auto &) { return caramel::Response{""}; });
+                g.post("/users", [](const auto &) { return caramel::Response{""}; });
+                g.group("/admin", [](caramel::RouteGroup &sub) {
+                    sub.get("/stats", [](const auto &) { return caramel::Response{""}; });
+                });
+            });
+            app.get("/health", [](const auto &) { return caramel::Response{""}; });
+            require(app.routes().size() == 4, "group route count");
+            auto paths = std::vector<std::string>{};
+            for (const auto &r : app.routes())
+                paths.push_back(r.method + " " + r.path);
+            require(std::find(paths.begin(), paths.end(), "GET /api/users") != paths.end(), "group GET /api/users");
+            require(std::find(paths.begin(), paths.end(), "POST /api/users") != paths.end(), "group POST /api/users");
+            require(std::find(paths.begin(), paths.end(), "GET /api/admin/stats") != paths.end(), "nested group route");
+            require(std::find(paths.begin(), paths.end(), "GET /health") != paths.end(), "top-level route after group");
+        }
+
+        // --- Route group null callback rejected ---
+        {
+            caramel::Application app;
+            bool rejected = false;
+            try {
+                app.group("/api", std::function<void(caramel::RouteGroup &)>{});
+            } catch (const std::invalid_argument &) {
+                rejected = true;
+            }
+            require(rejected, "null group callback not rejected");
+        }
+
         std::cout << "http: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {

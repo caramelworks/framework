@@ -4,7 +4,7 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Routing parameters: named path segments, type constraints and route model binding.",
+  "current_task": "Middleware: global/route middleware pipeline and exception boundaries.",
   "next_task": "Support/Collections: strings, arrays, collection transforms and lazy iteration.",
   "blockers": [],
   "test_results": [
@@ -256,15 +256,19 @@
           "id": "routing.routes",
           "title": "Verbs, parameters, constraints and dispatch precedence",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/http.cpp; all 5 HTTP verbs; :param segments via httplib PathParamsMatcher; param()/has_param() accessors; tests/http_params.py integration: single/multi param, static coexistence, 404 on missing segment"
+          ]
         },
         {
           "id": "routing.groups",
           "title": "Groups, prefixes, names and URL generation",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/http.cpp; RouteGroup with prefix prepending, nested groups, all 5 verbs; null callback rejection; 4-route registration test"
+          ]
         },
         {
           "id": "routing.controllers",
