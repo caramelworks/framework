@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Support/Time utilities: dates, clocks, durations, deterministic testing.",
-  "next_task": "Encryption: authenticated encryption (AES-256-GCM), key rotation and failure handling.",
+  "current_task": "Encryption: authenticated encryption (AES-256-GCM), key rotation and failure handling.",
+  "next_task": "Support utilities: array helpers, path utilities, identifiers (UUIDs).",
   "blockers": [],
   "test_results": [
     {
@@ -896,8 +896,12 @@
           "id": "support.time",
           "title": "Dates, clocks, durations and deterministic testing",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/support/time.hpp: CarbonTime (UTC immutable value type); create/parse/from_timestamp; year/month/day/hour/minute/second/day_of_week/day_of_year; format/to_iso8601/to_date_string/to_time_string; add/sub seconds/minutes/hours/days/weeks/months/years (calendar-aware); diff_in_seconds/minutes/hours/days; comparisons; start_of_day/end_of_day; is_past/is_future/is_today",
+            "TestClock: freeze(ct)/freeze_at(y,m,d,...)/advance(s)/reset() global clock override for deterministic tests; ClockState singleton with mutex",
+            "tests/support_time.cpp: 63 assertions across 19 test groups; 23/23 ctest passing"
+          ]
         },
         {
           "id": "support.utilities",
