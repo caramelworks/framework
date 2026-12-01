@@ -3,6 +3,7 @@
 #include <caramel/container.hpp>
 #include <caramel/database/connection.hpp>
 #include <caramel/service_provider.hpp>
+#include <caramel/validation/validator.hpp>
 #include <concepts>
 #include <filesystem>
 #include <fstream>
@@ -90,6 +91,18 @@ struct Request {
     // All top-level key/value pairs from the body (string values only for
     // JSON objects; arrays and nested objects are skipped).
     std::map<std::string, std::string, std::less<>> all_input() const;
+
+    // Validate the request body against the given rules (same syntax as
+    // Validator::make). Returns the validated input map on success; throws
+    // ValidationException on failure.
+    // Example:
+    //   auto data = req.validate({{"name", {"required", "max:255"}},
+    //                             {"age",  {"required", "integer", "min:0"}}});
+    Validator::Input validate(const Validator::Rules &rules) const {
+        Validator::Input in;
+        for (const auto &[k, v] : all_input()) in[k] = v;
+        return Validator::make(in, rules).validated();
+    }
 };
 
 struct Response {

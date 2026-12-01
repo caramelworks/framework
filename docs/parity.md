@@ -68,9 +68,9 @@
 | Performance vs Laravel | partial | benchmarks/http_bench.py: 18-33k req/s on i7-8550U; no PHP head-to-head yet |
 | macOS CI | partial | .github/workflows/ci.yml includes macOS 14 job; full pass not confirmed |
 | Live MySQL / PostgreSQL integration | not started | Needs external test DB; wire protocol implemented but untested end-to-end |
-| Blade component / slot syntax | not started | @component / @slot not yet parsed |
-| Rate limiting middleware | not started | No RateLimiter implementation yet |
-| CSRF middleware | not started | No CSRF token generation/validation yet |
+| Blade component / slot syntax | verified | tests/view.cpp: @component/@slot/@endslot/@endcomponent with named+default slots |
+| Rate limiting middleware | verified | tests/security.cpp: Throttle sliding-window, 429, X-RateLimit-* headers |
+| CSRF middleware | verified | tests/security.cpp: double-submit HMAC-SHA256 cookie, 419 on mismatch |
 
 "Verified" describes specific tested behavior, not an entire component by implication.
 
@@ -78,3 +78,6 @@ Progress inventory/viewer: verified weighted calculation, read-only rendering,
 malformed-data rejection (`tests/progress.py`). See [progress.json](progress.json)
 for weighted feature status and [tracking method](progress-tracking.md).
 All 38 upstream component directories are represented.
+| Named route URL generation | verified | tests/routing_url.cpp: app.url(name, params), :param substitution, throws for unknown |
+| Response::file / download | verified | tests/routing_url.cpp: auto MIME detection (20+ types), Content-Disposition, 404 on missing |
+| Request::input / filled / all_input | verified | tests/request_input.cpp: JSON + form-encoded body parsing, percent-decoding, default values |

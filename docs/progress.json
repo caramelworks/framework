@@ -4,7 +4,7 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "http.file_response",
+  "current_task": "http.request_input",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -147,6 +147,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 69/69 (routing_url_unit extended: Response::file, download, MIME types)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 70/70 (request_input_unit added: Request::input/filled/all_input)"
     }
   ],
   "components": [

@@ -1,5 +1,6 @@
-/// tests/request_input.cpp — unit tests for Request::input(), filled(), all_input()
+/// tests/request_input.cpp — unit tests for Request::input(), filled(), all_input(), validate()
 #include <caramel/http.hpp>
+#include <caramel/validation/validator.hpp>
 #include <iostream>
 #include <string>
 
@@ -99,8 +100,37 @@ static void test_no_body() {
     require(r.all_input().empty(),            "all_input empty without body");
 }
 
+static void test_validate_pass() {
+    std::cout << "\n[Request::validate — passes]\n";
+    auto r = make_json(R"({"name":"Alice","email":"alice@example.com"})");
+    auto data = r.validate({{"name", {"required"}}, {"email", {"required"}}});
+    require(data.at("name") == "Alice",              "validate returns name");
+    require(data.at("email") == "alice@example.com", "validate returns email");
+}
+
+static void test_validate_fail_throws() {
+    std::cout << "\n[Request::validate — throws on failure]\n";
+    auto r = make_json(R"({"name":""})");
+    bool threw = false;
+    try {
+        r.validate({{"name", {"required"}}, {"email", {"required"}}});
+    } catch (const caramel::ValidationException &) {
+        threw = true;
+    }
+    require(threw, "validate() throws ValidationException on failure");
+}
+
+static void test_validate_form() {
+    std::cout << "\n[Request::validate — form-encoded body]\n";
+    auto r = make_form("age=25&active=1");
+    auto data = r.validate({{"age", {"required", "integer"}},
+                            {"active", {"required"}}});
+    require(data.at("age") == "25",    "validate form integer field");
+    require(data.at("active") == "1",  "validate form flag field");
+}
+
 int main() {
-    std::cout << "=== Request::input / filled / all_input ===\n";
+    std::cout << "=== Request::input / filled / all_input / validate ===\n";
     test_json_input();
     test_json_null_field();
     test_json_filled();
@@ -109,6 +139,9 @@ int main() {
     test_all_input_json();
     test_all_input_form();
     test_no_body();
+    test_validate_pass();
+    test_validate_fail_throws();
+    test_validate_form();
     std::cout << "\nResult: " << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;
 }
