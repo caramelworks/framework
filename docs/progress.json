@@ -5,7 +5,7 @@
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
   "current_task": "Console commands: application commands, arguments/options and generation.",
-  "next_task": "Database relationships: hasOne, hasMany, belongsTo, belongsToMany, eager loading.",
+  "next_task": "Model scopes, soft deletes, observers and events.",
   "blockers": [],
   "test_results": [
     {
@@ -560,8 +560,17 @@
           "id": "database.relationships",
           "title": "Relations, eager loading, constraints and N+1 prevention",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/database/relations.hpp: free-function helpers in caramel::db::relations namespace (non-intrusive)",
+            "has_one<Related>(conn, owner, fk): first Related with matching fk",
+            "has_many<Related>(conn, owner, fk): all Related with matching fk",
+            "belongs_to<Owner>(conn, owned, fk): Owner from fk column value",
+            "belongs_to_many<Related>(conn, owner, pivot, lk, fk): many-to-many via pivot table",
+            "eager_load_has_many<Related>(conn, owners, fk): batch load in one query \u2192 map<owner_id, vector<Related>>",
+            "eager_load_belongs_to<Owner>(conn, owned_list, fk): batch load \u2192 map<owner_id, Owner> (deduplicates)",
+            "tests/relations.cpp: 20 assertions across 7 test groups; 26/26 ctest passing"
+          ]
         },
         {
           "id": "database.scopes_events",
