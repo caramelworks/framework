@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:13:25+00:00",
+  "updated_at": "2026-12-01T19:15:54+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "console.schedule \u2014 completed",
-  "next_task": "queue.drivers or process.process",
+  "current_task": "process + form_request \u2014 completed",
+  "next_task": "queue.drivers or collections.lazy",
   "blockers": [],
   "test_results": [
     {
@@ -71,6 +71,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 42/42 (schedule_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 44/44 (process_unit, form_request_unit added)"
     }
   ],
   "components": [
@@ -936,8 +940,10 @@
           "id": "process.process",
           "title": "Public process API, streaming I/O, timeouts, pools and fakes",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "process_unit ctest #45; FakeProcess, assert_ran, throw_if_failed, PendingProcess.path(), real echo/false tested"
+          ]
         }
       ]
     },
@@ -1116,8 +1122,10 @@
           "id": "validation.form_requests",
           "title": "Form requests, authorization and HTTP error mapping",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "form_request_unit ctest #46; authorize(), rules(), safe_validate(), only/except/merge, AuthorizationException tested"
+          ]
         }
       ]
     },
