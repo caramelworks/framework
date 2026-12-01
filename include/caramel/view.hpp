@@ -16,6 +16,11 @@
 //   @endforelse           End forelse
 //   @unless(expr)         Renders block when expr is falsy (inverse @if)
 //   @endunless            End unless
+//   @switch($var)         Switch on variable value
+//   @case('value')        Case arm (string comparison)
+//   @default              Default case arm
+//   @break                End case arm
+//   @endswitch            End switch
 //   @include('name')      Include another template
 //   @extends('name')      Inherit layout (must be first directive)
 //   @section('name')      Define named section content
