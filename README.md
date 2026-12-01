@@ -26,3 +26,7 @@ See [progress](docs/progress.md), [parity](docs/parity.md),
 compiler errors and recovers after the next edit. See [development options and
 limitations](docs/development.md). Run `./scripts/progress.sh` for the offline,
 weighted progress tracker (estimated inventory).
+
+Typed [container bindings and request scopes](docs/container.md) are available
+through `app.services()`. Generated applications include [service providers](docs/providers.md);
+use `caramel make:provider ExampleProvider` to add one.

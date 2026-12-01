@@ -1,20 +1,24 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T11:20:07+00:00",
+  "updated_at": "2026-12-01T11:25:39+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Isolated container and HTTP request scopes verified.",
-  "next_task": "Service providers, boot lifecycle hooks and make:provider scaffolding.",
+  "current_task": "Provider registration, boot hooks and provider generation verified.",
+  "next_task": "Explicit constructor injection, contextual bindings and typed controller route actions.",
   "blockers": [],
   "test_results": [
     {
       "command": "ctest --test-dir framework/build --output-on-failure",
-      "result": "passed 8/8 (33.86 s)"
+      "result": "passed 10/10 (37.98 s)"
     },
     {
-      "command": "ctest --test-dir framework/build-asan -R 'container_|scopes' --output-on-failure",
-      "result": "passed 4/4 (3.68 s)"
+      "command": "ctest --test-dir framework/build-asan --output-on-failure",
+      "result": "passed 10/10 (47.45 s)"
+    },
+    {
+      "command": "cmake --install framework/build --prefix framework/build/install; python3 framework/tests/generated_provider.py framework/build/install/bin/caramel",
+      "result": "passed using installed CLI, headers, package and skeleton"
     },
     {
       "command": "clang-format --dry-run --Werror on changed C++; git diff --check",
@@ -84,8 +88,10 @@
           "id": "foundation.providers",
           "title": "Provider registration, boot ordering and lifecycle hooks",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/providers.cpp; tests/generated_provider.py; docs/providers.md; release and ASan/UBSan suites 10/10"
+          ]
         },
         {
           "id": "foundation.bootstrap",
@@ -97,6 +103,13 @@
         {
           "id": "foundation.optimize",
           "title": "Config/route/view cache and optimize CLI",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "foundation.deferred_providers",
+          "title": "Deferred provider loading, late/forced registration and provider-specific callbacks",
           "weight": 3,
           "status": "pending",
           "evidence": []

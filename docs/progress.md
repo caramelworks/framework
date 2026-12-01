@@ -118,3 +118,28 @@ boot/hooks and sticky bootstrap failure. Expose familiar app/Providers scaffoldi
 and `caramel make:provider` with overwrite/path protection; generated providers
 require an explicit bootstrap/providers.cpp entry. Test ordering, duplication,
 failures and a generated provider route in route:list/HTTP.
+
+## Slice 5 complete — providers and CLI generation
+Provider registration runs immediately, deduplicated by concrete type; all
+providers register before boot. Added application booting/booted callbacks,
+idempotent successful boot and sticky bootstrap failures. Generated apps include
+AppServiceProvider and explicit bootstrap/providers.cpp. `make:provider` uses
+exclusive C++23 file creation, rejects unsafe names and output paths, and prints
+the bootstrap registration step.
+
+Verification: release CTest 10/10 (37.98 s); ASan/UBSan full CTest 10/10 (47.45 s);
+installed-package generated-provider test passed; formatting/diff clean. Tests
+cover lifecycle order/deduplication, failed/reentrant boot, route listing, actual
+provider HTTP routes, overwrite and symlink escape protection.
+Inventory refined from upstream Application.php: added pending deferred/late/
+forced provider loading and provider-specific callbacks (weight 3); these gaps
+are not included in the completed explicit-provider feature.
+Progress: 9/95 features, weight 21/317 = 6.62% estimated.
+
+## Slice 6 acceptance and plan
+Inspect Container/ContextualBindingTest.php. Add explicit constructor factory
+helper and when<Consumer>().needs<Contract>().give<Concrete>() / factory forms,
+with contextual overrides isolated from global singleton/scoped caches. Preserve
+cycle detection and lifetime checks, including contextual fallback delegation.
+Add typed controller GET actions resolved from the request scope; test real
+HTTP injection and exceptions. Next: route verbs/parameters, then middleware.

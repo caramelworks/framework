@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <atomic>
 #include <caramel/container.hpp>
 #include <caramel/http.hpp>
@@ -8,6 +9,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <thread>
+#include <typeindex>
 
 namespace caramel {
 namespace {
@@ -16,7 +18,15 @@ std::atomic<bool> stopping{false};
 void on_signal(int) { stopping.store(true, std::memory_order_relaxed); }
 } // namespace
 struct Application::Impl {
+    enum class Phase { Configuring, Registering, Booting, Booted, Failed };
+    struct Provider {
+        std::type_index type;
+        std::unique_ptr<ServiceProvider> instance;
+    };
     Container services;
+    std::vector<Provider> providers;
+    std::vector<BootCallback> booting_callbacks, booted_callbacks;
+    Phase phase = Phase::Configuring;
     httplib::Server server;
     std::vector<RouteInfo> routes;
     Impl() {
@@ -38,12 +48,75 @@ struct Application::Impl {
 Application::Application() : impl_(std::make_unique<Impl>()) {}
 Application::~Application() = default;
 Container &Application::services() { return impl_->services; }
+bool Application::needs_provider(const std::type_info &type) const {
+    if (impl_->phase != Impl::Phase::Configuring)
+        throw std::logic_error(
+            "Register providers before application boot; bootstrap is not configurable");
+    return std::ranges::none_of(impl_->providers, [&](const auto &provider) {
+        return provider.type == std::type_index(type);
+    });
+}
+void Application::add_provider(const std::type_info &type,
+                               std::unique_ptr<ServiceProvider> provider) {
+    impl_->phase = Impl::Phase::Registering;
+    try {
+        provider->register_services(impl_->services);
+        impl_->providers.push_back({type, std::move(provider)});
+        impl_->phase = Impl::Phase::Configuring;
+    } catch (...) {
+        impl_->phase = Impl::Phase::Failed;
+        throw;
+    }
+}
+void Application::booting(BootCallback callback) {
+    if (!callback)
+        throw std::invalid_argument("Empty boot callback");
+    if (impl_->phase != Impl::Phase::Configuring)
+        throw std::logic_error("Register booting callbacks before application boot");
+    impl_->booting_callbacks.push_back(std::move(callback));
+}
+void Application::booted(BootCallback callback) {
+    if (!callback)
+        throw std::invalid_argument("Empty boot callback");
+    if (impl_->phase == Impl::Phase::Booted) {
+        callback(*this);
+        return;
+    }
+    if (impl_->phase != Impl::Phase::Configuring)
+        throw std::logic_error("Register booted callbacks before application boot");
+    impl_->booted_callbacks.push_back(std::move(callback));
+}
+void Application::boot() {
+    if (impl_->phase == Impl::Phase::Booted)
+        return;
+    if (impl_->phase != Impl::Phase::Configuring)
+        throw std::logic_error(
+            "Application bootstrap failed or is already running; create a new application");
+    impl_->phase = Impl::Phase::Booting;
+    try {
+        for (const auto &callback : impl_->booting_callbacks)
+            callback(*this);
+        for (const auto &provider : impl_->providers)
+            provider.instance->boot(*this);
+        for (const auto &callback : impl_->booted_callbacks)
+            callback(*this);
+        impl_->services.freeze();
+        impl_->phase = Impl::Phase::Booted;
+        impl_->booting_callbacks.clear();
+        impl_->booted_callbacks.clear();
+    } catch (...) {
+        impl_->phase = Impl::Phase::Failed;
+        throw;
+    }
+}
 void Application::get(std::string path, Handler handler) {
     get(std::move(path), [handler = std::move(handler)](const Request &request, Container &) {
         return handler(request);
     });
 }
 void Application::get(std::string path, ScopedHandler handler) {
+    if (impl_->phase != Impl::Phase::Configuring && impl_->phase != Impl::Phase::Booting)
+        throw std::logic_error("Register routes before application boot completes");
     if (path.empty() || path.front() != '/' ||
         path.find_first_of(".*+?()[]{}|^$\\") != std::string::npos)
         throw std::invalid_argument("GET routes currently require literal absolute paths");
@@ -62,6 +135,7 @@ void Application::get(std::string path, ScopedHandler handler) {
 }
 std::vector<RouteInfo> Application::routes() const { return impl_->routes; }
 int Application::run(int argc, char **argv) {
+    boot();
     std::string host = "127.0.0.1";
     std::string token;
     int port = 8000;

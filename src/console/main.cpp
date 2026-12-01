@@ -1,3 +1,4 @@
+#include "generate.hpp"
 #include "serve.hpp"
 #include <CLI/CLI.hpp>
 #include <filesystem>
@@ -71,6 +72,10 @@ int main(int argc, char **argv) {
         ->check(CLI::Range(20, 5000));
     serve->add_option("--watch", options.watch, "Additional relative watch root (repeatable)");
     serve->add_option("--exclude", options.exclude, "Relative subtree to ignore (repeatable)");
+    std::string provider_name;
+    auto *provider =
+        cli.add_subcommand("make-provider", "Create a service provider")->alias("make:provider");
+    provider->add_option("name", provider_name)->required();
     auto *routes =
         cli.add_subcommand("route-list", "Build and list application routes")->alias("route:list");
     try {
@@ -78,6 +83,8 @@ int main(int argc, char **argv) {
         if (*create)
             create_app(fs::absolute(destination));
         options.root = fs::absolute(app_path).lexically_normal();
+        if (*provider)
+            caramel::console::make_provider(options.root, provider_name);
         if (*serve)
             return caramel::console::serve(options);
         if (*routes)
