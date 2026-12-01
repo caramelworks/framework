@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:57:43Z",
+  "updated_at": "2026-12-01T19:59:41Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "auth.verification",
-  "next_task": "http.uploads or http.worker_lifecycle",
+  "current_task": "http.uploads",
+  "next_task": "http.worker_lifecycle or database.mysql",
   "blockers": [],
   "test_results": [
     {
@@ -111,6 +111,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 58/58 (testing.test_cli: caramel test + make:test + skeleton testing CMakeLists)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 59/59 (auth_verification_unit added)"
     }
   ],
   "components": [
@@ -479,8 +483,10 @@
           "id": "auth.verification",
           "title": "Email verification and authentication events",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "auth_verification_unit ctest; MustVerifyEmail mixin: has_verified_email/mark_email_as_verified/email_is_unverified; VerificationStore: hashed token storage with TTL; EmailVerifier<User>: send_verification/verify/resend with custom URL builder; FakeEmailVerifier<User>: assert_sent_to/assert_nothing_sent/pending_token; assert_email_verified guard helper; EmailNotVerifiedException; Verifiable concept; 44 assertions passing"
+          ]
         }
       ]
     },
