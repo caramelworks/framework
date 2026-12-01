@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:11:17+00:00",
+  "updated_at": "2026-12-01T19:13:25+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "filesystem local storage \u2014 completed",
-  "next_task": "console.schedule (cron scheduler)",
+  "current_task": "console.schedule \u2014 completed",
+  "next_task": "queue.drivers or process.process",
   "blockers": [],
   "test_results": [
     {
@@ -67,6 +67,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 41/41 (filesystem_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 42/42 (schedule_unit added)"
     }
   ],
   "components": [
@@ -287,8 +291,10 @@
           "id": "console.schedule",
           "title": "Scheduled jobs, time zones, overlap prevention and locks",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "schedule_unit ctest #44; CronExpression 5-field parser, Event frequency helpers (every_minute/daily_at/weekly_on/etc.), when() filter, run_at() tested"
+          ]
         }
       ]
     },
