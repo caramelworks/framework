@@ -273,6 +273,10 @@ if(BUILD_TESTING)
   add_test(NAME jsonschema_unit COMMAND jsonschema_unit)
 
   add_executable(broadcasting_unit tests/broadcasting.cpp)
+
+  add_executable(redis_unit tests/redis.cpp)
+  target_link_libraries(redis_unit PRIVATE caramel)
+  add_test(NAME redis_unit COMMAND redis_unit)
   target_link_libraries(broadcasting_unit PRIVATE caramel)
   add_test(NAME broadcasting_unit COMMAND broadcasting_unit)
   add_executable(http_worker_unit tests/http_worker.cpp)

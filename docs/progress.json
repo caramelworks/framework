@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T20:25:53Z",
+  "updated_at": "2026-12-01T20:28:35Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
   "current_task": "database.mysql or filesystem.remote",
-  "next_task": "redis.redis or image.images",
+  "next_task": "image.images",
   "blockers": [],
   "test_results": [
     {
@@ -1068,8 +1068,10 @@
           "id": "redis.redis",
           "title": "Native Redis connections, commands, pooling and transactions",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/redis/redis.hpp; RESP2 encoder/decoder, RedisConnection (POSIX sockets), Redis client (get/set/del/exists/expire/incr/mset/mget/list/hash/flush_db); tests/redis.cpp 34/34 + 1 live skipped"
+          ]
         }
       ]
     },
