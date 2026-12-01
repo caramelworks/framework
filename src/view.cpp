@@ -336,6 +336,37 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
                     default_val = unquote(std::string_view(args).substr(comma + 1));
                 auto it = sections.find(sec_name);
                 emit(it != sections.end() ? it->second : default_val);
+            } else if (dir_name == "stack") {
+                // @stack('name') — output accumulated push/prepend content
+                std::string stack_key = "__stack__" + unquote(args);
+                auto it = sections.find(stack_key);
+                if (is_active() && it != sections.end()) emit(it->second);
+            } else if (dir_name == "push") {
+                // @push('name') ... @endpush — append to stack
+                if (!current_section.empty())
+                    throw ViewError("Nested @push is not supported");
+                current_section = "__stack__" + unquote(args);
+                section_buf.clear();
+            } else if (dir_name == "endpush") {
+                if (current_section.empty() || !current_section.starts_with("__stack__"))
+                    throw ViewError("@endpush without @push");
+                sections[current_section] += section_buf;
+                current_section.clear();
+                section_buf.clear();
+            } else if (dir_name == "prepend") {
+                // @prepend('name') ... @endprepend — prepend to stack
+                if (!current_section.empty())
+                    throw ViewError("Nested @prepend is not supported");
+                current_section = "__prepend__" + unquote(args);
+                section_buf.clear();
+            } else if (dir_name == "endprepend") {
+                if (current_section.empty() || !current_section.starts_with("__prepend__"))
+                    throw ViewError("@endprepend without @prepend");
+                // The actual stack key uses __stack__ prefix
+                std::string stack_key = "__stack__" + current_section.substr(11);
+                sections[stack_key] = section_buf + sections[stack_key];
+                current_section.clear();
+                section_buf.clear();
             } else if (dir_name == "include") {
                 if (is_active()) {
                     // Parse name and optional data

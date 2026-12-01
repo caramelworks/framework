@@ -576,6 +576,65 @@ int main() {
             require(o3.empty(), "@error skips when no errors variable");
         }
 
+        // --- @stack / @push / @prepend ---
+        {
+            using namespace caramel::view;
+            TmpViews tv;
+            Engine eng(tv.dir);
+
+            // Write a layout with a @stack
+            tv.write("layout_with_stack",
+                "<head>@stack('styles')</head>"
+                "<body>@yield('content')</body>");
+
+            // Write a child that pushes to the stack
+            tv.write("child_with_push",
+                "@extends('layout_with_stack')\n"
+                "@section('content')Hello@endsection\n"
+                "@push('styles')\n"
+                "<link rel='stylesheet' href='app.css'>\n"
+                "@endpush");
+
+            auto o1 = eng.render("child_with_push");
+            require(o1.find("<link rel='stylesheet'") != std::string::npos,
+                    "@push content appears in @stack");
+            require(o1.find("Hello") != std::string::npos,
+                    "@stack layout renders section too");
+
+            // Multiple pushes accumulate
+            tv.write("child_multi_push",
+                "@extends('layout_with_stack')\n"
+                "@section('content')Body@endsection\n"
+                "@push('styles')\n"
+                "first\n"
+                "@endpush\n"
+                "@push('styles')\n"
+                "second\n"
+                "@endpush");
+
+            auto o2 = eng.render("child_multi_push");
+            require(o2.find("first") != std::string::npos, "@push first entry");
+            require(o2.find("second") != std::string::npos, "@push second entry");
+            // first should come before second (append order)
+            require(o2.find("first") < o2.find("second"), "@push append order");
+
+            // @prepend puts content before existing
+            tv.write("layout_prepend",
+                "<head>@stack('meta')</head><body>@yield('c')</body>");
+            tv.write("child_prepend",
+                "@extends('layout_prepend')\n"
+                "@section('c')x@endsection\n"
+                "@push('meta')\n"
+                "B\n"
+                "@endpush\n"
+                "@prepend('meta')\n"
+                "A\n"
+                "@endprepend");
+
+            auto o3 = eng.render("child_prepend");
+            require(o3.find('A') < o3.find('B'), "@prepend puts content before @push");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {
