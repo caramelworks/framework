@@ -334,4 +334,24 @@ int app_command(const fs::path &root, const std::string &command) {
         return 1;
     return execute({(root / "build/caramel-app").string(), command}, root);
 }
+
+int run_tests(const fs::path &root, const std::string &filter) {
+    AppLock lock(root);
+    Signals signals;
+    std::cout << "[caramel] Building application with tests...\n" << std::flush;
+    const auto build_dir = (root / "build").string();
+    if (execute({"cmake", "-S", root.string(), "-B", build_dir,
+                 "-DCMAKE_BUILD_TYPE=Debug", "-DBUILD_TESTING=ON"}, root) != 0)
+        return 1;
+    if (execute({"cmake", "--build", build_dir, "--parallel", "2"}, root) != 0)
+        return 1;
+    std::cout << "[caramel] Running tests...\n" << std::flush;
+    std::vector<std::string> ctest_args = {"ctest", "--test-dir", build_dir,
+                                           "--output-on-failure"};
+    if (!filter.empty()) {
+        ctest_args.push_back("-R");
+        ctest_args.push_back(filter);
+    }
+    return execute(ctest_args, root);
+}
 } // namespace caramel::console

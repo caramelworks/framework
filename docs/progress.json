@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:54:39Z",
+  "updated_at": "2026-12-01T19:57:43Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "testing.test_cli or auth.verification",
+  "current_task": "auth.verification",
   "next_task": "http.uploads or http.worker_lifecycle",
   "blockers": [],
   "test_results": [
@@ -107,6 +107,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 58/58 (console_testing_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 58/58 (testing.test_cli: caramel test + make:test + skeleton testing CMakeLists)"
     }
   ],
   "components": [
@@ -1152,8 +1156,14 @@
           "id": "testing.test_cli",
           "title": "caramel test and scaffolded application tests",
           "weight": 2,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "caramel test subcommand: builds app with BUILD_TESTING=ON then runs ctest --test-dir build --output-on-failure with optional -R filter",
+            "caramel make:test <Name>: generates tests/<Name>.cpp stub with http+console testing imports and example test",
+            "skeleton/CMakeLists.txt: auto-discovers tests/*.cpp via GLOB, adds add_executable/add_test per file",
+            "skeleton/tests/ExampleTest.cpp: working example using TestRouter with assert_ok/assert_see",
+            "console_generators integration test: passing"
+          ]
         }
       ]
     },

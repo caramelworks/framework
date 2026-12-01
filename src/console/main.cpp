@@ -95,6 +95,13 @@ int main(int argc, char **argv) {
     auto *make_mw =
         cli.add_subcommand("make-middleware", "Create a middleware")->alias("make:middleware");
     make_mw->add_option("name", middleware_name)->required();
+    std::string test_name;
+    auto *make_test_cmd =
+        cli.add_subcommand("make-test", "Create a test file stub")->alias("make:test");
+    make_test_cmd->add_option("name", test_name)->required();
+    std::string test_filter;
+    auto *test_cmd = cli.add_subcommand("test", "Build and run application tests");
+    test_cmd->add_option("-f,--filter", test_filter, "CTest regex filter")->default_val("");
     auto *routes =
         cli.add_subcommand("route-list", "Build and list application routes")->alias("route:list");
     auto *migrate_cmd =
@@ -124,6 +131,10 @@ int main(int argc, char **argv) {
             caramel::console::make_model(options.root, model_name, model_migration);
         if (*make_mw)
             caramel::console::make_middleware(options.root, middleware_name);
+        if (*make_test_cmd)
+            caramel::console::make_test(options.root, test_name);
+        if (*test_cmd)
+            return caramel::console::run_tests(options.root, test_filter);
         if (*serve)
             return caramel::console::serve(options);
         if (*routes)
