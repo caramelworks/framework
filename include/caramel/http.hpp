@@ -4,6 +4,8 @@
 #include <caramel/database/connection.hpp>
 #include <caramel/service_provider.hpp>
 #include <concepts>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <map>
 #include <memory>
@@ -99,6 +101,65 @@ struct Response {
     }
     static Response ok(std::string body, int status = 200) {
         return text(std::move(body), status);
+    }
+
+    // Serve a file inline with auto-detected Content-Type.
+    static Response file(const std::filesystem::path &path, int status = 200) {
+        std::ifstream f(path, std::ios::binary);
+        if (!f)
+            return Response{"Not Found", 404, "text/plain; charset=utf-8", {}};
+        std::string body{std::istreambuf_iterator<char>(f), {}};
+        return Response{std::move(body), status, mime_type(path), {}};
+    }
+
+    // Serve a file as a download (Content-Disposition: attachment).
+    static Response download(const std::filesystem::path &path,
+                             std::string download_name = "") {
+        if (download_name.empty())
+            download_name = path.filename().string();
+        auto r = file(path);
+        if (r.status == 200) {
+            r.headers["Content-Disposition"] =
+                "attachment; filename=\"" + escape_header(download_name) + "\"";
+        }
+        return r;
+    }
+
+    // Redirect to a path with an HTTP status (default 302).
+    static Response redirect_to(std::string url, int status = 302) {
+        return redirect(std::move(url), status);
+    }
+
+  private:
+    // Minimal MIME type lookup by file extension.
+    static std::string mime_type(const std::filesystem::path &p) {
+        const auto ext = p.extension().string();
+        if (ext == ".html" || ext == ".htm") return "text/html; charset=utf-8";
+        if (ext == ".css")  return "text/css; charset=utf-8";
+        if (ext == ".js")   return "application/javascript; charset=utf-8";
+        if (ext == ".json") return "application/json";
+        if (ext == ".xml")  return "application/xml";
+        if (ext == ".pdf")  return "application/pdf";
+        if (ext == ".png")  return "image/png";
+        if (ext == ".jpg" || ext == ".jpeg") return "image/jpeg";
+        if (ext == ".gif")  return "image/gif";
+        if (ext == ".svg")  return "image/svg+xml";
+        if (ext == ".ico")  return "image/x-icon";
+        if (ext == ".webp") return "image/webp";
+        if (ext == ".txt")  return "text/plain; charset=utf-8";
+        if (ext == ".csv")  return "text/csv";
+        if (ext == ".zip")  return "application/zip";
+        if (ext == ".gz")   return "application/gzip";
+        if (ext == ".wasm") return "application/wasm";
+        return "application/octet-stream";
+    }
+    static std::string escape_header(const std::string &s) {
+        std::string out;
+        for (char c : s) {
+            if (c == '"' || c == '\\') out += '\\';
+            out += c;
+        }
+        return out;
     }
 };
 

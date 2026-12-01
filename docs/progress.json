@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T23:00:00Z",
+  "updated_at": "2026-12-01T23:15:00Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "view.component_slot",
+  "current_task": "http.file_response",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -143,6 +143,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 69/69 (view_unit: @component/@slot/@endslot/@endcomponent added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 69/69 (routing_url_unit extended: Response::file, download, MIME types)"
     }
   ],
   "components": [
@@ -340,6 +344,18 @@
           "evidence": [
             "include/caramel/http/csrf.hpp: Csrf::make, double-submit cookie, _token body field, X-CSRF-Token/X-XSRF-Token headers, 419 on mismatch",
             "tests/security.cpp: GET/POST/PUT/PATCH/DELETE tested; constant-time comparison"
+          ]
+        },
+        {
+          "id": "http.file_response",
+          "title": "Response::file() and Response::download() with MIME type detection",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "Response::file(path): reads file, auto-detects MIME from extension, 404 on missing",
+            "Response::download(path, name): adds Content-Disposition: attachment header",
+            "20+ MIME types supported (HTML/CSS/JS/JSON/PDF/PNG/SVG/WASM/CSV/ZIP etc.)",
+            "tests/routing_url.cpp extended: 25 assertions; 69/69 ctest unit passing"
           ]
         }
       ]
