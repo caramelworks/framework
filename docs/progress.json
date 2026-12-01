@@ -155,6 +155,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 70/70 (new: Request::validate(), Response fluent builder, $loop, @forelse, @unless, @switch)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 70/70 (all new features: abort, middleware_group, @switch, @forelse, $loop, fluent Response, etc.)"
     }
   ],
   "components": [

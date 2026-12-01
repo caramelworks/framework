@@ -81,3 +81,12 @@ All 38 upstream component directories are represented.
 | Named route URL generation | verified | tests/routing_url.cpp: app.url(name, params), :param substitution, throws for unknown |
 | Response::file / download | verified | tests/routing_url.cpp: auto MIME detection (20+ types), Content-Disposition, 404 on missing |
 | Request::input / filled / all_input | verified | tests/request_input.cpp: JSON + form-encoded body parsing, percent-decoding, default values |
+| Request::validate() shorthand | verified | tests/request_input.cpp: Validator::make() one-liner with ValidationException on failure |
+| Response fluent builder | verified | tests/routing_url.cpp: with_header, with_status, with_content_type, with_cookie, multiple cookies |
+| Blade \$loop variable | verified | tests/view.cpp: index, iteration, count, first, last, remaining, odd, even |
+| Blade @forelse / @empty | verified | tests/view.cpp: empty-array fallback, \$loop works inside @forelse |
+| Blade @unless / @endunless | verified | tests/view.cpp: inverse @if |
+| Blade @switch / @case / @default | verified | tests/view.cpp: string case matching, default fallback |
+| Named middleware groups | verified | tests/routing_url.cpp: middleware_group() + group(name, prefix, cb) |
+| HttpException / abort helpers | verified | tests/routing_url.cpp: abort(), abort_if(), abort_unless(), dispatch catches HttpException |
+| Response::no_content / created / accepted | verified | tests/routing_url.cpp: 204, 201+Location, 202 static factories |
