@@ -491,12 +491,26 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
                 if (is_active()) {
                     auto arr_val = lookup(arr_expr, vars);
                     if (arr_val && arr_val->is_array()) {
-                        for (const auto &item : arr_val->as_array()) {
-                            // Merge item into vars
+                        const auto &arr = arr_val->as_array();
+                        const int64_t count = static_cast<int64_t>(arr.size());
+                        int64_t idx = 0;
+                        for (const auto &item : arr) {
                             TemplateMap child_vars = vars;
                             child_vars[item_expr] = item;
+                            // $loop metadata map
+                            TemplateMap loop_map;
+                            loop_map["index"]     = idx;
+                            loop_map["iteration"] = idx + 1;
+                            loop_map["count"]     = count;
+                            loop_map["first"]     = (idx == 0);
+                            loop_map["last"]      = (idx == count - 1);
+                            loop_map["remaining"] = count - idx - 1;
+                            loop_map["odd"]       = ((idx % 2) == 0);
+                            loop_map["even"]      = ((idx % 2) != 0);
+                            child_vars["loop"] = TemplateData(std::move(loop_map));
                             std::map<std::string, std::string, std::less<>> child_sections;
                             emit(compile(body, child_vars, child_sections, depth + 1));
+                            ++idx;
                         }
                     }
                     // If not array or not found: skip loop body silently.

@@ -356,6 +356,46 @@ int main() {
                     "component: default slot accesses outer scope");
         }
 
+        // --- $loop variable in @foreach ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+            TemplateArray items;
+            items.push_back(TemplateData("a"));
+            items.push_back(TemplateData("b"));
+            items.push_back(TemplateData("c"));
+            TemplateMap vars;
+            vars["items"] = items;
+
+            // index (0-based)
+            auto o1 = eng.render_string(
+                "@foreach($items as $item){{ $loop.index }}@endforeach", vars);
+            require(o1 == "012", "$loop.index 0-based");
+
+            // iteration (1-based)
+            auto o2 = eng.render_string(
+                "@foreach($items as $item){{ $loop.iteration }}@endforeach", vars);
+            require(o2 == "123", "$loop.iteration 1-based");
+
+            // count
+            auto o3 = eng.render_string(
+                "@foreach($items as $item){{ $loop.count }}@endforeach", vars);
+            require(o3 == "333", "$loop.count constant");
+
+            // first / last
+            auto o4 = eng.render_string(
+                "@foreach($items as $item)"
+                "@if($loop.first)F@endif"
+                "@if($loop.last)L@endif"
+                "@endforeach", vars);
+            require(o4 == "FL", "$loop.first and $loop.last");
+
+            // remaining
+            auto o5 = eng.render_string(
+                "@foreach($items as $item){{ $loop.remaining }}@endforeach", vars);
+            require(o5 == "210", "$loop.remaining counts down");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {
