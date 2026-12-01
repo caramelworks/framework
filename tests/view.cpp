@@ -396,6 +396,50 @@ int main() {
             require(o5 == "210", "$loop.remaining counts down");
         }
 
+        // --- @forelse / @empty / @endforelse ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+            TemplateArray items;
+            items.push_back(TemplateData("x"));
+            items.push_back(TemplateData("y"));
+            TemplateMap vars_with = {{"items", TemplateData(items)}};
+            TemplateMap vars_empty = {{"items", TemplateData(TemplateArray{})}};
+
+            // With items: renders loop body
+            auto o1 = eng.render_string(
+                "@forelse($items as $item){{ $item }}@empty(none)@endforelse",
+                vars_with);
+            require(o1 == "xy", "@forelse renders items");
+
+            // Empty array: renders @empty body
+            auto o2 = eng.render_string(
+                "@forelse($items as $item){{ $item }}@empty(none)@endforelse",
+                vars_empty);
+            require(o2 == "(none)", "@forelse @empty rendered for empty array");
+
+            // $loop works inside @forelse
+            auto o3 = eng.render_string(
+                "@forelse($items as $item){{ $loop.iteration }}@empty@endforelse",
+                vars_with);
+            require(o3 == "12", "@forelse has $loop variable");
+        }
+
+        // --- @unless / @endunless ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+            auto o1 = eng.render_string(
+                "@unless($x)shown@endunless",
+                {{"x", TemplateData(false)}});
+            require(o1 == "shown", "@unless renders when false");
+
+            auto o2 = eng.render_string(
+                "@unless($x)hidden@endunless",
+                {{"x", TemplateData(true)}});
+            require(o2.empty(), "@unless skips when true");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {

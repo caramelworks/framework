@@ -519,6 +519,107 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
             } else if (dir_name == "endforeach") {
                 // Should be consumed by foreach; if we reach here, it's unmatched.
                 throw ViewError("@endforeach without @foreach");
+            } else if (dir_name == "forelse") {
+                // @forelse($items as $item) ... @empty ... @endforelse
+                // Split the scan: collect body up to @empty OR @endforelse (nest-aware).
+                auto as_pos = args.find(" as ");
+                if (as_pos == std::string_view::npos)
+                    throw ViewError("@forelse syntax: @forelse($items as $item)");
+                std::string arr_expr = trim(args.substr(0, as_pos));
+                std::string item_expr = trim(args.substr(as_pos + 4));
+                if (!arr_expr.empty() && arr_expr[0] == '$') arr_expr.erase(0, 1);
+                if (!item_expr.empty() && item_expr[0] == '$') item_expr.erase(0, 1);
+
+                // Walk forward tracking nesting to find the @empty and @endforelse
+                // at depth 1 (top-level for this @forelse).
+                std::string_view cur = src;
+                std::string_view loop_body, empty_body;
+                int nest = 1;
+                std::string_view scan = cur;
+                bool found_empty = false;
+                while (!scan.empty() && nest > 0) {
+                    auto fre_pos  = scan.find("@forelse");
+                    auto efre_pos = scan.find("@endforelse");
+                    auto emp_pos  = (nest == 1) ? scan.find("@empty") : std::string_view::npos;
+
+                    // Find earliest relevant marker
+                    std::size_t earliest = efre_pos;
+                    if (fre_pos != std::string_view::npos && fre_pos < earliest)
+                        earliest = fre_pos;
+                    if (emp_pos != std::string_view::npos && emp_pos < earliest)
+                        earliest = emp_pos;
+                    if (earliest == std::string_view::npos)
+                        throw ViewError("@forelse without @endforelse");
+
+                    if (earliest == fre_pos) {
+                        scan.remove_prefix(fre_pos + 8); ++nest;
+                    } else if (emp_pos != std::string_view::npos && earliest == emp_pos && nest == 1) {
+                        // Found top-level @empty
+                        loop_body = cur.substr(0, cur.size() - scan.size() + emp_pos);
+                        found_empty = true;
+                        // Now scan past @empty to find @endforelse
+                        scan.remove_prefix(emp_pos + 6);
+                        if (!scan.empty() && scan[0] == '\n') scan.remove_prefix(1);
+                        // Find @endforelse (nest still 1)
+                        auto efre2 = scan.find("@endforelse");
+                        if (efre2 == std::string_view::npos)
+                            throw ViewError("@forelse: @empty without @endforelse");
+                        empty_body = scan.substr(0, efre2);
+                        scan.remove_prefix(efre2 + 11);
+                        nest = 0;
+                    } else {
+                        // @endforelse at current nest
+                        if (nest == 1 && !found_empty) {
+                            loop_body = cur.substr(0, cur.size() - scan.size() + efre_pos);
+                        }
+                        scan.remove_prefix(efre_pos + 11);
+                        --nest;
+                    }
+                }
+                src = scan;
+                if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
+
+                if (is_active()) {
+                    auto arr_val = lookup(arr_expr, vars);
+                    bool has_items = arr_val && arr_val->is_array() && !arr_val->as_array().empty();
+                    if (has_items) {
+                        const auto &arr = arr_val->as_array();
+                        const int64_t count = static_cast<int64_t>(arr.size());
+                        int64_t idx = 0;
+                        for (const auto &item : arr) {
+                            TemplateMap child_vars = vars;
+                            child_vars[item_expr] = item;
+                            TemplateMap loop_map;
+                            loop_map["index"]     = idx;
+                            loop_map["iteration"] = idx + 1;
+                            loop_map["count"]     = count;
+                            loop_map["first"]     = (idx == 0);
+                            loop_map["last"]      = (idx == count - 1);
+                            loop_map["remaining"] = count - idx - 1;
+                            loop_map["odd"]       = ((idx % 2) == 0);
+                            loop_map["even"]      = ((idx % 2) != 0);
+                            child_vars["loop"] = TemplateData(std::move(loop_map));
+                            std::map<std::string, std::string, std::less<>> cs;
+                            emit(compile(loop_body, child_vars, cs, depth + 1));
+                            ++idx;
+                        }
+                    } else if (found_empty) {
+                        std::map<std::string, std::string, std::less<>> cs;
+                        emit(compile(empty_body, vars, cs, depth + 1));
+                    }
+                }
+                continue;
+            } else if (dir_name == "empty" || dir_name == "endforelse") {
+                // Should be consumed by @forelse; if we reach here, it's unmatched.
+                throw ViewError("@" + std::string(dir_name) + " without @forelse");
+            } else if (dir_name == "unless") {
+                // @unless(expr) — inverse @if
+                bool val = is_active() && !eval_expr(args, vars);
+                cond_stack.push_back({val, val});
+            } else if (dir_name == "endunless") {
+                if (cond_stack.empty())
+                    throw ViewError("@endunless without @unless");
+                cond_stack.pop_back();
             }
             // Unknown directives are silently skipped (forward compatibility).
             continue;
