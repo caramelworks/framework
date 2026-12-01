@@ -273,6 +273,82 @@ static void test_message_builders() {
     require(b.payload.at("key") == "val","BroadcastMessage payload");
 }
 
+// ---------------------------------------------------------------------------
+// Queued notification tests
+// ---------------------------------------------------------------------------
+
+static void test_notification_sender_queue() {
+    std::cout << "--- NotificationSender::queue ---\n";
+    std::vector<std::string> mail_log;
+    NotificationSender sender;
+    sender.set_mail_sink([&](const MailMessage &m) {
+        mail_log.push_back(m.subject);
+    });
+
+    User user("10", "q@example.com");
+    WelcomeNotification notif;
+
+    sender.queue(user, notif);
+    require(mail_log.empty(),              "queue: not sent yet");
+    require(sender.queued_count() == 1,    "queue: 1 pending");
+    require(sender.queued()[0].notifiable_id == "10", "queue: notifiable id");
+
+    std::size_t n = sender.process_queue();
+    require(n == 1,                        "process_queue: processed 1");
+    require(mail_log.size() == 1,          "process_queue: 1 delivery");
+    require(mail_log[0] == "Welcome!",     "process_queue: correct subject");
+    require(sender.queued_count() == 0,    "process_queue: queue cleared");
+}
+
+static void test_notification_sender_later() {
+    std::cout << "--- NotificationSender::later ---\n";
+    std::vector<std::string> mail_log;
+    NotificationSender sender;
+    sender.set_mail_sink([&](const MailMessage &m) { mail_log.push_back(m.subject); });
+
+    User user("11", "late@example.com");
+    WelcomeNotification notif;
+    sender.later(120, user, notif);
+
+    require(mail_log.empty(),              "later: not sent yet");
+    require(sender.queued_count() == 1,    "later: 1 pending");
+    require(sender.queued()[0].delay_seconds == 120, "later: delay stored");
+
+    sender.process_queue();
+    require(mail_log.size() == 1,          "later: delivered after process");
+}
+
+static void test_fake_notification_queue() {
+    std::cout << "--- FakeNotification queue/later ---\n";
+    FakeNotification fake;
+    fake.assert_nothing_queued();
+
+    User u1("20", "a@example.com");
+    User u2("21", "b@example.com");
+    WelcomeNotification notif;
+
+    fake.queue(u1, notif);
+    fake.later(60, u2, notif);
+
+    require(fake.queued_count() == 2,          "fake: 2 queued");
+    require(fake.sent_count()   == 0,          "fake: 0 sent");
+    require(fake.was_queued_to("20"),          "fake: queued to u1");
+    require(fake.was_queued_to("21"),          "fake: queued to u2");
+    require(fake.queued()[1].delay_seconds == 60, "fake: delay stored");
+
+    fake.assert_queued_to("20");
+    fake.assert_queued_to("21", "Welcome");
+
+    bool threw = false;
+    try { fake.assert_queued_to("99"); }
+    catch (const std::logic_error &) { threw = true; }
+    require(threw, "fake: assert_queued_to throws for missing");
+
+    fake.reset();
+    require(fake.queued_count() == 0, "fake: reset clears queued");
+    fake.assert_nothing_queued();
+}
+
 int main() {
     test_mail_channel();
     test_database_channel();
@@ -287,6 +363,10 @@ int main() {
     test_fake_reset();
     test_fake_multiple_notifiables();
     test_message_builders();
+
+    test_notification_sender_queue();
+    test_notification_sender_later();
+    test_fake_notification_queue();
 
     std::cout << "\nResult: " << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;

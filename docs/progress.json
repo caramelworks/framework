@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:41:09Z",
+  "updated_at": "2026-12-01T19:47:22Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "mail.queued_mail or notifications.queued_notifications",
-  "next_task": "broadcasting.channels or contracts.contracts",
+  "current_task": "broadcasting.channels",
+  "next_task": "contracts.contracts or testing.console_testing",
   "blockers": [],
   "test_results": [
     {
@@ -91,6 +91,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 52/52 (translation_unit, queue_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 55/55 (mail.queued_mail and notifications.queued_notifications added)"
     }
   ],
   "components": [
@@ -900,8 +904,10 @@
           "id": "mail.queued_mail",
           "title": "Queued mail, events and fakes",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "mail_unit ctest; MailManager::queue/later/process_queue; MessageSending/MessageSent hooks; FakeMail::queue/later/assert_queued/assert_queued_to/assert_nothing_queued; 74 assertions passing"
+          ]
         }
       ]
     },
@@ -921,8 +927,10 @@
           "id": "notifications.queued_notifications",
           "title": "Queued delivery, preferences and fakes",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "notifications_unit ctest; NotificationSender::queue/later/process_queue; FakeNotification::queue/later/assert_queued_to/assert_nothing_queued/was_queued_to; Notification_::queue/later/process_queue facade; 48 assertions passing"
+          ]
         }
       ]
     },

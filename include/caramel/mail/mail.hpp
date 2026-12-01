@@ -1,6 +1,7 @@
 // include/caramel/mail/mail.hpp
 // Laravel-compatible mail: Mailable, Address, Attachment, MailManager, FakeMail
 #pragma once
+#include <deque>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -183,40 +184,104 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// MailManager — dispatches Mailables via a transport
+// Mail events — simple callback hooks fired around delivery
+// ---------------------------------------------------------------------------
+struct MessageSending {
+    const SentMail *mail{nullptr};
+};
+struct MessageSent {
+    const SentMail *mail{nullptr};
+};
+
+// ---------------------------------------------------------------------------
+// QueuedMail — a mailable pending delivery
+// ---------------------------------------------------------------------------
+struct QueuedMail {
+    SentMail mail;
+    int64_t  delay_seconds{0}; // 0 = immediate; stored for inspection/fakes
+};
+
+// ---------------------------------------------------------------------------
+// Extended MailManager — adds queue/later/events
 // ---------------------------------------------------------------------------
 class MailManager {
 public:
+    using SendingHook = std::function<void(const MessageSending &)>;
+    using SentHook    = std::function<void(const MessageSent &)>;
+
     explicit MailManager(std::unique_ptr<MailTransport> transport = nullptr)
         : transport_(std::move(transport)) {
         if (!transport_) transport_ = std::make_unique<NullTransport>();
     }
 
     void set_transport(std::unique_ptr<MailTransport> t) { transport_ = std::move(t); }
-
-    // Default from address
     void always_from(Address a) { default_from_ = std::move(a); }
 
+    // Event hooks
+    void on_sending(SendingHook h) { sending_hooks_.push_back(std::move(h)); }
+    void on_sent(SentHook h)       { sent_hooks_.push_back(std::move(h)); }
+
     void send(const Mailable &mailable) {
+        SentMail mail = build(mailable);
+        MessageSending ev_before{&mail};
+        for (auto &h : sending_hooks_) h(ev_before);
+        transport_->send(mail);
+        MessageSent ev_after{&mail};
+        for (auto &h : sent_hooks_) h(ev_after);
+    }
+
+    // Queue for later delivery
+    void queue(const Mailable &mailable, int64_t delay_seconds = 0) {
+        QueuedMail qm;
+        qm.mail = build(mailable);
+        qm.delay_seconds = delay_seconds;
+        queue_.push_back(std::move(qm));
+    }
+
+    void later(int64_t delay_seconds, const Mailable &mailable) {
+        queue(mailable, delay_seconds);
+    }
+
+    // Process all queued messages
+    std::size_t process_queue() {
+        std::size_t count = 0;
+        while (!queue_.empty()) {
+            SentMail mail = std::move(queue_.front().mail);
+            queue_.pop_front();
+            MessageSending ev_before{&mail};
+            for (auto &h : sending_hooks_) h(ev_before);
+            transport_->send(mail);
+            MessageSent ev_after{&mail};
+            for (auto &h : sent_hooks_) h(ev_after);
+            ++count;
+        }
+        return count;
+    }
+
+    std::size_t queued_count() const { return queue_.size(); }
+    const std::deque<QueuedMail> &queued() const { return queue_; }
+
+private:
+    std::unique_ptr<MailTransport>  transport_;
+    std::optional<Address>          default_from_;
+    std::deque<QueuedMail>          queue_;
+    std::vector<SendingHook>        sending_hooks_;
+    std::vector<SentHook>           sent_hooks_;
+
+    SentMail build(const Mailable &mailable) const {
         SentMail mail;
         mail.mailable_class = typeid(mailable).name();
         mail.envelope       = mailable.resolved_envelope();
         mail.content        = mailable.content();
         mail.attachments    = mailable.attachments();
-
         if (!mail.envelope.from && default_from_)
             mail.envelope.from = default_from_;
-
-        transport_->send(mail);
+        return mail;
     }
-
-private:
-    std::unique_ptr<MailTransport> transport_;
-    std::optional<Address>         default_from_;
 };
 
 // ---------------------------------------------------------------------------
-// FakeMail — test double; records sent mailables
+// FakeMail — test double; records sent AND queued mailables
 // ---------------------------------------------------------------------------
 class FakeMail {
 public:
@@ -229,7 +294,21 @@ public:
         sent_.push_back(std::move(mail));
     }
 
-    // Assertions
+    void queue(const Mailable &mailable, int64_t delay_seconds = 0) {
+        QueuedMail qm;
+        qm.mail.mailable_class = typeid(mailable).name();
+        qm.mail.envelope       = mailable.resolved_envelope();
+        qm.mail.content        = mailable.content();
+        qm.mail.attachments    = mailable.attachments();
+        qm.delay_seconds       = delay_seconds;
+        queued_.push_back(std::move(qm));
+    }
+
+    void later(int64_t delay_seconds, const Mailable &mailable) {
+        queue(mailable, delay_seconds);
+    }
+
+    // ---- sent assertions ----
     void assert_sent(const std::string &class_substr) const {
         for (auto &m : sent_)
             if (m.mailable_class.find(class_substr) != std::string::npos) return;
@@ -257,13 +336,43 @@ public:
     }
 
     std::size_t sent_count() const { return sent_.size(); }
-
     const std::vector<SentMail> &sent() const { return sent_; }
 
-    void reset() { sent_.clear(); }
+    // ---- queued assertions ----
+    void assert_queued(const std::string &class_substr) const {
+        for (auto &qm : queued_)
+            if (qm.mail.mailable_class.find(class_substr) != std::string::npos) return;
+        throw std::logic_error("FakeMail: not queued: " + class_substr);
+    }
+
+    void assert_queued_to(const std::string &email) const {
+        for (auto &qm : queued_)
+            for (auto &a : qm.mail.envelope.to)
+                if (a.email == email) return;
+        throw std::logic_error("FakeMail: not queued to: " + email);
+    }
+
+    void assert_nothing_queued() const {
+        if (!queued_.empty())
+            throw std::logic_error("FakeMail: expected nothing queued, got "
+                                   + std::to_string(queued_.size()));
+    }
+
+    bool was_queued_to(const std::string &email) const {
+        for (auto &qm : queued_)
+            for (auto &a : qm.mail.envelope.to)
+                if (a.email == email) return true;
+        return false;
+    }
+
+    std::size_t queued_count() const { return queued_.size(); }
+    const std::vector<QueuedMail> &queued() const { return queued_; }
+
+    void reset() { sent_.clear(); queued_.clear(); }
 
 private:
-    std::vector<SentMail> sent_;
+    std::vector<SentMail>    sent_;
+    std::vector<QueuedMail>  queued_;
 };
 
 // ---------------------------------------------------------------------------
@@ -275,7 +384,10 @@ public:
         static MailManager instance;
         return instance;
     }
-    static void send(const Mailable &m) { manager().send(m); }
+    static void send(const Mailable &m)                         { manager().send(m); }
+    static void queue(const Mailable &m, int64_t delay = 0)     { manager().queue(m, delay); }
+    static void later(int64_t delay, const Mailable &m)         { manager().later(delay, m); }
+    static std::size_t process_queue()                          { return manager().process_queue(); }
 };
 
 } // namespace caramel

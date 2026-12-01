@@ -290,6 +290,108 @@ static void test_raw_data_attachment() {
     require(atts[0].mime    == "text/csv","mime type");
 }
 
+// ---------------------------------------------------------------------------
+// Queued mail and event tests
+// ---------------------------------------------------------------------------
+
+static void test_queued_mail() {
+    std::cout << "--- MailManager::queue ---\n";
+    std::vector<std::string> log;
+    MailManager mgr(std::make_unique<LogTransport>([&log](const std::string &s) {
+        log.push_back(s);
+    }));
+
+    WelcomeMail m1("q1@example.com", "Q1");
+    WelcomeMail m2("q2@example.com", "Q2");
+    mgr.queue(m1);
+    mgr.queue(m2);
+
+    require(log.empty(),              "queue: not sent yet");
+    require(mgr.queued_count() == 2,  "queue: 2 pending");
+
+    std::size_t processed = mgr.process_queue();
+    require(processed == 2,           "process_queue: processed 2");
+    require(log.size() == 2,          "process_queue: 2 deliveries");
+    require(mgr.queued_count() == 0,  "process_queue: queue empty after");
+    require(log[0].find("q1@") != std::string::npos, "first mail delivered");
+    require(log[1].find("q2@") != std::string::npos, "second mail delivered");
+}
+
+static void test_mail_later() {
+    std::cout << "--- MailManager::later ---\n";
+    std::vector<std::string> log;
+    MailManager mgr(std::make_unique<LogTransport>([&log](const std::string &s) {
+        log.push_back(s);
+    }));
+
+    WelcomeMail m("late@example.com", "Late");
+    mgr.later(60, m);  // 60-second delay (stored; no actual wait in sync context)
+
+    require(log.empty(),             "later: not sent yet");
+    require(mgr.queued_count() == 1, "later: 1 pending");
+    require(mgr.queued().front().delay_seconds == 60, "later: delay stored");
+
+    mgr.process_queue();
+    require(log.size() == 1,         "later: delivered after process");
+}
+
+static void test_mail_events() {
+    std::cout << "--- MailManager send events ---\n";
+    std::vector<std::string> sending_log, sent_log;
+    MailManager mgr(std::make_unique<NullTransport>());
+
+    mgr.on_sending([&](const MessageSending &ev) {
+        sending_log.push_back(ev.mail->envelope.subject);
+    });
+    mgr.on_sent([&](const MessageSent &ev) {
+        sent_log.push_back(ev.mail->envelope.subject);
+    });
+
+    WelcomeMail m("ev@example.com", "Ev");
+    mgr.send(m);
+
+    require(sending_log.size() == 1,            "sending event fired");
+    require(sending_log[0].find("Welcome") != std::string::npos, "sending event subject");
+    require(sent_log.size() == 1,               "sent event fired");
+    require(sent_log[0]     == sending_log[0],  "sent event subject matches");
+
+    // Events also fire on process_queue
+    WelcomeMail m2("ev2@example.com", "Ev2");
+    mgr.queue(m2);
+    mgr.process_queue();
+    require(sending_log.size() == 2, "queue: sending event fired");
+    require(sent_log.size()    == 2, "queue: sent event fired");
+}
+
+static void test_fake_mail_queued() {
+    std::cout << "--- FakeMail queue/later ---\n";
+    FakeMail fake;
+    fake.assert_nothing_queued();
+
+    WelcomeMail m1("fq1@example.com", "FQ1");
+    WelcomeMail m2("fq2@example.com", "FQ2");
+    fake.queue(m1);
+    fake.later(30, m2);
+
+    require(fake.queued_count() == 2,              "fake: 2 queued");
+    require(fake.sent_count()   == 0,              "fake: 0 sent");
+    require(fake.was_queued_to("fq1@example.com"), "fake: queued to fq1");
+    require(fake.was_queued_to("fq2@example.com"), "fake: queued to fq2");
+    require(fake.queued()[1].delay_seconds == 30,  "fake: delay stored");
+
+    fake.assert_queued("Welcome");
+    fake.assert_queued_to("fq1@example.com");
+
+    bool threw = false;
+    try { fake.assert_queued("NoSuchMail"); }
+    catch (const std::logic_error &) { threw = true; }
+    require(threw, "fake: assert_queued throws for missing");
+
+    fake.reset();
+    require(fake.queued_count() == 0, "fake: reset clears queued");
+    fake.assert_nothing_queued();
+}
+
 int main() {
     test_address_formatting();
     test_envelope_builders();
@@ -308,6 +410,11 @@ int main() {
     test_fake_mail_reset();
     test_fake_mail_multiple();
     test_raw_data_attachment();
+
+    test_queued_mail();
+    test_mail_later();
+    test_mail_events();
+    test_fake_mail_queued();
 
     std::cout << "\nResult: " << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;

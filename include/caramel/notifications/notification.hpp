@@ -137,11 +137,21 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// NotificationSender — the dispatcher
+// QueuedNotification — a pending notification envelope
+// ---------------------------------------------------------------------------
+struct QueuedNotification {
+    std::string notifiable_id;
+    std::string notifiable_type;
+    std::string notification_type; // typeid name
+    std::vector<std::string> channels;
+    int64_t delay_seconds{0};
+};
+
+// ---------------------------------------------------------------------------
+// NotificationSender — the dispatcher (sync + queued)
 // ---------------------------------------------------------------------------
 class NotificationSender {
 public:
-    // Inject channel sinks at construction
     NotificationSender() = default;
 
     void set_mail_sink(MailSink s)           { mail_sink_      = std::move(s); }
@@ -149,7 +159,7 @@ public:
     void set_broadcast_sink(BroadcastSink s) { broadcast_sink_ = std::move(s); }
     void set_slack_sink(SlackSink s)         { slack_sink_     = std::move(s); }
 
-    // Send a notification to a notifiable
+    // Send a notification synchronously
     void send(const Notifiable &notifiable, const Notification &notification) {
         for (auto &ch : notification.via(notifiable)) {
             dispatch(ch, notifiable, notification);
@@ -163,11 +173,54 @@ public:
             send(*n, notification);
     }
 
+    // Queue a notification for later processing
+    void queue(const Notifiable &notifiable, const Notification &notification,
+               int64_t delay_seconds = 0) {
+        // Store a pending dispatch fn so we can process later
+        pending_.push_back([this, ni = notifiable.notifiable_id(),
+                            qt = std::string(typeid(notification).name()),
+                            channels = notification.via(notifiable),
+                            dispatch_fn = [this, &notifiable, &notification]() {
+                                for (auto &ch : notification.via(notifiable))
+                                    dispatch(ch, notifiable, notification);
+                            }]() {
+            dispatch_fn();
+        });
+        // Also record metadata for assertion
+        QueuedNotification qn;
+        qn.notifiable_id   = notifiable.notifiable_id();
+        qn.notifiable_type = notifiable.notifiable_type();
+        qn.notification_type = typeid(notification).name();
+        qn.channels          = notification.via(notifiable);
+        qn.delay_seconds     = delay_seconds;
+        queued_meta_.push_back(std::move(qn));
+    }
+
+    void later(int64_t delay_seconds, const Notifiable &notifiable,
+               const Notification &notification) {
+        queue(notifiable, notification, delay_seconds);
+    }
+
+    // Process queued notifications
+    std::size_t process_queue() {
+        std::size_t count = pending_.size();
+        for (auto &fn : pending_) fn();
+        pending_.clear();
+        queued_meta_.clear();
+        return count;
+    }
+
+    std::size_t queued_count() const { return queued_meta_.size(); }
+    const std::vector<QueuedNotification> &queued() const { return queued_meta_; }
+
 private:
     MailSink      mail_sink_;
     DatabaseSink  db_sink_;
     BroadcastSink broadcast_sink_;
     SlackSink     slack_sink_;
+
+    std::vector<std::function<void()>>   pending_;
+    std::vector<QueuedNotification>      queued_meta_;
 
     void dispatch(const std::string &channel,
                   const Notifiable &notifiable,
@@ -209,11 +262,11 @@ class FakeNotification {
 public:
     void send(const Notifiable &notifiable, const Notification &notification) {
         FakeNotificationRecord rec;
-        rec.notifiable_id   = notifiable.notifiable_id();
-        rec.notifiable_type = notifiable.notifiable_type();
+        rec.notifiable_id     = notifiable.notifiable_id();
+        rec.notifiable_type   = notifiable.notifiable_type();
         rec.notification_type = typeid(notification).name();
         rec.channels          = notification.via(notifiable);
-        records_.push_back(std::move(rec));
+        sent_.push_back(std::move(rec));
     }
 
     void send_to_many(const std::vector<const Notifiable *> &notifiables,
@@ -221,10 +274,26 @@ public:
         for (auto *n : notifiables) send(*n, notification);
     }
 
-    // Assertions
+    void queue(const Notifiable &notifiable, const Notification &notification,
+               int64_t delay_seconds = 0) {
+        QueuedNotification qn;
+        qn.notifiable_id     = notifiable.notifiable_id();
+        qn.notifiable_type   = notifiable.notifiable_type();
+        qn.notification_type = typeid(notification).name();
+        qn.channels          = notification.via(notifiable);
+        qn.delay_seconds     = delay_seconds;
+        queued_.push_back(std::move(qn));
+    }
+
+    void later(int64_t delay_seconds, const Notifiable &notifiable,
+               const Notification &notification) {
+        queue(notifiable, notification, delay_seconds);
+    }
+
+    // ---- sent assertions ----
     void assert_sent_to(const std::string &notifiable_id,
                         const std::string &notification_type_substr) const {
-        for (auto &r : records_)
+        for (auto &r : sent_)
             if (r.notifiable_id == notifiable_id &&
                 r.notification_type.find(notification_type_substr) != std::string::npos)
                 return;
@@ -232,25 +301,51 @@ public:
     }
 
     void assert_nothing_sent() const {
-        if (!records_.empty())
+        if (!sent_.empty())
             throw std::logic_error("Expected no notifications, but " +
-                                   std::to_string(records_.size()) + " were sent");
+                                   std::to_string(sent_.size()) + " were sent");
     }
 
     bool was_sent_to(const std::string &notifiable_id) const {
-        for (auto &r : records_)
+        for (auto &r : sent_)
             if (r.notifiable_id == notifiable_id) return true;
         return false;
     }
 
-    std::size_t sent_count() const { return records_.size(); }
+    std::size_t sent_count() const { return sent_.size(); }
+    const std::vector<FakeNotificationRecord> &sent() const { return sent_; }
 
-    const std::vector<FakeNotificationRecord> &sent() const { return records_; }
+    // ---- queued assertions ----
+    void assert_queued_to(const std::string &notifiable_id,
+                          const std::string &notification_type_substr = "") const {
+        for (auto &r : queued_)
+            if (r.notifiable_id == notifiable_id &&
+                (notification_type_substr.empty() ||
+                 r.notification_type.find(notification_type_substr) != std::string::npos))
+                return;
+        throw std::logic_error("Expected notification not queued for " + notifiable_id);
+    }
 
-    void reset() { records_.clear(); }
+    void assert_nothing_queued() const {
+        if (!queued_.empty())
+            throw std::logic_error("Expected no queued notifications, but " +
+                                   std::to_string(queued_.size()) + " were queued");
+    }
+
+    bool was_queued_to(const std::string &notifiable_id) const {
+        for (auto &r : queued_)
+            if (r.notifiable_id == notifiable_id) return true;
+        return false;
+    }
+
+    std::size_t queued_count() const { return queued_.size(); }
+    const std::vector<QueuedNotification> &queued() const { return queued_; }
+
+    void reset() { sent_.clear(); queued_.clear(); }
 
 private:
-    std::vector<FakeNotificationRecord> records_;
+    std::vector<FakeNotificationRecord> sent_;
+    std::vector<QueuedNotification>     queued_;
 };
 
 // ---------------------------------------------------------------------------
@@ -270,6 +365,18 @@ public:
     static void send_to_many(const std::vector<const Notifiable *> &ns, const Notification &n) {
         sender().send_to_many(ns, n);
     }
+
+    static void queue(const Notifiable &notifiable, const Notification &n,
+                      int64_t delay_seconds = 0) {
+        sender().queue(notifiable, n, delay_seconds);
+    }
+
+    static void later(int64_t delay_seconds, const Notifiable &notifiable,
+                      const Notification &n) {
+        sender().later(delay_seconds, notifiable, n);
+    }
+
+    static std::size_t process_queue() { return sender().process_queue(); }
 };
 
 } // namespace caramel
