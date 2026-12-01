@@ -395,6 +395,19 @@ int Application::run(int argc, char **argv) {
     std::signal(SIGTERM, old_term);
     return success ? 0 : 1;
 }
+// ---- Environment -----------------------------------------------------------
+std::string Application::environment() const {
+    if (const char *env = std::getenv("APP_ENV"))
+        return env;
+    return "production";
+}
+bool Application::is_environment(std::string_view env) const {
+    return environment() == env;
+}
+bool Application::is_local() const { return is_environment("local"); }
+bool Application::is_production() const { return is_environment("production"); }
+bool Application::is_testing() const { return is_environment("testing"); }
+
 } // namespace caramel
 
 // Internal development-supervisor probe; vendor transport stays out of app headers.

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T18:30:00+00:00",
+  "updated_at": "2026-12-01T20:00:00+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Foundation: deferred providers or bootstrap lifecycle.",
-  "next_task": "Foundation: application bootstrap lifecycle, maintenance mode and environment.",
+  "current_task": "Auth: authorization gates, policies and abilities.",
+  "next_task": "Foundation: deferred providers or bootstrap lifecycle completions; console interactive IO.",
   "blockers": [],
   "test_results": [
     {
@@ -35,6 +35,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 28/28 (factory_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 30/30 (bootstrap_unit, authorization_unit added)"
     }
   ],
   "components": [
@@ -109,8 +113,13 @@
           "id": "foundation.bootstrap",
           "title": "Application lifecycle, environment, exceptions and maintenance mode",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/foundation/maintenance.hpp: MaintenanceModeMiddleware, create_maintenance_file, remove_maintenance_file, get_maintenance_data, is_down_for_maintenance, MaintenanceData struct",
+            "Application::environment(), is_local(), is_production(), is_testing(), is_environment(str): reads APP_ENV env var, defaults to production",
+            "caramel down [--message] [--retry] [--refresh]: creates storage/framework/down JSON; caramel up: removes it",
+            "tests/bootstrap.cpp: 40 assertions across 4 test groups: environment, maintenance data, escaping, middleware; 30/30 ctest unit passing"
+          ]
         },
         {
           "id": "foundation.optimize",
@@ -345,8 +354,14 @@
           "id": "auth.authorization",
           "title": "Gates, policies, abilities and middleware",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/auth/gate.hpp: Gate<User> template with define/allows/denies/authorize (no-model and typed-model); before/after hooks with std::optional<bool> short-circuit; policy<P>() registration",
+            "AuthorizationException thrown by authorize() with ability name in message",
+            "Policy: user-defined class with register_abilities(Gate<User>&); multiple policies per gate; constructor-arg policies",
+            "has()/abilities() inspection; undefined abilities return false without throwing",
+            "tests/authorization.cpp: 55 assertions across 10 test groups; 30/30 ctest unit passing"
+          ]
         },
         {
           "id": "auth.verification",

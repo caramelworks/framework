@@ -163,6 +163,14 @@ if(BUILD_TESTING)
   add_test(NAME model_scopes_unit COMMAND model_scopes_unit)
 
   add_executable(factory_unit tests/factory.cpp)
+
+  add_executable(bootstrap_unit tests/bootstrap.cpp)
+
+  add_executable(authorization_unit tests/authorization.cpp)
+  target_link_libraries(authorization_unit PRIVATE caramel)
+  add_test(NAME authorization_unit COMMAND authorization_unit)
+  target_link_libraries(bootstrap_unit PRIVATE caramel)
+  add_test(NAME bootstrap_unit COMMAND bootstrap_unit)
   target_link_libraries(factory_unit PRIVATE caramel)
   add_test(NAME factory_unit COMMAND factory_unit)
   add_test(NAME generated_app COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tests/generated_app.py" $<TARGET_FILE:caramel_cli>)

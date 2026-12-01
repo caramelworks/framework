@@ -241,6 +241,14 @@ class Application {
     std::vector<RouteInfo> routes() const;
     int run(int argc, char **argv);
 
+    // ---- Environment -------------------------------------------------------
+    // Returns the current application environment (APP_ENV env var, default "production").
+    std::string environment() const;
+    bool is_environment(std::string_view env) const;
+    bool is_local() const;
+    bool is_production() const;
+    bool is_testing() const;
+
     // Register a console command (accessible as `caramel artisan <name>` or via app binary).
     template <std::derived_from<console::Command> C>
     void command() {
