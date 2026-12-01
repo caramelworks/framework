@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T17:30:00+00:00",
+  "updated_at": "2026-12-01T18:30:00+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Database factories and seeders for test isolation.",
-  "next_task": "Foundation: deferred providers or bootstrap lifecycle.",
+  "current_task": "Foundation: deferred providers or bootstrap lifecycle.",
+  "next_task": "Foundation: application bootstrap lifecycle, maintenance mode and environment.",
   "blockers": [],
   "test_results": [
     {
@@ -31,6 +31,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 27/27 (console_commands_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 28/28 (factory_unit added)"
     }
   ],
   "components": [
@@ -598,8 +602,11 @@
           "id": "database.factories",
           "title": "Factories, seeders and database test isolation",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/database/factory.hpp: Factory<M> base class with definition()/make()/create()/make_many()/create_many(); Faker data generator with name/email/word/sentence/uuid/number_between; Seeder base class with call<S>(); sequence() for unique values; state() overrides on top of definition()",
+            "tests/factory.cpp: 40 assertions across 15 test groups; make, create, state, make_many, create_many, count, sequence, priority, post factory, seeder, DatabaseSeeder via call<>, faker uniqueness/uuid, make_many(0); 28/28 ctest unit passing"
+          ]
         },
         {
           "id": "database.mysql",
