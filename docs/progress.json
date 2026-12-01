@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T18:47:41+00:00",
+  "updated_at": "2026-12-01T18:51:54+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Foundation: config cache and optimize CLI \u2014 completed.",
-  "next_task": "HTTP: outgoing HTTP client with retry, timeout, concurrent requests and fakes (http.client).",
+  "current_task": "HTTP: outgoing HTTP client \u2014 completed.",
+  "next_task": "View: Blade-like template engine with safe escaping, layouts and directives (view.templates).",
   "blockers": [],
   "test_results": [
     {
@@ -51,6 +51,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 34/34 (config_cache_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 35/35 (http_client_unit added)"
     }
   ],
   "components": [
@@ -199,8 +203,16 @@
           "id": "http.client",
           "title": "Outgoing HTTP, retries, timeouts, concurrent requests and fakes",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/http_client.hpp: HttpResponse (status/body/headers/ok/failed/client_error/server_error/throw_if_failed); PendingRequest fluent builder (with_headers/with_header/accept/content_type/bearer_token/basic_auth/timeout/retry); Http static facade (get/post/put/patch/delete_/head + async futures)",
+            "src/http_client.cpp: PendingRequest::send() wraps httplib::Client; URL parsing (http/https); retry loop on exception (not on HTTP status); configurable timeouts",
+            "Http::fake(handler): intercept all requests; Http::fake_sequence(responses): ordered sequence; Http::reset_fake(): clear fake state",
+            "Http::recorded_requests(): all requests while faked; assert_request_count/assert_sent_to/assert_not_sent assertions",
+            "Http::response(status,body,headers): pre-built HttpResponse convenience builder",
+            "get_async/post_async: std::future<HttpResponse> via std::async for concurrent requests",
+            "tests/http_client.cpp: 25 assertions across 15 test groups; 35/35 ctest unit passing"
+          ]
         },
         {
           "id": "http.uploads",
