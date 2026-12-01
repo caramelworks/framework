@@ -33,11 +33,13 @@ struct Container::Impl {
         std::type_index type;
         std::string name;
         Lifetime lifetime;
+        const ErasedFactory *context;
     };
     struct Registry {
         // Serialize construction and publication, not service use or HTTP handlers.
         std::recursive_mutex mutex;
         std::map<std::type_index, Binding> bindings;
+        std::map<std::pair<std::type_index, std::type_index>, ErasedFactory> contextual;
         std::vector<Frame> stack;
         bool frozen = false;
     };
@@ -61,6 +63,18 @@ void Container::register_binding(const std::type_info &type, ErasedFactory facto
             "Container bindings are frozen; register services before creating scopes");
     registry.bindings.insert_or_assign(std::type_index(type),
                                        Impl::Binding{std::move(factory), lifetime, {}});
+}
+void Container::register_contextual(const std::type_info &consumer,
+                                    const std::type_info &dependency, ErasedFactory factory) {
+    auto &registry = *impl_->registry;
+    std::lock_guard lock(registry.mutex);
+    if (!registry.stack.empty())
+        throw ContainerError("Container registration during resolution is not supported");
+    if (registry.frozen)
+        throw ContainerError(
+            "Container bindings are frozen; register contextual services before scopes");
+    registry.contextual.insert_or_assign(
+        std::make_pair(std::type_index(consumer), std::type_index(dependency)), std::move(factory));
 }
 void Container::register_instance(const std::type_info &type, std::shared_ptr<void> value) {
     auto &registry = *impl_->registry;
@@ -99,34 +113,46 @@ std::shared_ptr<void> Container::resolve(const std::type_info &type, ErasedFacto
     const std::type_index key(type);
     const auto found = registry.bindings.find(key);
     auto *binding = found == registry.bindings.end() ? nullptr : &found->second;
-    const auto lifetime = binding ? binding->lifetime : Lifetime::Transient;
-    if (lifetime == Lifetime::Scoped) {
+    ErasedFactory *context = nullptr;
+    if (!registry.stack.empty()) {
+        auto match = registry.contextual.find({registry.stack.back().type, key});
+        if (match != registry.contextual.end())
+            context = &match->second;
+    }
+    const auto declared_lifetime = binding ? binding->lifetime : Lifetime::Transient;
+    const auto lifetime = context ? Lifetime::Transient : declared_lifetime;
+    // Contextual replacements bypass caches, but cannot weaken a declared scoped boundary.
+    if (declared_lifetime == Lifetime::Scoped) {
         if (!impl_->is_scope)
             throw ContainerError("Scoped service requires an active scope: " + type_name(type));
         if (std::ranges::any_of(registry.stack, [](const auto &frame) {
                 return frame.lifetime == Lifetime::Singleton;
             }))
             throw ContainerError("Singleton cannot depend on scoped service: " + type_name(type));
-        if (auto cached = impl_->instances.find(key); cached != impl_->instances.end())
-            return cached->second;
+        if (!context) {
+            if (auto cached = impl_->instances.find(key); cached != impl_->instances.end())
+                return cached->second;
+        }
     }
-    if (binding && binding->instance)
+    if (!context && binding && binding->instance)
         return binding->instance;
-    if (std::ranges::any_of(registry.stack, [&](const auto &frame) { return frame.type == key; })) {
+    if (std::ranges::any_of(registry.stack, [&](const auto &frame) {
+            return frame.type == key && frame.context == context;
+        })) {
         std::string path;
         for (const auto &frame : registry.stack)
             path += frame.name + " -> ";
         throw ContainerError("Circular dependency: " + path + type_name(type));
     }
-    if (!binding && !fallback)
+    if (!context && !binding && !fallback)
         throw ContainerError("Cannot resolve " + type_name(type) +
                              "; register a bind<T> factory for its constructor dependencies");
-    registry.stack.push_back({key, type_name(type), lifetime});
+    registry.stack.push_back({key, type_name(type), lifetime, context});
     struct Pop {
         std::vector<Impl::Frame> &stack;
         ~Pop() { stack.pop_back(); }
     } pop{registry.stack};
-    auto value = binding ? binding->factory(*this) : fallback(*this);
+    auto value = context ? (*context)(*this) : binding ? binding->factory(*this) : fallback(*this);
     if (!value)
         throw ContainerError("Factory returned null for " + type_name(type));
     if (lifetime == Lifetime::Singleton)

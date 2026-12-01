@@ -33,7 +33,7 @@ can call `make` synchronously, but must not wait for another thread that needs t
 same container. Service method calls are not locked; singleton implementations
 must be thread-safe when shared. Register during bootstrap: mutation inside a
 factory is rejected to avoid invalidating active bindings. Destructors must not
-resolve from a container being destroyed. Contextual bindings and callbacks are not yet implemented.
+resolve from a container being destroyed. Resolution callbacks are not yet implemented.
 
 Build and run `build/container_example` for the [compilable example](../examples/container.cpp).
 Tests: `ctest --test-dir build -R container_unit --output-on-failure`.
@@ -73,3 +73,53 @@ handing work to asynchronous code. Scoped instance isolation does not make an
 individual service safe for simultaneous mutation. `tests/http_scopes.py` checks
 48 concurrent requests, shared singleton identity, request object identity,
 destruction, exceptions and captive dependency rejection over actual HTTP.
+
+## Constructor and contextual injection
+
+Use `Container::inject<Controller, Store, Logger>()` as the factory when the
+constructor takes `shared_ptr<Store>, shared_ptr<Logger>` in that order. Dependencies
+resolve left to right. The helper works with `bind`, `singleton` and `scoped`;
+constructor signatures remain ordinary C++ and mismatches are compile errors.
+
+```cpp
+services.bind<ReportController>(
+    caramel::Container::inject<ReportController, Store>());
+services.when<ReportController>().needs<Store>().give<ReadOnlyStore>();
+```
+
+The override applies to the immediate consumer, not every ancestor in the
+resolution chain. `give(factory)` supports a factory receiving `Container&` and
+returning a shared pointer to the contract. `give<Implementation>()` resolves
+that implementation through the container, preserving its registered lifetime.
+Contextual results bypass the contract's ordinary instance cache and never replace
+its global singleton or scoped object. The implementation's own cache still applies.
+A contextual factory can delegate to the contract's default binding with
+`resolver.make<Store>()`; genuine contextual cycles are still rejected.
+
+Contextual bindings must be registered before freezing. They cannot weaken a
+contract's declared scoped lifetime or inject scoped services into a singleton.
+Primitive-name injection, tagged variadics, contextual attributes and config
+injection remain unimplemented; use explicit typed factories for those cases.
+
+## Controller route actions
+
+```cpp
+class ReportController {
+    std::shared_ptr<Store> store_;
+  public:
+    explicit ReportController(std::shared_ptr<Store> store) : store_(std::move(store)) {}
+    caramel::Response index(const caramel::Request&) {
+        return {store_->report()};
+    }
+};
+app.services().bind<ReportController>(
+    caramel::Container::inject<ReportController, Store>());
+app.get("/reports", &ReportController::index);
+```
+
+Actions return `Response` and take `const Request&`; const member functions work
+as well. The controller resolves within the current request scope. Handler and
+constructor exceptions use the same HTTP exception boundary. Null member pointers
+are rejected during registration. Controllers can depend on the scoped `Request`
+through constructor injection; arbitrary action argument injection, resources and
+route model binding are later slices.

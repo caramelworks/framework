@@ -3,6 +3,7 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <tuple>
 #include <type_traits>
 #include <typeinfo>
 #include <utility>
@@ -20,6 +21,35 @@ class Container {
     ~Container();
     Container(const Container &) = delete;
     Container &operator=(const Container &) = delete;
+
+    template <class Consumer, class Dependency> struct Needs {
+        Container &container;
+        template <class Factory> void give(Factory factory) {
+            container.register_contextual(typeid(Consumer), typeid(Dependency),
+                                          erase<Dependency>(std::move(factory)));
+        }
+        template <class Concrete> void give() {
+            give([](Container &resolver) { return resolver.make<Concrete>(); });
+        }
+    };
+    template <class Consumer> struct When {
+        Container &container;
+        template <class Dependency> Needs<Consumer, Dependency> needs() { return {container}; }
+    };
+    template <class Consumer> When<Consumer> when() { return {*this}; }
+    template <class T, class... Dependencies> static auto inject() {
+        static_assert(std::constructible_from<T, std::shared_ptr<Dependencies>...>,
+                      "Constructor must accept shared_ptr dependencies in the declared order");
+        return [](Container &container) {
+            // Braced tuple construction guarantees dependency resolution left to right.
+            auto values = std::tuple{container.make<Dependencies>()...};
+            return std::apply(
+                [](auto... dependencies) {
+                    return std::make_shared<T>(std::move(dependencies)...);
+                },
+                std::move(values));
+        };
+    }
 
     template <class T, class Factory> void bind(Factory factory) {
         register_factory<T>(std::move(factory), Lifetime::Transient);
@@ -67,18 +97,20 @@ class Container {
             }
         };
     }
-    template <class T, class Factory> void register_factory(Factory factory, Lifetime lifetime) {
+    template <class T, class Factory> static ErasedFactory erase(Factory factory) {
         static_assert(std::is_invocable_r_v<std::shared_ptr<T>, Factory &, Container &>,
                       "A service factory must return shared_ptr<T> and accept Container&");
-        register_binding(
-            typeid(T),
-            [factory = std::move(factory)](Container &container) mutable {
-                // Convert to the contract before erasing, including base offsets.
-                std::shared_ptr<T> value = std::invoke(factory, container);
-                return std::shared_ptr<void>(std::move(value));
-            },
-            lifetime);
+        return [factory = std::move(factory)](Container &container) mutable {
+            // Convert to the contract before erasing, including base offsets.
+            std::shared_ptr<T> value = std::invoke(factory, container);
+            return std::shared_ptr<void>(std::move(value));
+        };
     }
+    template <class T, class Factory> void register_factory(Factory factory, Lifetime lifetime) {
+        register_binding(typeid(T), erase<T>(std::move(factory)), lifetime);
+    }
+    void register_contextual(const std::type_info &consumer, const std::type_info &dependency,
+                             ErasedFactory factory);
     void register_binding(const std::type_info &type, ErasedFactory factory, Lifetime lifetime);
     void register_instance(const std::type_info &type, std::shared_ptr<void> value);
     bool contains(const std::type_info &type) const;

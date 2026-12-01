@@ -1,4 +1,5 @@
 #pragma once
+#include <caramel/container.hpp>
 #include <caramel/service_provider.hpp>
 #include <concepts>
 #include <functional>
@@ -9,7 +10,6 @@
 #include <vector>
 
 namespace caramel {
-class Container;
 struct Request {
     std::string method;
     std::string path;
@@ -34,6 +34,22 @@ class Application {
     Application &operator=(const Application &) = delete;
     void get(std::string path, Handler handler);
     void get(std::string path, ScopedHandler handler);
+    template <class Controller>
+    void get(std::string path, Response (Controller::*action)(const Request &)) {
+        if (!action)
+            throw std::invalid_argument("Controller action must not be null");
+        get(std::move(path), [action](const Request &request, Container &scope) {
+            return (scope.make<Controller>().get()->*action)(request);
+        });
+    }
+    template <class Controller>
+    void get(std::string path, Response (Controller::*action)(const Request &) const) {
+        if (!action)
+            throw std::invalid_argument("Controller action must not be null");
+        get(std::move(path), [action](const Request &request, Container &scope) {
+            return (scope.make<Controller>().get()->*action)(request);
+        });
+    }
     Container &services();
     template <class T, class... Args>
         requires std::derived_from<T, ServiceProvider>

@@ -30,9 +30,33 @@ struct State {
 };
 struct Sequence { std::atomic<int> value{0}; };
 struct Captive { std::shared_ptr<State> state; };
+struct Message { virtual ~Message() = default; virtual std::string text() const = 0; };
+struct DefaultMessage : Message { std::string text() const override { return "default"; } };
+struct ControllerMessage : Message { std::string text() const override { return "controller"; } };
+struct Controller {
+    std::shared_ptr<caramel::Request> request;
+    std::shared_ptr<State> state;
+    std::shared_ptr<Message> message;
+    Controller(std::shared_ptr<caramel::Request> req, std::shared_ptr<State> local,
+               std::shared_ptr<Message> greeting)
+        : request(std::move(req)), state(std::move(local)), message(std::move(greeting)) {}
+    caramel::Response index(const caramel::Request &req) {
+        if (&req != request.get() || ++state->count != 1)
+            throw std::runtime_error("controller request state leaked");
+        return {message->text() + req.path};
+    }
+    caramel::Response show(const caramel::Request &req) const { return {message->text() + req.path}; }
+    caramel::Response fail(const caramel::Request &) { throw std::runtime_error("private controller detail"); }
+};
 void web_routes(caramel::Application& app) {
     app.services().scoped<State>();
     app.services().singleton<Sequence>();
+    app.services().singleton<Message, DefaultMessage>();
+    app.services().bind<Controller>(caramel::Container::inject<Controller, caramel::Request, State, Message>());
+    app.services().when<Controller>().needs<Message>().give<ControllerMessage>();
+    app.get("/controller", &Controller::index);
+    app.get("/controller-const", &Controller::show);
+    app.get("/controller-error", &Controller::fail);
     app.services().singleton<Captive>([](auto& scope) {
         return std::make_shared<Captive>(scope.template make<State>());
     });
@@ -91,6 +115,11 @@ void web_routes(caramel::Application& app) {
         assert get("/captive") == (500, "Server Error"), "Singleton retained request service"
         assert get("/alive") == (200, "0"), "Exceptional request retained scoped instances"
         assert get("/scope") == (200, "49"), "Worker failed after handler exception"
+        assert get("/controller") == (200, "controller/controller")
+        assert get("/controller") == (200, "controller/controller")
+        assert get("/controller-const") == (200, "controller/controller-const")
+        assert get("/controller-error") == (500, "Server Error")
+        assert get("/alive") == (200, "0"), "Controller retained scoped services"
         assert get("/__caramel/ready")[0] == 404, "Production worker exposes development endpoint"
     finally:
         process.terminate()

@@ -1,16 +1,20 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T11:25:39+00:00",
+  "updated_at": "2026-12-01T13:00:00+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Provider registration, boot hooks and provider generation verified.",
-  "next_task": "Explicit constructor injection, contextual bindings and typed controller route actions.",
+  "current_task": "Container hooks: resolving callbacks, rebinding, tags and aliases.",
+  "next_task": "Config component: nested config repository, env loading and cached config.",
   "blockers": [],
   "test_results": [
     {
-      "command": "ctest --test-dir framework/build --output-on-failure",
-      "result": "passed 10/10 (37.98 s)"
+      "command": "cmake --build framework/build2 (all unit targets); contextual_unit container_unit scopes_unit providers_unit http_unit container_example",
+      "result": "passed 6/6 (clean rebuild with cmake 4.5.1 / gcc 13.3.0)"
+    },
+    {
+      "command": "python3 framework/tests/http_scopes.py framework/build2/caramel",
+      "result": "passed: controller DI, contextual bindings, scoped injection via member-pointer routes"
     },
     {
       "command": "ctest --test-dir framework/build-asan --output-on-failure",
@@ -225,8 +229,10 @@
           "id": "container.injection",
           "title": "Explicit constructor injection and contextual bindings",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/contextual.cpp; tests/http_scopes.py (controller DI, when/needs/give, inject<T,Deps...>); tests/http.cpp (null action rejection); docs/container.md; cmake rebuild 6/6 unit tests"
+          ]
         },
         {
           "id": "container.hooks",

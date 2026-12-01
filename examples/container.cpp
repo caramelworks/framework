@@ -16,8 +16,6 @@ struct Controller {
 int main() {
     caramel::Container services;
     services.singleton<Greeting, EnglishGreeting>();
-    services.bind<Controller>([](caramel::Container &container) {
-        return std::make_shared<Controller>(container.make<Greeting>());
-    });
+    services.bind<Controller>(caramel::Container::inject<Controller, Greeting>());
     std::cout << services.make<Controller>()->index() << '\n';
 }
