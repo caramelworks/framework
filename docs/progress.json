@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Encryption: authenticated encryption (AES-256-GCM), key rotation and failure handling.",
-  "next_task": "Support utilities: array helpers, path utilities, identifiers (UUIDs).",
+  "current_task": "Support utilities: array helpers, path utilities, identifiers (UUIDs).",
+  "next_task": "Console commands: application commands, arguments/options and generation.",
   "blockers": [],
   "test_results": [
     {
@@ -607,8 +607,13 @@
           "id": "encryption.encryption",
           "title": "Authenticated encryption, key rotation and failure handling using vetted crypto",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/encryption/encrypter.hpp: Encrypter(32-byte key); encrypt(plain) -> base64(IV||Tag||CT); decrypt throws EncryptionException on auth failure; try_decrypt non-throwing; rotate(cipher, new_enc) for key rotation",
+            "AES-256-GCM via OpenSSL EVP API; 12-byte random IV per encrypt; 16-byte GCM tag; wire format base64(IV12 || Tag16 || Ciphertext)",
+            "generate_key() RAND_bytes; key_to_base64/key_from_base64 for config storage; built-in base64 encoder/decoder (no external dep)",
+            "tests/encryption.cpp: 26 assertions covering key gen, roundtrip, empty/unicode/binary/large plaintext, wrong key, tamper detection, try_decrypt, key rotation, base64 helpers; 24/24 ctest passing"
+          ]
         }
       ]
     },
