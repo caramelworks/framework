@@ -518,6 +518,36 @@ int main() {
             require(o2.find("hidden") == std::string::npos,  "@class conditional false omitted");
         }
 
+        // --- @json ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+            TemplateMap vars;
+            vars["name"] = "Alice";
+            vars["age"] = int64_t(30);
+            TemplateArray arr;
+            arr.push_back(TemplateData(1));
+            arr.push_back(TemplateData(2));
+            vars["nums"] = arr;
+
+            auto o1 = eng.render_string("@json($name)", vars);
+            require(o1 == "\"Alice\"", "@json string");
+
+            auto o2 = eng.render_string("@json($age)", vars);
+            require(o2 == "30", "@json integer");
+
+            auto o3 = eng.render_string("@json($nums)", vars);
+            require(o3 == "[1,2]", "@json array");
+        }
+
+        // --- @verbatim ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+            auto o1 = eng.render_string("@verbatim{{ $var }}@endverbatim", {{"var", TemplateData("ignored")}});
+            require(o1 == "{{ $var }}", "@verbatim emits raw content");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {

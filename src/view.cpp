@@ -742,6 +742,72 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
             } else if (dir_name == "case" || dir_name == "default" ||
                        dir_name == "break" || dir_name == "endswitch") {
                 throw ViewError("@" + std::string(dir_name) + " without @switch");
+            } else if (dir_name == "json") {
+                // @json($var) or @json($var, flags) — JSON-encode a variable
+                if (is_active()) {
+                    std::string var_name = trim(args);
+                    // Strip optional second argument (flags) — not supported, ignore
+                    auto comma = var_name.find(',');
+                    if (comma != std::string::npos) var_name = trim(var_name.substr(0, comma));
+                    if (!var_name.empty() && var_name[0] == '$') var_name.erase(0, 1);
+                    auto val = lookup(var_name, vars);
+                    if (val) {
+                        // Serialize to JSON using simple recursive approach
+                        std::function<std::string(const TemplateData &)> to_json;
+                        to_json = [&to_json](const TemplateData &d) -> std::string {
+                            if (d.is_null())   return "null";
+                            if (d.is_bool())   return std::get<bool>(d.value) ? "true" : "false";
+                            if (d.is_int())    return std::to_string(std::get<int64_t>(d.value));
+                            if (d.is_double()) return std::to_string(std::get<double>(d.value));
+                            if (d.is_string()) {
+                                std::string s = "\"";
+                                for (unsigned char c : std::get<std::string>(d.value)) {
+                                    if (c == '"') s += "\\\"";
+                                    else if (c == '\\') s += "\\\\";
+                                    else if (c == '\n') s += "\\n";
+                                    else if (c == '\r') s += "\\r";
+                                    else if (c == '\t') s += "\\t";
+                                    else s += static_cast<char>(c);
+                                }
+                                return s + "\"";
+                            }
+                            if (d.is_array()) {
+                                std::string s = "[";
+                                bool first = true;
+                                for (const auto &item : d.as_array()) {
+                                    if (!first) s += ",";
+                                    s += to_json(item);
+                                    first = false;
+                                }
+                                return s + "]";
+                            }
+                            if (d.is_map()) {
+                                std::string s = "{";
+                                bool first = true;
+                                for (const auto &[k, v] : d.as_map()) {
+                                    if (!first) s += ",";
+                                    s += "\"" + k + "\":" + to_json(v);
+                                    first = false;
+                                }
+                                return s + "}";
+                            }
+                            return "null";
+                        };
+                        emit(to_json(*val));
+                    } else {
+                        emit("null");
+                    }
+                }
+            } else if (dir_name == "verbatim") {
+                // @verbatim ... @endverbatim — emit raw (no Blade processing)
+                auto ev_pos = src.find("@endverbatim");
+                if (ev_pos == std::string_view::npos)
+                    throw ViewError("@verbatim without @endverbatim");
+                if (is_active()) emit(std::string(src.substr(0, ev_pos)));
+                src.remove_prefix(ev_pos + 12);
+                if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
+            } else if (dir_name == "endverbatim") {
+                throw ViewError("@endverbatim without @verbatim");
             } else if (dir_name == "checked") {
                 // @checked(expr) → emits ' checked' when truthy
                 if (is_active() && eval_expr(args, vars)) emit(" checked");
