@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T14:00:00+00:00",
+  "updated_at": "2026-12-01T15:00:00+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Config component: nested config repository, env loading and cached config.",
-  "next_task": "Events: sync dispatch, listeners, wildcards and queued event support.",
+  "current_task": "Events: sync dispatch, listeners, wildcards and queued event support.",
+  "next_task": "Support/Collections: strings, arrays, collection transforms and lazy iteration.",
   "blockers": [],
   "test_results": [
     {
@@ -432,15 +432,19 @@
           "id": "config.repository",
           "title": "Nested configuration get/set/default/has",
           "weight": 2,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/config.cpp; dot-notation, nesting, defaults, overwrite, type coercions; 8/8 unit tests"
+          ]
         },
         {
           "id": "config.environment",
           "title": "Environment loading, typed values and cached config",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/config.cpp; .env KEY=VALUE (quotes, comments, blank lines); JSON config file load; built-in parser (no extra deps); ASan/UBSan clean"
+          ]
         }
       ]
     },

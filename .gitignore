@@ -18,5 +18,6 @@
 /providers_unit
 /scopes_unit
 /caramel
+/config_unit
 /CMakeUserPresets.json
 __pycache__/
