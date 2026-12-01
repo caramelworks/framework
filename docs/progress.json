@@ -151,6 +151,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 70/70 (request_input_unit added: Request::input/filled/all_input)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 70/70 (new: Request::validate(), Response fluent builder, $loop, @forelse, @unless, @switch)"
     }
   ],
   "components": [
