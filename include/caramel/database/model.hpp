@@ -1,0 +1,270 @@
+#pragma once
+#include <caramel/database/connection.hpp>
+#include <caramel/database/query_builder.hpp>
+#include <caramel/database/row.hpp>
+#include <optional>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace caramel::db {
+
+// ---------------------------------------------------------------------------
+// Attribute store: a string-keyed map of database Values with dirty tracking
+// ---------------------------------------------------------------------------
+class AttributeMap {
+  public:
+    void set(const std::string &key, Value val) {
+        auto it = attrs_.find(key);
+        if (it == attrs_.end() || !(it->second == val))
+            dirty_.insert(key);
+        attrs_[key] = std::move(val);
+    }
+    void set_clean(const std::string &key, Value val) {
+        attrs_[key] = std::move(val);
+        dirty_.erase(key);
+    }
+    const Value &get(const std::string &key) const {
+        auto it = attrs_.find(key);
+        if (it == attrs_.end())
+            throw std::out_of_range("Attribute not found: " + key);
+        return it->second;
+    }
+    bool has(const std::string &key) const { return attrs_.count(key) > 0; }
+    bool is_dirty(const std::string &key) const { return dirty_.count(key) > 0; }
+    bool is_dirty() const { return !dirty_.empty(); }
+    const std::set<std::string>& dirty_keys() const { return dirty_; }
+    void clean() { dirty_.clear(); }
+    const std::unordered_map<std::string, Value> &all() const { return attrs_; }
+
+    // Typed getters (throw on wrong type, return default if null)
+    std::string string(const std::string &k,
+                       const std::string &def = "") const {
+        const auto &v = get(k);
+        if (is_null(v)) return def;
+        return as_text(v);
+    }
+    int64_t integer(const std::string &k, int64_t def = 0) const {
+        const auto &v = get(k);
+        if (is_null(v)) return def;
+        return as_int(v);
+    }
+    double real(const std::string &k, double def = 0.0) const {
+        const auto &v = get(k);
+        if (is_null(v)) return def;
+        return as_real(v);
+    }
+    bool boolean(const std::string &k, bool def = false) const {
+        return integer(k, def ? 1 : 0) != 0;
+    }
+
+  private:
+    std::unordered_map<std::string, Value> attrs_;
+    std::set<std::string> dirty_;
+};
+
+// ---------------------------------------------------------------------------
+// ModelBase: non-template base used by Builder to avoid deep nesting
+// ---------------------------------------------------------------------------
+class ModelBase {
+  public:
+    virtual ~ModelBase() = default;
+
+    bool exists() const { return exists_; }
+    int64_t id() const { return attrs_.integer(primary_key()); }
+
+    const Value &operator[](const std::string &key) const { return attrs_.get(key); }
+    const Value &attribute(const std::string &key) const { return attrs_.get(key); }
+
+    std::string string(const std::string &k,
+                       const std::string &def = "") const { return attrs_.string(k, def); }
+    int64_t integer(const std::string &k, int64_t def = 0) const { return attrs_.integer(k, def); }
+    double  real(const std::string &k, double def = 0.0)  const { return attrs_.real(k, def); }
+    bool    boolean(const std::string &k, bool def = false) const { return attrs_.boolean(k, def); }
+
+    bool is_dirty() const { return attrs_.is_dirty(); }
+    bool is_dirty(const std::string &k) const { return attrs_.is_dirty(k); }
+
+    void fill(const std::string &key, Value val) { attrs_.set(key, std::move(val)); }
+
+    // Raw access to build result from a Row
+    void load_from_row(const Row &row) {
+        for (const auto &col : row.column_names())
+            attrs_.set_clean(col, row[col]);
+        exists_ = true;
+    }
+
+    virtual std::string table_name() const = 0;
+    virtual std::string primary_key() const { return "id"; }
+
+  protected:
+    AttributeMap attrs_;
+    bool exists_ = false;
+};
+
+// ---------------------------------------------------------------------------
+// ModelBuilder<M>: query builder that returns M instances
+// ---------------------------------------------------------------------------
+template <class M>
+class ModelBuilder {
+  public:
+    ModelBuilder(Connection &conn, std::string table, std::string pk)
+        : qb_(conn, std::move(table)), pk_(std::move(pk)), conn_(conn) {}
+
+    ModelBuilder &where(const std::string &col, const Value &val) {
+        qb_.where(col, val); return *this;
+    }
+    ModelBuilder &where(const std::string &cond, std::vector<Value> bindings) {
+        qb_.where(cond, std::move(bindings)); return *this;
+    }
+    ModelBuilder &order_by(const std::string &col, bool asc = true) {
+        qb_.order_by(col, asc); return *this;
+    }
+    ModelBuilder &limit(int64_t n)  { qb_.limit(n);  return *this; }
+    ModelBuilder &offset(int64_t n) { qb_.offset(n); return *this; }
+
+    std::vector<M> get() {
+        auto rows = qb_.get();
+        std::vector<M> result;
+        for (const auto &row : rows) {
+            M m;
+            m.load_from_row(row);
+            result.push_back(std::move(m));
+        }
+        return result;
+    }
+
+    std::optional<M> first() {
+        auto row = qb_.first();
+        if (!row) return std::nullopt;
+        M m;
+        m.load_from_row(*row);
+        return m;
+    }
+
+    std::optional<M> find(int64_t id) {
+        qb_.where(pk_, id);
+        return first();
+    }
+
+    int64_t count() { return qb_.count(); }
+    bool exists()   { return qb_.exists(); }
+
+    void delete_all() { qb_.delete_(); }
+
+  private:
+    QueryBuilder qb_;
+    std::string pk_;
+    Connection &conn_;
+};
+
+// ---------------------------------------------------------------------------
+// Model<Derived>: CRTP base. Derived must define:
+//   static std::string table()           — table name
+//   static std::string primary_key()     — optional, default "id"
+//
+// Instances are created by ModelBuilder or directly.
+// ---------------------------------------------------------------------------
+template <class Derived>
+class Model : public ModelBase {
+  public:
+    std::string table_name() const override { return Derived::table(); }
+    std::string primary_key() const override {
+        if constexpr (requires { Derived::pk(); })
+            return Derived::pk();
+        return "id";
+    }
+
+    // --- Static query factory ---
+    static ModelBuilder<Derived> query(Connection &conn) {
+        return ModelBuilder<Derived>(conn, Derived::table(), pk_name());
+    }
+
+    static std::optional<Derived> find(Connection &conn, int64_t id) {
+        return query(conn).find(id);
+    }
+
+    static std::vector<Derived> all(Connection &conn) {
+        return query(conn).get();
+    }
+
+    // --- Persistence ---
+    // Insert new row or update existing one based on exists().
+    void save(Connection &conn) {
+        if (exists_) {
+            update(conn);
+        } else {
+            insert(conn);
+        }
+    }
+
+    void delete_(Connection &conn) {
+        if (!exists_)
+            throw std::logic_error("Cannot delete a model that hasn't been persisted");
+        conn.execute("DELETE FROM " + table_name() + " WHERE " + primary_key() + " = ?",
+                     {attrs_.get(primary_key())});
+        exists_ = false;
+    }
+
+    // Reload from DB
+    std::optional<Derived> fresh(Connection &conn) const {
+        return Derived::find(conn, id());
+    }
+
+  private:
+    static std::string pk_name() {
+        if constexpr (requires { Derived::pk(); })
+            return Derived::pk();
+        return "id";
+    }
+
+    void insert(Connection &conn) {
+        // Build INSERT from all set attributes (excluding null pk)
+        std::vector<std::pair<std::string, Value>> data;
+        const std::string pk = primary_key();
+        for (const auto &[k, v] : attrs_.all()) {
+            if (k == pk && is_null(v)) continue; // skip null pk (auto-increment)
+            data.push_back({k, v});
+        }
+        if (data.empty())
+            throw std::logic_error("Cannot insert model with no attributes");
+        // Build SQL
+        std::string cols, placeholders;
+        std::vector<Value> vals;
+        for (std::size_t i = 0; i < data.size(); ++i) {
+            if (i) { cols += ", "; placeholders += ", "; }
+            cols += data[i].first;
+            placeholders += "?";
+            vals.push_back(data[i].second);
+        }
+        int64_t new_id = conn.insert(
+            "INSERT INTO " + table_name() + " (" + cols + ") VALUES (" + placeholders + ")",
+            vals);
+        attrs_.set_clean(pk, new_id);
+        exists_ = true;
+        attrs_.clean();
+    }
+
+    void update(Connection &conn) {
+        if (!attrs_.is_dirty()) return; // nothing changed
+        const std::string pk = primary_key();
+        std::string set_clause;
+        std::vector<Value> vals;
+        for (const auto &k : attrs_.dirty_keys()) {
+            if (k == pk) continue;
+            if (!set_clause.empty()) set_clause += ", ";
+            set_clause += k + " = ?";
+            vals.push_back(attrs_.get(k));
+        }
+        if (set_clause.empty()) return;
+        vals.push_back(attrs_.get(pk)); // WHERE binding
+        conn.execute(
+            "UPDATE " + table_name() + " SET " + set_clause +
+            " WHERE " + pk + " = ?", vals);
+        attrs_.clean();
+    }
+};
+
+} // namespace caramel::db

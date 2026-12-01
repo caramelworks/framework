@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Eloquent-like models: typed metadata, find/save/delete, dirty tracking, casts.",
-  "next_task": "Auth guards, password hashing, and session management.",
+  "current_task": "Auth guards, password hashing, and session management.",
+  "next_task": "Routing controllers, resource routes and route model binding.",
   "blockers": [],
   "test_results": [
     {
@@ -527,8 +527,11 @@
           "id": "database.models",
           "title": "Typed model metadata, persistence, casts and dirty state",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/database/model.hpp: AttributeMap (dirty tracking), ModelBase (non-template base), ModelBuilder<M> (query adapter returning M instances), Model<Derived> (CRTP: query/find/all/save/delete_/fresh); insert sets pk from last_insert_rowid; update only dirty fields; custom pk via Derived::pk()",
+            "tests/model.cpp: 37 assertions covering exists flag, insert+id, find, all, dirty tracking, update, delete, fresh, ModelBuilder queries, custom pk, no-op save, null attributes"
+          ]
         },
         {
           "id": "database.relationships",
