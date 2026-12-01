@@ -9,8 +9,13 @@
 //   @elseif(expr)         Else-if branch
 //   @else                 Else branch
 //   @endif                End conditional
-//   @foreach($arr as $v)  Loop over array
+//   @foreach($arr as $v)  Loop over array; $loop.{index,iteration,count,first,last,remaining,odd,even}
 //   @endforeach           End loop
+//   @forelse($arr as $v)  Loop with @empty fallback for empty arrays
+//   @empty                Fallback body shown when @forelse array is empty
+//   @endforelse           End forelse
+//   @unless(expr)         Renders block when expr is falsy (inverse @if)
+//   @endunless            End unless
 //   @include('name')      Include another template
 //   @extends('name')      Inherit layout (must be first directive)
 //   @section('name')      Define named section content
