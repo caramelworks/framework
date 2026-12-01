@@ -76,8 +76,30 @@ int main(int argc, char **argv) {
     auto *provider =
         cli.add_subcommand("make-provider", "Create a service provider")->alias("make:provider");
     provider->add_option("name", provider_name)->required();
+    std::string command_name;
+    auto *make_cmd =
+        cli.add_subcommand("make-command", "Create a console command")->alias("make:command");
+    make_cmd->add_option("name", command_name)->required();
+    std::string controller_name;
+    auto *make_ctrl =
+        cli.add_subcommand("make-controller", "Create an HTTP controller")->alias("make:controller");
+    make_ctrl->add_option("name", controller_name)->required();
+    std::string model_name;
+    bool model_migration = false;
+    auto *make_model_cmd =
+        cli.add_subcommand("make-model", "Create an Eloquent model")->alias("make:model");
+    make_model_cmd->add_option("name", model_name)->required();
+    make_model_cmd->add_flag("-m,--migration", model_migration, "Also generate a migration file");
+    std::string middleware_name;
+    auto *make_mw =
+        cli.add_subcommand("make-middleware", "Create a middleware")->alias("make:middleware");
+    make_mw->add_option("name", middleware_name)->required();
     auto *routes =
         cli.add_subcommand("route-list", "Build and list application routes")->alias("route:list");
+    auto *migrate_cmd =
+        cli.add_subcommand("migrate", "Run pending database migrations");
+    auto *rollback_cmd =
+        cli.add_subcommand("migrate-rollback", "Roll back the last migration batch")->alias("migrate:rollback");
     try {
         cli.parse(argc, argv);
         if (*create)
@@ -85,10 +107,22 @@ int main(int argc, char **argv) {
         options.root = fs::absolute(app_path).lexically_normal();
         if (*provider)
             caramel::console::make_provider(options.root, provider_name);
+        if (*make_cmd)
+            caramel::console::make_command(options.root, command_name);
+        if (*make_ctrl)
+            caramel::console::make_controller(options.root, controller_name);
+        if (*make_model_cmd)
+            caramel::console::make_model(options.root, model_name, model_migration);
+        if (*make_mw)
+            caramel::console::make_middleware(options.root, middleware_name);
         if (*serve)
             return caramel::console::serve(options);
         if (*routes)
             return caramel::console::app_command(options.root, "route:list");
+        if (*migrate_cmd)
+            return caramel::console::app_command(options.root, "migrate");
+        if (*rollback_cmd)
+            return caramel::console::app_command(options.root, "migrate:rollback");
         return 0;
     } catch (const CLI::ParseError &error) {
         return cli.exit(error);

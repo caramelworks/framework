@@ -1,5 +1,6 @@
 #include "generate.hpp"
 #include <algorithm>
+#include <ctime>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -48,4 +49,211 @@ void make_provider(const std::filesystem::path &root, const std::string &name) {
     std::cout << "Created app/Providers/" << name << ".hpp\n"
               << "Include it in bootstrap/providers.cpp and add app.provider<" << name << ">();\n";
 }
+
+// ---------------------------------------------------------------------------
+// Shared validation: name must be a valid C++ class name starting A-Z.
+static void validate_class_name(const std::string &name) {
+    if (name.empty() || name.front() < 'A' || name.front() > 'Z' ||
+        name.find("__") != std::string::npos ||
+        !std::ranges::all_of(name, [](char c) {
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                   (c >= '0' && c <= '9') || c == '_';
+        }))
+        throw std::invalid_argument(
+            "Class name must start with A-Z and contain only alphanumerics/underscores");
+}
+
+// Check the app root heuristic.
+static void check_app_root(const std::filesystem::path &root) {
+    namespace fs = std::filesystem;
+    if (!fs::is_regular_file(root / "CMakeLists.txt") || !fs::is_directory(root / "bootstrap"))
+        throw std::runtime_error("Run this command inside a Caramel application (or use --app)");
+}
+
+// Write a file exclusively; create parent dirs. Cleans up on failure.
+static void write_exclusive(const std::filesystem::path &path, const std::string &contents) {
+    namespace fs = std::filesystem;
+    fs::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::out | std::ios::noreplace);
+    if (!out)
+        throw std::runtime_error("Cannot create " + path.string() +
+                                 "; file already exists or directory is not writable");
+    try {
+        out.exceptions(std::ios::failbit | std::ios::badbit);
+        out << contents;
+        out.close();
+    } catch (...) {
+        std::error_code ec;
+        fs::remove(path, ec);
+        throw;
+    }
+}
+
+// Convert CamelCase class name to kebab-case command name, e.g. InspireCommand → inspire.
+static std::string class_to_command_name(const std::string &name) {
+    // Strip trailing "Command" suffix if present.
+    std::string s = name;
+    if (s.size() > 7 && s.ends_with("Command"))
+        s = s.substr(0, s.size() - 7);
+    // CamelCase → kebab-case.
+    std::string result;
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (std::isupper(static_cast<unsigned char>(s[i])) && i != 0)
+            result += '-';
+        result += static_cast<char>(std::tolower(static_cast<unsigned char>(s[i])));
+    }
+    return result;
+}
+
+// Convert CamelCase model name to snake_case table name, e.g. UserProfile → user_profiles.
+static std::string class_to_table(const std::string &name) {
+    std::string result;
+    for (std::size_t i = 0; i < name.size(); ++i) {
+        if (std::isupper(static_cast<unsigned char>(name[i])) && i != 0)
+            result += '_';
+        result += static_cast<char>(std::tolower(static_cast<unsigned char>(name[i])));
+    }
+    // Naive pluralisation: append 's'.
+    result += 's';
+    return result;
+}
+
+void make_command(const std::filesystem::path &root, const std::string &name) {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto directory = fs::weakly_canonical(base / "app/Console/Commands");
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto path = directory / (name + ".hpp");
+    const auto cmd_name = class_to_command_name(name);
+    write_exclusive(path, "#pragma once\n"
+                          "#include <caramel/console/command.hpp>\n"
+                          "#include <string>\n\n"
+                          "class " + name + " : public caramel::console::Command {\n"
+                          "  public:\n"
+                          "    std::string name() const override { return \"" + cmd_name + "\"; }\n"
+                          "    std::string description() const override { return \"A new console command.\"; }\n\n"
+                          "    // Declare arguments, options and flags here.\n"
+                          "    void setup(caramel::console::CommandDef &def) override {\n"
+                          "        (void)def;\n"
+                          "        // def.add_argument(\"name\", name_, \"Who to greet\");\n"
+                          "        // def.add_option(\"--count,-c\", count_, \"Times to repeat\", \"1\");\n"
+                          "        // def.add_flag(\"--verbose,-v\", verbose_, \"Verbose output\");\n"
+                          "    }\n\n"
+                          "    int handle() override {\n"
+                          "        line(\"Running " + cmd_name + "...\");\n"
+                          "        return 0;\n"
+                          "    }\n"
+                          "};\n");
+    std::cout << "Created app/Console/Commands/" << name << ".hpp\n"
+              << "Register it in bootstrap/console.cpp: app.command<" << name << ">();\n";
+}
+
+void make_controller(const std::filesystem::path &root, const std::string &name) {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto directory = fs::weakly_canonical(base / "app/Http/Controllers");
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto path = directory / (name + ".hpp");
+    write_exclusive(path, "#pragma once\n"
+                          "#include <caramel/http.hpp>\n\n"
+                          "class " + name + " {\n"
+                          "  public:\n"
+                          "    caramel::Response index(const caramel::Request &request) {\n"
+                          "        (void)request;\n"
+                          "        return caramel::Response::text(\"" + name + "@index\");\n"
+                          "    }\n"
+                          "};\n");
+    std::cout << "Created app/Http/Controllers/" << name << ".hpp\n"
+              << "Register routes in routes/web.cpp: app.get(\"/path\", &" << name << "::index);\n";
+}
+
+void make_model(const std::filesystem::path &root, const std::string &name, bool migration) {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    // Model goes in app/<Name>.hpp
+    const auto directory = fs::weakly_canonical(base / "app");
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto table = class_to_table(name);
+    const auto path = directory / (name + ".hpp");
+    write_exclusive(path, "#pragma once\n"
+                          "#include <caramel/database/model.hpp>\n"
+                          "#include <string>\n\n"
+                          "class " + name + " : public caramel::db::Model<" + name + "> {\n"
+                          "  public:\n"
+                          "    static constexpr const char *table_name = \"" + table + "\";\n"
+                          "    // Add typed attribute accessors here.\n"
+                          "    // Example:\n"
+                          "    //   std::string title() const { return get<std::string>(\"title\"); }\n"
+                          "    //   void set_title(std::string v) { set(\"title\", std::move(v)); }\n"
+                          "};\n");
+    std::cout << "Created app/" << name << ".hpp\n";
+
+    if (migration) {
+        // Generate a timestamped migration file.
+        const auto mig_dir = fs::weakly_canonical(base / "database/migrations");
+        // Simple timestamp-like prefix using __DATE__ is not runtime-available;
+        // use a fixed format based on current time via time().
+        std::time_t now = std::time(nullptr);
+        char ts[20];
+        std::strftime(ts, sizeof(ts), "%Y%m%d%H%M%S", std::gmtime(&now));
+        const std::string mig_name = std::string(ts) + "_create_" + table + "_table";
+        const auto mig_path = mig_dir / (mig_name + ".hpp");
+        write_exclusive(mig_path, "#pragma once\n"
+                                  "#include <caramel/database/migration.hpp>\n\n"
+                                  "class Create" + name + "sTable : public caramel::db::Migration {\n"
+                                  "  public:\n"
+                                  "    void up(caramel::db::Connection &conn) override {\n"
+                                  "        caramel::db::Schema::create(conn, \"" + table + "\", [](auto &t) {\n"
+                                  "            t.id();\n"
+                                  "            // t.string(\"name\");\n"
+                                  "            t.timestamps();\n"
+                                  "        });\n"
+                                  "    }\n"
+                                  "    void down(caramel::db::Connection &conn) override {\n"
+                                  "        caramel::db::Schema::drop_if_exists(conn, \"" + table + "\");\n"
+                                  "    }\n"
+                                  "};\n");
+        std::cout << "Created database/migrations/" << mig_name << ".hpp\n";
+    }
+}
+
+void make_middleware(const std::filesystem::path &root, const std::string &name) {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto directory = fs::weakly_canonical(base / "app/Http/Middleware");
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto path = directory / (name + ".hpp");
+    write_exclusive(path, "#pragma once\n"
+                          "#include <caramel/http.hpp>\n\n"
+                          "// Middleware function compatible with caramel::Application::Middleware.\n"
+                          "// Register with: app.use(" + name + "::handle);\n"
+                          "// Or per-group: group.middleware(" + name + "::handle);\n"
+                          "struct " + name + " {\n"
+                          "    static caramel::Response handle(\n"
+                          "        const caramel::Request &request,\n"
+                          "        const caramel::Application::Next &next) {\n"
+                          "        (void)request;\n"
+                          "        return next();\n"
+                          "    }\n"
+                          "};\n");
+    std::cout << "Created app/Http/Middleware/" << name << ".hpp\n"
+              << "Register it in bootstrap/app.cpp: app.use(" << name << "::handle);\n";
+}
+
 } // namespace caramel::console

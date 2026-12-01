@@ -69,6 +69,7 @@ struct Application::Impl {
     httplib::Server server;
     std::vector<RouteInfo> routes;
     std::vector<Application::Middleware> global_middleware;
+    std::vector<std::unique_ptr<console::Command>> commands;
     Impl() {
         services.scoped<Request>();
         server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 128); };
@@ -309,18 +310,49 @@ void Application::patch(std::string path, ScopedHandler h) { add_route("PATCH", 
 void Application::delete_(std::string path, Handler h) { add_route("DELETE", std::move(path), wrap(std::move(h))); }
 void Application::delete_(std::string path, ScopedHandler h) { add_route("DELETE", std::move(path), std::move(h)); }
 std::vector<RouteInfo> Application::routes() const { return impl_->routes; }
+void Application::add_command(std::unique_ptr<console::Command> cmd) {
+    impl_->commands.push_back(std::move(cmd));
+}
 int Application::run(int argc, char **argv) {
     boot();
+    // --- Console command dispatch -------------------------------------------
+    // If the first argument matches a registered command name, execute it and
+    // return without starting the HTTP server.
+    if (argc > 1) {
+        std::string_view cmd_name = argv[1];
+        if (cmd_name == "route:list") {
+            for (const auto &route : routes())
+                std::cout << route.method << "  " << route.path << '\n';
+            return 0;
+        }
+        for (auto &cmd : impl_->commands) {
+            if (cmd->name() == cmd_name) {
+                // Set up the command's argument/option spec.
+                console::CommandDef def;
+                cmd->setup(def);
+                // Parse remaining argv.
+                try {
+                    def.parse(argc, argv, 2);
+                } catch (const std::invalid_argument &e) {
+                    std::cerr << "Usage: " << def.usage(cmd_name) << "\n"
+                              << "Error: " << e.what() << '\n';
+                    return 2;
+                }
+                return cmd->handle();
+            }
+        }
+        // Unknown first arg that looks like a command (no leading '--')
+        if (!cmd_name.starts_with("--") && cmd_name != "serve") {
+            std::cerr << "Unknown command: " << cmd_name << '\n';
+            return 1;
+        }
+    }
+    // --- HTTP server --------------------------------------------------------
     std::string host = "127.0.0.1";
     std::string token;
     int port = 8000;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        if (arg == "route:list") {
-            for (const auto &route : routes())
-                std::cout << route.method << "  " << route.path << '\n';
-            return 0;
-        }
         if ((arg == "--host" || arg == "--port" || arg == "--ready-token") && i + 1 < argc) {
             const std::string value = argv[++i];
             if (arg == "--host")

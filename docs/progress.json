@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T16:00:00+00:00",
+  "updated_at": "2026-12-01T17:30:00+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Console commands: application commands, arguments/options and generation.",
-  "next_task": "Database factories and seeders for test isolation.",
+  "current_task": "Database factories and seeders for test isolation.",
+  "next_task": "Foundation: deferred providers or bootstrap lifecycle.",
   "blockers": [],
   "test_results": [
     {
@@ -27,6 +27,10 @@
     {
       "command": "clang-format --dry-run --Werror on changed C++; git diff --check",
       "result": "passed"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 27/27 (console_commands_unit added)"
     }
   ],
   "components": [
@@ -189,8 +193,14 @@
           "id": "console.commands",
           "title": "Application commands, arguments/options and generation",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/console/command.hpp: Command base class with name/description/setup/handle; CommandDef with add_argument/add_option/add_flag and parse(); output helpers line/info/error/warn",
+            "Application::command<T>() template registers user commands; Application::run() dispatches matched command before starting HTTP server",
+            "make:command, make:controller, make:model (--migration), make:middleware generators in caramel CLI",
+            "skeleton: bootstrap/console.cpp for command registration, app/Console/Commands/ and app/Http/Middleware/ stubs",
+            "tests/console_commands.cpp: 20 assertions; tests/console_generators.py: 8 integration tests; 27/27 ctest passing"
+          ]
         },
         {
           "id": "console.io",

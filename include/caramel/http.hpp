@@ -1,4 +1,5 @@
 #pragma once
+#include <caramel/console/command.hpp>
 #include <caramel/container.hpp>
 #include <caramel/database/connection.hpp>
 #include <caramel/service_provider.hpp>
@@ -240,10 +241,17 @@ class Application {
     std::vector<RouteInfo> routes() const;
     int run(int argc, char **argv);
 
+    // Register a console command (accessible as `caramel artisan <name>` or via app binary).
+    template <std::derived_from<console::Command> C>
+    void command() {
+        add_command(std::make_unique<C>());
+    }
+
   private:
     friend class RouteGroup;
     bool needs_provider(const std::type_info &type) const;
     void add_provider(const std::type_info &type, std::unique_ptr<ServiceProvider> provider);
+    void add_command(std::unique_ptr<console::Command> cmd);
     void add_route(std::string method, std::string path, ScopedHandler handler,
                    std::vector<Middleware> route_mw = {});
     struct Impl;
