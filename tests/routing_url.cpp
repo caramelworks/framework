@@ -156,6 +156,65 @@ static void test_mime_types() {
 }
 
 // ---------------------------------------------------------------------------
+// Response fluent builder methods
+// ---------------------------------------------------------------------------
+
+static void test_response_with_header() {
+    std::cout << "\n[Response fluent — with_header]\n";
+    auto r = Response::text("ok").with_header("X-Custom", "value");
+    require(r.headers.count("X-Custom") > 0, "with_header sets header");
+    require(r.headers.at("X-Custom") == "value", "with_header stores value");
+    // Chaining
+    auto r2 = Response::text("ok")
+                  .with_header("X-A", "1")
+                  .with_header("X-B", "2");
+    require(r2.headers.at("X-A") == "1", "chained with_header X-A");
+    require(r2.headers.at("X-B") == "2", "chained with_header X-B");
+}
+
+static void test_response_with_status() {
+    std::cout << "\n[Response fluent — with_status]\n";
+    auto r = Response::text("created").with_status(201);
+    require(r.status == 201, "with_status sets status");
+}
+
+static void test_response_with_content_type() {
+    std::cout << "\n[Response fluent — with_content_type]\n";
+    auto r = Response::text("{}").with_content_type("application/json");
+    require(r.content_type == "application/json", "with_content_type sets content_type");
+}
+
+static void test_response_with_cookie_string() {
+    std::cout << "\n[Response fluent — with_cookie (raw string)]\n";
+    auto r = Response::text("ok").with_cookie("session=abc; Path=/; HttpOnly");
+    bool found = false;
+    for (const auto &[k, v] : r.headers)
+        if (v == "session=abc; Path=/; HttpOnly") found = true;
+    require(found, "with_cookie stores raw cookie string");
+}
+
+static void test_response_with_cookie_named() {
+    std::cout << "\n[Response fluent — with_cookie (named)]\n";
+    auto r = Response::text("ok").with_cookie("token", "xyz", {{"Path", "/"}, {"HttpOnly", ""}});
+    bool found = false;
+    for (const auto &[k, v] : r.headers)
+        if (v.find("token=xyz") != std::string::npos &&
+            v.find("Path=/") != std::string::npos) found = true;
+    require(found, "named with_cookie includes name=value and Path");
+}
+
+static void test_response_multiple_cookies() {
+    std::cout << "\n[Response fluent — multiple cookies]\n";
+    auto r = Response::text("ok")
+                 .with_cookie("a=1")
+                 .with_cookie("b=2");
+    int cookie_count = 0;
+    for (const auto &[k, v] : r.headers)
+        if (k.starts_with("Set-Cookie")) ++cookie_count;
+    require(cookie_count == 2, "multiple with_cookie calls stored separately");
+}
+
+// ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
 int main() {
@@ -173,6 +232,14 @@ int main() {
     test_response_download();
     test_response_download_default_name();
     test_mime_types();
+
+    std::cout << "\n=== Response fluent builder ===\n";
+    test_response_with_header();
+    test_response_with_status();
+    test_response_with_content_type();
+    test_response_with_cookie_string();
+    test_response_with_cookie_named();
+    test_response_multiple_cookies();
 
     std::cout << "\nResult: " << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;

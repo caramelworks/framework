@@ -153,6 +153,59 @@ struct Response {
         return redirect(std::move(url), status);
     }
 
+    // ---- Fluent builder methods --------------------------------------------
+    // Set (or overwrite) a single response header; returns *this for chaining.
+    Response &with_header(std::string name, std::string value) & {
+        headers[std::move(name)] = std::move(value);
+        return *this;
+    }
+    Response with_header(std::string name, std::string value) && {
+        headers[std::move(name)] = std::move(value);
+        return std::move(*this);
+    }
+
+    // Set the HTTP status code; returns *this for chaining.
+    Response &with_status(int s) & { status = s; return *this; }
+    Response  with_status(int s) && { status = s; return std::move(*this); }
+
+    // Set the Content-Type header.
+    Response &with_content_type(std::string ct) & {
+        content_type = std::move(ct);
+        return *this;
+    }
+    Response  with_content_type(std::string ct) && {
+        content_type = std::move(ct);
+        return std::move(*this);
+    }
+
+    // Append a Set-Cookie header.  Pass a pre-formatted cookie string
+    // (e.g. "session=abc; Path=/; HttpOnly") or use the named overload:
+    //   resp.with_cookie("name", "value", {{"Path","/"}, {"HttpOnly",""}})
+    Response &with_cookie(const std::string &cookie_string) & {
+        // Multiple Set-Cookie headers are allowed; use a unique key per value.
+        headers["Set-Cookie:" + std::to_string(headers.size())] = cookie_string;
+        return *this;
+    }
+    Response  with_cookie(const std::string &cookie_string) && {
+        headers["Set-Cookie:" + std::to_string(headers.size())] = cookie_string;
+        return std::move(*this);
+    }
+    // Named cookie helper with optional attribute map.
+    Response &with_cookie(const std::string &name, const std::string &value,
+                          std::map<std::string, std::string> attrs = {{"Path", "/"}}) & {
+        std::string s = name + "=" + value;
+        for (const auto &[k, v] : attrs)
+            s += "; " + k + (v.empty() ? "" : "=" + v);
+        return with_cookie(s);
+    }
+    Response  with_cookie(const std::string &name, const std::string &value,
+                          std::map<std::string, std::string> attrs = {{"Path", "/"}}) && {
+        std::string s = name + "=" + value;
+        for (const auto &[k, v] : attrs)
+            s += "; " + k + (v.empty() ? "" : "=" + v);
+        return std::move(*this).with_cookie(s);
+    }
+
   private:
     // Minimal MIME type lookup by file extension.
     static std::string mime_type(const std::filesystem::path &p) {

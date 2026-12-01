@@ -258,8 +258,16 @@ void Application::boot() {
 }
 static void apply_response(const Response &result, httplib::Response &res) {
     res.status = result.status;
-    for (const auto &[name, value] : result.headers)
-        res.set_header(name.c_str(), value.c_str());
+    for (const auto &[name, value] : result.headers) {
+        // with_cookie() stores cookies as "Set-Cookie:N" to allow multiple
+        // cookies in a single-key map; strip the suffix before sending.
+        const auto colon = name.find(':');
+        const std::string real_name =
+            (colon != std::string::npos && name.substr(0, colon) == "Set-Cookie")
+                ? "Set-Cookie"
+                : name;
+        res.set_header(real_name.c_str(), value.c_str());
+    }
     res.set_content(result.body, result.content_type);
 }
 static std::shared_ptr<Request> build_request(const httplib::Request &req) {
