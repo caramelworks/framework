@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "model_convenience_number_arr",
-  "next_task": "complete",
+  "current_task": "polymorphic_relations_api_resources",
+  "next_task": "global_scopes_model_casts",
   "blockers": [],
   "test_results": [
     {
@@ -163,6 +163,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure",
       "result": "passed 80/80 (model, arr, number helpers + all prior tests)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure",
+      "result": "passed 82/82 (polymorphic_unit 26/26, api_resource_unit 27/27 added)"
     }
   ],
   "components": [

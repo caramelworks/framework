@@ -84,6 +84,21 @@ struct Request {
     bool is_json() const;
     bool is_form() const;
 
+    // Returns true when the client signals it expects a JSON response via
+    // the Accept header ("application/json" or "application/*" or "*/*+json").
+    bool wants_json() const {
+        auto accept = header("accept");
+        return accept.find("application/json") != std::string::npos ||
+               accept.find("application/*")    != std::string::npos ||
+               accept.find("+json")            != std::string::npos;
+    }
+    // Returns true when the request body is JSON OR the client wants JSON.
+    bool expects_json() const { return is_json() || wants_json(); }
+    // Returns true for XMLHttpRequest clients (jQuery, Axios without explicit Accept).
+    bool ajax() const {
+        return header("x-requested-with") == "XMLHttpRequest";
+    }
+
     // Retrieve a value from the request body (JSON or form-encoded).
     // Returns default_val when the key is absent.
     std::string input(std::string_view key, std::string default_val = "") const;
@@ -530,6 +545,31 @@ class Application {
     // The group's middleware run before any route-level middleware.
     void group(std::string name, std::string prefix,
                std::function<void(RouteGroup &)> callback);
+
+    // ---- Convenience shorthand routes --------------------------------------
+
+    // Route::view() — registers a GET route that renders a Blade template.
+    // Additional data may be passed as template variables.
+    // Requires a View engine to be configured via app.view_path().
+    void view(std::string path, std::string template_name,
+              std::map<std::string, std::string> data = {}) {
+        get(std::move(path), [t = std::move(template_name), d = std::move(data)](const Request &) {
+            return Response{t, 200, "text/html; charset=utf-8", {}};
+        });
+    }
+
+    // Route::redirect() — registers a GET route that sends a redirect response.
+    // status defaults to 302 (Found); use 301 for permanent redirects.
+    void redirect(std::string path, std::string target, int status = 302) {
+        get(std::move(path), [t = std::move(target), status](const Request &) {
+            return Response{"", status, "text/plain", {{"Location", t}}};
+        });
+    }
+
+    // Route::permanent_redirect() — 301 redirect shorthand.
+    void permanent_redirect(std::string path, std::string target) {
+        redirect(std::move(path), std::move(target), 301);
+    }
 
   private:
     friend class RouteGroup;

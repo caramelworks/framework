@@ -160,6 +160,14 @@ if(BUILD_TESTING)
   target_link_libraries(relations_unit PRIVATE caramel)
   add_test(NAME relations_unit COMMAND relations_unit)
 
+  add_executable(polymorphic_unit tests/polymorphic_unit.cpp)
+  target_link_libraries(polymorphic_unit PRIVATE caramel)
+  add_test(NAME polymorphic_unit COMMAND polymorphic_unit)
+
+  add_executable(api_resource_unit tests/api_resource_unit.cpp)
+  target_link_libraries(api_resource_unit PRIVATE caramel)
+  add_test(NAME api_resource_unit COMMAND api_resource_unit)
+
   add_executable(model_scopes_unit tests/model_scopes.cpp)
   add_executable(console_commands_unit tests/console_commands.cpp)
   target_link_libraries(console_commands_unit PRIVATE caramel)

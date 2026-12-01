@@ -176,4 +176,190 @@ eager_load_belongs_to(Connection &conn,
     return result;
 }
 
+// ---------------------------------------------------------------------------
+// Polymorphic has-one (morph_one)
+// Returns the first Related row where morph_name_type == owner.table_name()
+// and morph_name_id == owner.id().
+// Column convention: morph_name + "_type" and morph_name + "_id"
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+std::optional<Related> morph_one(Connection &conn,
+                                   const Owner &owner,
+                                   const std::string &morph_name) {
+    std::string type_col = morph_name + "_type";
+    std::string id_col   = morph_name + "_id";
+    auto row = conn.select_one(
+        "SELECT * FROM " + Related::table() +
+        " WHERE " + type_col + " = ? AND " + id_col + " = ? LIMIT 1",
+        {Value{owner.table_name()}, Value{owner.id()}});
+    if (!row) return std::nullopt;
+    Related r;
+    r.load_from_row(*row);
+    return r;
+}
+
+// ---------------------------------------------------------------------------
+// Polymorphic has-many (morph_many)
+// Returns all Related rows where morph_name_type == owner.table_name()
+// and morph_name_id == owner.id().
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+std::vector<Related> morph_many(Connection &conn,
+                                 const Owner &owner,
+                                 const std::string &morph_name) {
+    std::string type_col = morph_name + "_type";
+    std::string id_col   = morph_name + "_id";
+    auto rows = conn.select(
+        "SELECT * FROM " + Related::table() +
+        " WHERE " + type_col + " = ? AND " + id_col + " = ?",
+        {Value{owner.table_name()}, Value{owner.id()}});
+    std::vector<Related> result;
+    for (auto &row : rows) {
+        Related r;
+        r.load_from_row(row);
+        result.push_back(std::move(r));
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Polymorphic belongs-to (morph_to)
+// Reads owned.morph_name_type and owned.morph_name_id; loads Owner only if
+// the type column matches Owner::table(). Returns nullopt on type mismatch.
+// ---------------------------------------------------------------------------
+template<typename Owner, typename Owned>
+std::optional<Owner> morph_to(Connection &conn,
+                                const Owned &owned,
+                                const std::string &morph_name) {
+    std::string type_col = morph_name + "_type";
+    std::string id_col   = morph_name + "_id";
+    std::string actual_type = owned.string(type_col);
+    if (actual_type != Owner::table()) return std::nullopt;
+    int64_t owner_id = owned.integer(id_col);
+    return Owner::find(conn, owner_id);
+}
+
+// ---------------------------------------------------------------------------
+// Polymorphic many-to-many (morph_to_many)
+// Many-to-many via a polymorphic pivot table.
+//   pivot       — pivot table name (e.g. "taggables")
+//   morph_name  — base of the polymorphic columns (e.g. "taggable")
+//   related_key — column in pivot pointing to Related pk (e.g. "tag_id")
+// The pivot table must have: morph_name_type, morph_name_id, related_key
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+std::vector<Related> morph_to_many(Connection &conn,
+                                    const Owner &owner,
+                                    const std::string &pivot,
+                                    const std::string &morph_name,
+                                    const std::string &related_key) {
+    std::string type_col = morph_name + "_type";
+    std::string id_col   = morph_name + "_id";
+    auto rows = conn.select(
+        "SELECT " + related_key + " FROM " + pivot +
+        " WHERE " + type_col + " = ? AND " + id_col + " = ?",
+        {Value{owner.table_name()}, Value{owner.id()}});
+    std::vector<Related> result;
+    for (const auto &row : rows) {
+        int64_t rid = as_int(row[related_key]);
+        auto r = Related::find(conn, rid);
+        if (r) result.push_back(std::move(*r));
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// Eager load: morph_many (batch)
+// For a list of Owner models of the same type, fetch all Related in one query.
+// Returns map from owner.id() -> vector<Related>.
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+std::unordered_map<int64_t, std::vector<Related>>
+eager_load_morph_many(Connection &conn,
+                       const std::vector<Owner> &owners,
+                       const std::string &morph_name) {
+    if (owners.empty()) return {};
+    std::string type_col = morph_name + "_type";
+    std::string id_col   = morph_name + "_id";
+    std::string morph_type = owners.front().table_name();
+
+    std::string in_clause;
+    std::vector<Value> bindings;
+    bindings.push_back(Value{morph_type});
+    for (const auto &o : owners) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        bindings.push_back(Value{o.id()});
+    }
+    auto rows_raw = conn.select(
+        "SELECT * FROM " + Related::table() +
+        " WHERE " + type_col + " = ? AND " + id_col + " IN (" + in_clause + ")",
+        bindings);
+
+    std::unordered_map<int64_t, std::vector<Related>> result;
+    for (auto &row : rows_raw) {
+        Related r;
+        r.load_from_row(row);
+        int64_t owner_id = as_int(row[id_col]);
+        result[owner_id].push_back(std::move(r));
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// has_many_through<Final, Through, Source>
+// Two-step join: Source -> Through (via through_fk on Through) ->
+//               Final (via final_fk on Final pointing to Through.id).
+// Example: Country has many Posts through Users
+//   has_many_through<Post, User>(conn, country, "country_id", "user_id")
+// ---------------------------------------------------------------------------
+template<typename Final, typename Through, typename Source>
+std::vector<Final> has_many_through(Connection &conn,
+                                     const Source &source,
+                                     const std::string &through_fk = "",
+                                     const std::string &final_fk = "") {
+    std::string t_fk = through_fk.empty()
+        ? (source.table_name() + "_id") : through_fk;
+    std::string f_fk = final_fk.empty()
+        ? (Through::table() + "_id") : final_fk;
+
+    // Step 1: load intermediate IDs
+    auto through_rows = conn.select(
+        "SELECT id FROM " + Through::table() + " WHERE " + t_fk + " = ?",
+        {Value{source.id()}});
+    if (through_rows.empty()) return {};
+
+    // Step 2: load Final records matching any Through id
+    std::string in_clause;
+    std::vector<Value> ids;
+    for (const auto &row : through_rows) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        ids.push_back(Value{as_int(row["id"])});
+    }
+    auto final_rows = conn.select(
+        "SELECT * FROM " + Final::table() + " WHERE " + f_fk +
+        " IN (" + in_clause + ")",
+        ids);
+
+    std::vector<Final> result;
+    for (auto &row : final_rows) {
+        Final f;
+        f.load_from_row(row);
+        result.push_back(std::move(f));
+    }
+    return result;
+}
+
+// has_one_through: like has_many_through but returns only the first result.
+template<typename Final, typename Through, typename Source>
+std::optional<Final> has_one_through(Connection &conn,
+                                      const Source &source,
+                                      const std::string &through_fk = "",
+                                      const std::string &final_fk = "") {
+    auto many = has_many_through<Final, Through>(conn, source, through_fk, final_fk);
+    if (many.empty()) return std::nullopt;
+    return many.front();
+}
+
 } // namespace caramel::db::relations
