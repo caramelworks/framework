@@ -1,6 +1,7 @@
 #include <caramel/config.hpp>
 #include <charconv>
 #include <fstream>
+#include <iomanip>
 #include <sstream>
 
 namespace caramel {
@@ -428,6 +429,96 @@ void Config::load_file(const std::filesystem::path &path, std::optional<std::str
     ss << file.rdbuf();
     std::string pfx = prefix.value_or(path.stem().string());
     load_json(ss.str(), pfx);
+}
+
+// ---- Serialization -----------------------------------------------------------
+
+namespace {
+// JSON-escape a UTF-8 string.
+static std::string json_escape(const std::string &s) {
+    std::ostringstream out;
+    for (unsigned char c : s) {
+        if (c == '"')       out << "\\\"";
+        else if (c == '\\') out << "\\\\";
+        else if (c == '\n') out << "\\n";
+        else if (c == '\r') out << "\\r";
+        else if (c == '\t') out << "\\t";
+        else if (c < 0x20)  out << "\\u" << std::hex << std::setw(4) << std::setfill('0') << int(c);
+        else                out << char(c);
+    }
+    return out.str();
+}
+static void value_to_json(const Config::Value &val, std::ostringstream &out);
+static void map_to_json(const Config::Map &m, std::ostringstream &out) {
+    out << '{';
+    bool first = true;
+    for (const auto &[k, v] : m) {
+        if (!first) out << ',';
+        first = false;
+        out << '"' << json_escape(k) << "\":";
+        value_to_json(v, out);
+    }
+    out << '}';
+}
+static void value_to_json(const Config::Value &val, std::ostringstream &out) {
+    std::visit([&](const auto &v) {
+        using T = std::decay_t<decltype(v)>;
+        if constexpr (std::is_same_v<T, std::nullptr_t>) {
+            out << "null";
+        } else if constexpr (std::is_same_v<T, bool>) {
+            out << (v ? "true" : "false");
+        } else if constexpr (std::is_same_v<T, int64_t>) {
+            out << v;
+        } else if constexpr (std::is_same_v<T, double>) {
+            // Emit enough precision to round-trip.
+            char buf[64];
+            auto [p, ec] = std::to_chars(buf, buf + sizeof(buf), v, std::chars_format::general, 17);
+            out.write(buf, p - buf);
+        } else if constexpr (std::is_same_v<T, std::string>) {
+            out << '"' << json_escape(v) << '"';
+        } else if constexpr (std::is_same_v<T, Config::Array>) {
+            out << '[';
+            bool first = true;
+            for (const auto &elem : v) {
+                if (!first) out << ',';
+                first = false;
+                value_to_json(elem, out);
+            }
+            out << ']';
+        } else if constexpr (std::is_same_v<T, Config::Map>) {
+            map_to_json(v, out);
+        }
+    }, val.data);
+}
+} // namespace
+
+std::string Config::to_json() const {
+    std::ostringstream out;
+    map_to_json(root_, out);
+    return out.str();
+}
+
+void Config::save_cache(const std::filesystem::path &path) const {
+    std::filesystem::create_directories(path.parent_path());
+    // Write atomically via temp file.
+    auto tmp = path;
+    tmp += ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::trunc);
+        if (!f)
+            throw ConfigError("Cannot write config cache: " + path.string());
+        f << to_json();
+    }
+    std::filesystem::rename(tmp, path);
+}
+
+void Config::load_cache(const std::filesystem::path &path) {
+    std::ifstream f(path);
+    if (!f)
+        throw ConfigError("Cannot read config cache: " + path.string());
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    load_json(ss.str(), "");
 }
 
 } // namespace caramel

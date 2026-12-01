@@ -79,6 +79,16 @@ class Config {
     // Load a JSON config file, using the file stem as the prefix by default.
     void load_file(const std::filesystem::path &path, std::optional<std::string> prefix = {});
 
+    // Serialize the entire config to a compact JSON string.
+    std::string to_json() const;
+
+    // Write the serialized config to a file (creates parent directories if needed).
+    void save_cache(const std::filesystem::path &path) const;
+
+    // Load an entire config from a cache file previously written by save_cache().
+    // Equivalent to load_json(file_contents, "") — merges at the root level.
+    void load_cache(const std::filesystem::path &path);
+
     // Return the root map (top-level keys only).
     const Map &all() const { return root_; }
 

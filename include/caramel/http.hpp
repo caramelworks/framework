@@ -257,6 +257,12 @@ class Application {
         add_command(std::make_unique<C>());
     }
 
+    // ---- Config optimization -----------------------------------------------
+    // Set the directory scanned by config:cache (default: "config").
+    void config_path(std::string path);
+    // Set the directory for optimization caches (default: "bootstrap/cache").
+    void optimize_path(std::string path);
+
   private:
     friend class RouteGroup;
     bool needs_provider(const std::type_info &type) const;

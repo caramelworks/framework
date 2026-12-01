@@ -1,10 +1,12 @@
 #include <algorithm>
 #include <atomic>
+#include <caramel/config.hpp>
 #include <caramel/container.hpp>
 #include <caramel/http.hpp>
 #include <charconv>
 #include <chrono>
 #include <csignal>
+#include <filesystem>
 #include <httplib.h>
 #include <iomanip>
 #include <iostream>
@@ -67,6 +69,8 @@ struct Application::Impl {
     std::vector<Provider> providers;
     std::vector<Provider> deferred_providers; // registered at end of boot()
     std::vector<BootCallback> booting_callbacks, booted_callbacks;
+    std::string config_path = "config";
+    std::string optimize_path = "bootstrap/cache";
     Phase phase = Phase::Configuring;
     httplib::Server server;
     std::vector<RouteInfo> routes;
@@ -329,6 +333,8 @@ std::vector<RouteInfo> Application::routes() const { return impl_->routes; }
 void Application::add_command(std::unique_ptr<console::Command> cmd) {
     impl_->commands.push_back(std::move(cmd));
 }
+void Application::config_path(std::string path) { impl_->config_path = std::move(path); }
+void Application::optimize_path(std::string path) { impl_->optimize_path = std::move(path); }
 int Application::run(int argc, char **argv) {
     boot();
     // --- Console command dispatch -------------------------------------------
@@ -389,6 +395,64 @@ int Application::run(int argc, char **argv) {
                 row(r.method, r.path, std::to_string(r.middleware_count));
             hline();
             std::cout << visible.size() << " route(s)\n";
+            return 0;
+        }
+        // ---- config:cache ----
+        if (cmd_name == "config:cache") {
+            namespace fs = std::filesystem;
+            Config cfg;
+            const fs::path cfg_dir(impl_->config_path);
+            if (fs::exists(cfg_dir) && fs::is_directory(cfg_dir)) {
+                for (const auto &entry : fs::directory_iterator(cfg_dir)) {
+                    if (entry.is_regular_file() && entry.path().extension() == ".json")
+                        cfg.load_file(entry.path());
+                }
+            }
+            const fs::path cache_file = fs::path(impl_->optimize_path) / "config.json";
+            cfg.save_cache(cache_file);
+            std::cout << "Configuration cached to " << cache_file.string() << '\n';
+            return 0;
+        }
+        // ---- config:clear ----
+        if (cmd_name == "config:clear") {
+            namespace fs = std::filesystem;
+            const fs::path cache_file = fs::path(impl_->optimize_path) / "config.json";
+            if (fs::exists(cache_file)) {
+                fs::remove(cache_file);
+                std::cout << "Configuration cache cleared.\n";
+            } else {
+                std::cout << "No configuration cache found.\n";
+            }
+            return 0;
+        }
+        // ---- optimize ----
+        if (cmd_name == "optimize") {
+            // Run all caching operations.
+            namespace fs = std::filesystem;
+            Config cfg;
+            const fs::path cfg_dir(impl_->config_path);
+            if (fs::exists(cfg_dir) && fs::is_directory(cfg_dir)) {
+                for (const auto &entry : fs::directory_iterator(cfg_dir)) {
+                    if (entry.is_regular_file() && entry.path().extension() == ".json")
+                        cfg.load_file(entry.path());
+                }
+            }
+            const fs::path cache_file = fs::path(impl_->optimize_path) / "config.json";
+            cfg.save_cache(cache_file);
+            std::cout << "INFO  Caching configuration\n";
+            std::cout << "INFO  Configuration cached successfully.\n";
+            return 0;
+        }
+        // ---- optimize:clear ----
+        if (cmd_name == "optimize:clear") {
+            namespace fs = std::filesystem;
+            const fs::path cache_dir(impl_->optimize_path);
+            bool any = false;
+            for (const char *name : {"config.json"}) {
+                auto p = cache_dir / name;
+                if (fs::exists(p)) { fs::remove(p); any = true; }
+            }
+            std::cout << (any ? "Optimization caches cleared.\n" : "No optimization caches found.\n");
             return 0;
         }
         for (auto &cmd : impl_->commands) {
