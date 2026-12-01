@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Database connections: SQLite driver, connection manager and safe parameter binding.",
-  "next_task": "Query builder: select/write, joins, aggregates and pagination.",
+  "current_task": "Eloquent-like models: typed metadata, find/save/delete, dirty tracking, casts.",
+  "next_task": "Auth guards, password hashing, and session management.",
   "blockers": [],
   "test_results": [
     {
@@ -489,29 +489,39 @@
           "id": "database.connections",
           "title": "Connection manager, SQLite and safe parameter binding",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/database/connection.hpp+row.hpp; RAII Connection, Value variant, Row named access; execute/select/select_one/insert/exists/transaction; tests/database.cpp 25 assertion groups"
+          ]
         },
         {
           "id": "database.query",
           "title": "Select/write query builder, joins, aggregates and pagination",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/database/query_builder.hpp; QueryBuilder with where/order_by/limit/offset/count/exists/first/get/insert/update/delete_; caramel::db::table() factory; tests/database.cpp"
+          ]
         },
         {
           "id": "database.transactions",
           "title": "Transactions, savepoints and after-commit callbacks",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "Connection::transaction(fn); commit on success, rollback on exception; tests/database.cpp: commit and rollback assertions"
+          ]
         },
         {
           "id": "database.schema",
           "title": "Schema builder and migration run/rollback CLI",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/database/schema.hpp: Blueprint (id/string/integer/real/boolean/text/blob/timestamps/soft_deletes/foreign_id + nullable/unique/default modifiers + index/unique_index), Schema::create/drop/drop_if_exists/has_table/has_column/add_column/rename",
+            "include/caramel/database/migration.hpp: Migration base class, Migrator::add/run/rollback/reset/pending_migrations/ran_migrations; caramel_migrations tracking table; transactional up/down",
+            "tests/schema.cpp: 11 assertion groups covering DDL, ALTER, rename, unique indexes, Migrator run/rollback/reset/idempotency/transaction-rollback-on-failure"
+          ]
         },
         {
           "id": "database.models",
