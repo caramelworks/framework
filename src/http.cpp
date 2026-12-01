@@ -161,6 +161,7 @@ struct Application::Impl {
     std::vector<RouteInfo> routes;
     std::unordered_map<std::string, std::string> named_routes; // name → path
     std::vector<Application::Middleware> global_middleware;
+    std::unordered_map<std::string, std::vector<Application::Middleware>> middleware_groups;
     std::vector<std::unique_ptr<console::Command>> commands;
     Impl() {
         services.scoped<Request>();
@@ -414,6 +415,20 @@ void Application::use(Middleware middleware) {
     if (!middleware)
         throw std::invalid_argument("Global middleware must not be null");
     impl_->global_middleware.push_back(std::move(middleware));
+}
+void Application::middleware_group(std::string name, std::vector<Middleware> middlewares) {
+    impl_->middleware_groups[std::move(name)] = std::move(middlewares);
+}
+void Application::group(std::string group_name, std::string prefix,
+                        std::function<void(RouteGroup &)> callback) {
+    if (!callback)
+        throw std::invalid_argument("Route group callback must not be null");
+    auto it = impl_->middleware_groups.find(group_name);
+    std::vector<Middleware> inherited;
+    if (it != impl_->middleware_groups.end())
+        inherited = it->second;
+    RouteGroup grp(*this, std::move(prefix), std::move(inherited));
+    callback(grp);
 }
 // ---------------------------------------------------------------------------
 void Application::get(std::string path, Handler h) { add_route("GET", std::move(path), wrap(std::move(h))); }

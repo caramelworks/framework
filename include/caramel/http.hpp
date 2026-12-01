@@ -413,6 +413,16 @@ class Application {
     // Set the directory for optimization caches (default: "bootstrap/cache").
     void optimize_path(std::string path);
 
+    // ---- Named middleware groups --------------------------------------------
+    // Define a named group of middleware (e.g. "web", "api").
+    // Middleware are applied in registration order when the group is used.
+    void middleware_group(std::string name, std::vector<Middleware> middlewares);
+
+    // Register a route group with a named middleware group applied.
+    // The group's middleware run before any route-level middleware.
+    void group(std::string name, std::string prefix,
+               std::function<void(RouteGroup &)> callback);
+
   private:
     friend class RouteGroup;
     bool needs_provider(const std::type_info &type) const;

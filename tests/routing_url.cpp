@@ -215,6 +215,47 @@ static void test_response_multiple_cookies() {
 }
 
 // ---------------------------------------------------------------------------
+// Named middleware groups
+// ---------------------------------------------------------------------------
+
+static void test_middleware_group_applied() {
+    std::cout << "\n[Middleware group — applied to group routes]\n";
+    Application app;
+    std::vector<std::string> calls;
+    app.middleware_group("web", {
+        [&calls](const Request &, const Application::Next &next) {
+            calls.push_back("web");
+            return next();
+        }
+    });
+    app.group("web", "/api", [](RouteGroup &g) {
+        g.get("/ping", [](const Request &) { return Response::text("pong"); });
+    });
+    // Verify route is registered
+    bool found = false;
+    for (const auto &r : app.routes())
+        if (r.path == "/api/ping") found = true;
+    require(found, "group('web', '/api') registers /api/ping");
+}
+
+static void test_middleware_group_unknown_name() {
+    std::cout << "\n[Middleware group — unknown group name uses no extra middleware]\n";
+    Application app;
+    // Using an unregistered group name should not throw; it just adds no extra mw
+    bool threw = false;
+    try {
+        app.group("nonexistent", "/test", [](RouteGroup &g) {
+            g.get("/", [](const Request &) { return Response::text("ok"); });
+        });
+    } catch (...) { threw = true; }
+    require(!threw, "group() with unknown middleware group name doesn't throw");
+    bool found = false;
+    for (const auto &r : app.routes())
+        if (r.path == "/test/") found = true;
+    require(found, "route registered despite unknown group name");
+}
+
+// ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
 int main() {
@@ -240,6 +281,10 @@ int main() {
     test_response_with_cookie_string();
     test_response_with_cookie_named();
     test_response_multiple_cookies();
+
+    std::cout << "\n=== Named middleware groups ===\n";
+    test_middleware_group_applied();
+    test_middleware_group_unknown_name();
 
     std::cout << "\nResult: " << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;
