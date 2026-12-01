@@ -74,3 +74,25 @@ diagnostics. Verify pointer identity, factory failure recovery, rebinding, null
 factory rejection and actionable missing-binding errors. Keep application
 bootstrap registration single-threaded until concurrent scope semantics exist.
 Next: isolated request scopes and lifetime checks, then application providers.
+
+## Slice 3 complete — typed bindings
+Implemented bind/singleton/make, interface-to-concrete resolution, supplied
+instances, default construction, rebinding and readable cycle diagnostics.
+Factories use explicit shared ownership; registration during resolution is
+rejected. Concurrent singleton creation is serialized; service calls are not.
+Multiple-inheritance interface pointers are converted before type erasure.
+
+Verification: release CTest 6/6 (29.14 s), targeted ASan/UBSan 2/2, compiled
+container example, formatting/diff checks. TSan built successfully but could not
+start in this environment (`unexpected memory mapping`, exit 66); concurrency
+tests passed but no TSan claim. Installed CLI/package smoke for slice 2 also
+passed after that slice's full suite.
+Progress: 7/94 features, weight 15/314 = 4.78% estimated.
+
+## Slice 4 acceptance and plan
+Introduce explicit child scopes with independent scoped caches and shared
+singletons. Freeze bootstrap bindings once scopes exist, reject scoped resolution
+at root and any scoped dependency during singleton construction (including cached
+and indirect cases). Verify concurrency, destruction, exception cleanup and
+request-local state across real HTTP calls. No thread-local request globals.
+Next: service providers and boot lifecycle once request scopes are verified.

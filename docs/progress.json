@@ -1,23 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T11:10:11+00:00",
+  "updated_at": "2026-12-01T11:14:46+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Mandatory hot reload verified; beginning typed container bindings.",
-  "next_task": "Implement typed bind/singleton/make, explicit factories, interface binding and cycle diagnostics.",
+  "current_task": "Typed container bindings verified; beginning isolated scopes.",
+  "next_task": "Add scoped lifetimes, captive-dependency rejection and HTTP request scopes; then providers.",
   "blockers": [],
   "test_results": [
     {
-      "command": "cmake --build framework/build --parallel 2 && ctest --test-dir framework/build --output-on-failure",
-      "result": "passed 4/4 (30.53 s); includes actual HTTP edit/failure/recovery and /proc child cleanup assertions"
+      "command": "ctest --test-dir framework/build --output-on-failure",
+      "result": "passed 6/6 (29.14 s)"
     },
     {
-      "command": "ctest --test-dir framework/build-asan --output-on-failure",
-      "result": "passed 4/4 (38.67 s); AddressSanitizer and UndefinedBehaviorSanitizer enabled"
+      "command": "ctest --test-dir framework/build-asan -R 'container_' --output-on-failure",
+      "result": "passed 2/2; includes 16 concurrent singleton resolutions"
     },
     {
-      "command": "clang-format --dry-run --Werror on changed C++ files; git diff --check",
+      "command": "GCC -fsanitize=thread build and run of src/container.cpp + tests/container.cpp",
+      "result": "compiled; runtime unavailable: FATAL ThreadSanitizer unexpected memory mapping (exit 66), no TSan pass claimed"
+    },
+    {
+      "command": "clang-format --dry-run --Werror on changed C++; git diff --check",
       "result": "passed"
     }
   ],
@@ -194,8 +198,10 @@
           "id": "container.bindings",
           "title": "Typed bind, singleton, interface factories and make with cycle diagnostics",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/container.cpp; examples/container.cpp; docs/container.md; release CTest 6/6 and ASan/UBSan container tests 2/2"
+          ]
         },
         {
           "id": "container.scopes",
