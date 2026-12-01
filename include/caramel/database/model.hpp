@@ -439,6 +439,53 @@ class Model : public ModelBase {
         return Derived::find(conn, id());
     }
 
+    // replicate(): unsaved copy of this model without its primary key.
+    Derived replicate() const {
+        Derived m;
+        const std::string pk = primary_key();
+        for (const auto &[k, v] : attrs_.all())
+            if (k != pk) m.attrs_.set(k, v);
+        return m;
+    }
+
+    // only(keys): subset of attributes as a {col -> Value} map.
+    std::unordered_map<std::string, Value>
+    only(std::initializer_list<std::string> keys) const {
+        std::unordered_map<std::string, Value> out;
+        for (const auto &k : keys)
+            if (attrs_.has(k)) out[k] = attrs_.get(k);
+        return out;
+    }
+
+    // except(keys): all attributes except the given keys.
+    std::unordered_map<std::string, Value>
+    except(std::initializer_list<std::string> keys) const {
+        std::set<std::string> skip(keys.begin(), keys.end());
+        std::unordered_map<std::string, Value> out;
+        for (const auto &[k, v] : attrs_.all())
+            if (!skip.count(k)) out[k] = v;
+        return out;
+    }
+
+    // increment(col, amount=1): UPDATE col = col + amount WHERE pk = ?
+    // Also updates the in-memory value without marking it dirty.
+    void increment(Connection &conn, const std::string &col, int64_t amount = 1) {
+        conn.execute(
+            "UPDATE " + table_name() + " SET " + col + " = " + col +
+            " + ? WHERE " + primary_key() + " = ?",
+            {Value{amount}, attrs_.get(primary_key())});
+        attrs_.set_clean(col, Value{attrs_.integer(col) + amount});
+    }
+
+    // decrement(col, amount=1): UPDATE col = col - amount WHERE pk = ?
+    void decrement(Connection &conn, const std::string &col, int64_t amount = 1) {
+        increment(conn, col, -amount);
+    }
+
+    // is_clean(): inverse of is_dirty().
+    bool is_clean() const { return !attrs_.is_dirty(); }
+    bool is_clean(const std::string &k) const { return !attrs_.is_dirty(k); }
+
     // Serialize all attributes to a caramel::json::JsonValue object.
     // Integer, real, string and boolean (stored as int) attributes are included;
     // binary blobs are skipped. Null values appear as JSON null.

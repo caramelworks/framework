@@ -5,7 +5,7 @@
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
   "current_task": "with_count_to_json_value",
-  "next_task": "blade_components_enhancements",
+  "next_task": "tap_pipeline_model_events",
   "blockers": [],
   "test_results": [
     {
@@ -175,6 +175,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure",
       "result": "passed 84/84 (with_count_unit 22/22 added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure",
+      "result": "passed 85/85 (model_helpers_unit 48/48: replicate, only, except, increment, decrement, is_clean, any, match)"
     }
   ],
   "components": [
@@ -1461,6 +1465,31 @@
     "support.arr_extended": {
       "status": "done",
       "notes": "Arr::dot, undot_get, from_pairs, shuffle, cross_join"
+    },
+    "route.any_match": {
+      "status": "completed",
+      "test": "model_helpers_unit",
+      "note": "any()/match() multi-method route registration"
+    },
+    "orm.replicate": {
+      "status": "completed",
+      "test": "model_helpers_unit",
+      "note": "unsaved clone without pk"
+    },
+    "orm.only_except": {
+      "status": "completed",
+      "test": "model_helpers_unit",
+      "note": "attribute subset maps"
+    },
+    "orm.increment_decrement": {
+      "status": "completed",
+      "test": "model_helpers_unit",
+      "note": "atomic SQL counter updates"
+    },
+    "orm.is_clean": {
+      "status": "completed",
+      "test": "model_helpers_unit",
+      "note": "inverse dirty-tracking helpers"
     }
   },
   "score": "4/4"

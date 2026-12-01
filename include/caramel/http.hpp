@@ -571,6 +571,39 @@ class Application {
         redirect(std::move(path), std::move(target), 301);
     }
 
+    // Route::any() — registers the route for GET, POST, PUT, PATCH, DELETE.
+    void any(std::string path, Handler handler) {
+        get(path, handler); post(path, handler);
+        put(path, handler); patch(path, handler); delete_(path, handler);
+    }
+    void any(std::string path, ScopedHandler handler) {
+        get(path, handler); post(path, handler);
+        put(path, handler); patch(path, handler); delete_(path, handler);
+    }
+
+    // Route::match() — registers the route for each named method.
+    // Accepted method strings: "GET", "POST", "PUT", "PATCH", "DELETE" (case-insensitive).
+    void match(std::vector<std::string> methods, std::string path, Handler handler) {
+        for (auto m : methods) {
+            for (auto &c : m) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            if      (m == "GET")    get(path, handler);
+            else if (m == "POST")   post(path, handler);
+            else if (m == "PUT")    put(path, handler);
+            else if (m == "PATCH")  patch(path, handler);
+            else if (m == "DELETE") delete_(path, handler);
+        }
+    }
+    void match(std::vector<std::string> methods, std::string path, ScopedHandler handler) {
+        for (auto m : methods) {
+            for (auto &c : m) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            if      (m == "GET")    get(path, handler);
+            else if (m == "POST")   post(path, handler);
+            else if (m == "PUT")    put(path, handler);
+            else if (m == "PATCH")  patch(path, handler);
+            else if (m == "DELETE") delete_(path, handler);
+        }
+    }
+
   private:
     friend class RouteGroup;
     bool needs_provider(const std::type_info &type) const;
