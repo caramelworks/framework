@@ -1,9 +1,13 @@
 #pragma once
 #include <algorithm>
 #include <cctype>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
+#if __has_include(<openssl/rand.h>)
+#  include <openssl/rand.h>
+#endif
 
 namespace caramel::str {
 
@@ -161,6 +165,48 @@ inline std::string repeat(std::string_view s, std::size_t n) {
     for (std::size_t i = 0; i < n; ++i)
         result += s;
     return result;
+}
+
+// Generate a random UUID v4 (xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx)
+inline std::string uuid4() {
+    uint8_t buf[16];
+#if __has_include(<openssl/rand.h>)
+    RAND_bytes(buf, 16);
+#else
+    if (FILE *f = std::fopen("/dev/urandom", "rb")) {
+        (void)std::fread(buf, 1, 16, f);
+        std::fclose(f);
+    }
+#endif
+    // Set version 4 bits
+    buf[6] = (buf[6] & 0x0F) | 0x40;
+    // Set variant bits (10xx)
+    buf[8] = (buf[8] & 0x3F) | 0x80;
+
+    static constexpr char hex[] = "0123456789abcdef";
+    std::string s;
+    s.reserve(36);
+    for (int i = 0; i < 16; ++i) {
+        if (i == 4 || i == 6 || i == 8 || i == 10) s += '-';
+        s += hex[buf[i] >> 4];
+        s += hex[buf[i] & 0xF];
+    }
+    return s;
+}
+
+// Validate UUID v4 format (xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx)
+inline bool is_uuid(const std::string &s) {
+    if (s.size() != 36) return false;
+    // dashes at positions 8, 13, 18, 23
+    for (int p : {8, 13, 18, 23})
+        if (s[p] != '-') return false;
+    for (int i = 0; i < 36; ++i) {
+        if (i == 8 || i == 13 || i == 18 || i == 23) continue;
+        char c = s[i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
+            return false;
+    }
+    return true;
 }
 
 } // namespace caramel::str
