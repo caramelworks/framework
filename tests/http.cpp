@@ -92,6 +92,27 @@ int main() {
             require(!req.is_json(), "is_json false for form");
         }
 
+        // --- Route path params (unit, no live server) ---
+        {
+            caramel::Request req;
+            req.params["id"] = "42";
+            req.params["slug"] = "hello-world";
+            require(req.has_param("id"), "has_param found");
+            require(!req.has_param("missing"), "has_param absent");
+            require(req.param("id") == "42", "param value");
+            require(req.param("slug") == "hello-world", "param slug");
+            require(req.param("missing", "default") == "default", "param default");
+        }
+
+        // --- Parameterised route can be registered ---
+        {
+            caramel::Application app;
+            app.get("/users/:id", [](const auto &) { return caramel::Response{""}; });
+            app.get("/users/:id/posts/:post_id", [](const auto &) { return caramel::Response{""}; });
+            require(app.routes().size() == 2, "param route count");
+            require(app.routes()[0].path == "/users/:id", "param route path");
+        }
+
         // --- Response factories ---
         {
             auto j = caramel::Response::json("{\"ok\":true}", 201);

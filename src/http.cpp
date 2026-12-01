@@ -38,6 +38,11 @@ bool Request::has_header(std::string_view name) const {
     return headers.contains(name) || headers.contains(lower(std::string(name)));
 }
 bool Request::has_query(std::string_view key) const { return query.contains(key); }
+std::string Request::param(std::string_view name, std::string default_val) const {
+    auto it = params.find(name);
+    return it != params.end() ? it->second : default_val;
+}
+bool Request::has_param(std::string_view key) const { return params.contains(key); }
 std::string Request::content_type() const { return header("content-type"); }
 bool Request::is_json() const {
     return content_type().find("application/json") != std::string::npos;
@@ -159,6 +164,8 @@ static std::shared_ptr<Request> build_request(const httplib::Request &req) {
         request->headers[lower(name)] = value;
     for (const auto &[key, value] : req.params)
         request->query[key] = value;
+    for (const auto &[key, value] : req.path_params)
+        request->params[key] = value;
     return request;
 }
 void Application::add_route(std::string method, std::string path, ScopedHandler handler) {
@@ -166,7 +173,7 @@ void Application::add_route(std::string method, std::string path, ScopedHandler 
         throw std::logic_error("Register routes before application boot completes");
     if (path.empty() || path.front() != '/' ||
         path.find_first_of(".*+?()[]{}|^$\\") != std::string::npos)
-        throw std::invalid_argument(method + " routes currently require literal absolute paths");
+        throw std::invalid_argument(method + " route path must be an absolute path (optionally with :param segments)");
     for (const auto &route : impl_->routes)
         if (route.method == method && route.path == path)
             throw std::invalid_argument("Duplicate " + method + " route: " + path);

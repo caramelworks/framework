@@ -22,11 +22,15 @@ struct Request {
     std::map<std::string, std::string, std::less<>> headers;
     // Parsed URL query parameters (?key=value).
     std::map<std::string, std::string, std::less<>> query;
+    // Named route parameters (/users/:id → {"id": "42"}).
+    std::map<std::string, std::string, std::less<>> params;
 
     std::string header(std::string_view name, std::string default_val = "") const;
     std::string query_param(std::string_view name, std::string default_val = "") const;
+    std::string param(std::string_view name, std::string default_val = "") const;
     bool has_header(std::string_view name) const;
     bool has_query(std::string_view key) const;
+    bool has_param(std::string_view key) const;
     std::string content_type() const;
     bool is_json() const;
     bool is_form() const;
