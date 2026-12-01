@@ -1,0 +1,1374 @@
+Start testing: Dec 01 20:00 CET
+----------------------------------------------------------
+3/45 Testing: container_unit
+3/45 Test: container_unit
+Command: "/home/khalil/caramel-lab/framework/container_unit"
+Directory: /home/khalil/caramel-lab/framework
+"container_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"container_unit" end time: Dec 01 20:00 CET
+"container_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/45 Testing: scopes_unit
+4/45 Test: scopes_unit
+Command: "/home/khalil/caramel-lab/framework/scopes_unit"
+Directory: /home/khalil/caramel-lab/framework
+"scopes_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"scopes_unit" end time: Dec 01 20:00 CET
+"scopes_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/45 Testing: providers_unit
+5/45 Test: providers_unit
+Command: "/home/khalil/caramel-lab/framework/providers_unit"
+Directory: /home/khalil/caramel-lab/framework
+"providers_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"providers_unit" end time: Dec 01 20:00 CET
+"providers_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/45 Testing: contextual_unit
+6/45 Test: contextual_unit
+Command: "/home/khalil/caramel-lab/framework/contextual_unit"
+Directory: /home/khalil/caramel-lab/framework
+"contextual_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"contextual_unit" end time: Dec 01 20:00 CET
+"contextual_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/45 Testing: hooks_unit
+7/45 Test: hooks_unit
+Command: "/home/khalil/caramel-lab/framework/hooks_unit"
+Directory: /home/khalil/caramel-lab/framework
+"hooks_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"hooks_unit" end time: Dec 01 20:00 CET
+"hooks_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/45 Testing: config_unit
+8/45 Test: config_unit
+Command: "/home/khalil/caramel-lab/framework/config_unit"
+Directory: /home/khalil/caramel-lab/framework
+"config_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+config: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"config_unit" end time: Dec 01 20:00 CET
+"config_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/45 Testing: events_unit
+9/45 Test: events_unit
+Command: "/home/khalil/caramel-lab/framework/events_unit"
+Directory: /home/khalil/caramel-lab/framework
+"events_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+events: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"events_unit" end time: Dec 01 20:00 CET
+"events_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/45 Testing: http_unit
+10/45 Test: http_unit
+Command: "/home/khalil/caramel-lab/framework/http_unit"
+Directory: /home/khalil/caramel-lab/framework
+"http_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+http: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"http_unit" end time: Dec 01 20:00 CET
+"http_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+11/45 Testing: support_str_unit
+11/45 Test: support_str_unit
+Command: "/home/khalil/caramel-lab/framework/support_str_unit"
+Directory: /home/khalil/caramel-lab/framework
+"support_str_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+support.str: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"support_str_unit" end time: Dec 01 20:00 CET
+"support_str_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/45 Testing: support_collection_unit
+12/45 Test: support_collection_unit
+Command: "/home/khalil/caramel-lab/framework/support_collection_unit"
+Directory: /home/khalil/caramel-lab/framework
+"support_collection_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+support.collection: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"support_collection_unit" end time: Dec 01 20:00 CET
+"support_collection_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/45 Testing: pipeline_unit
+13/45 Test: pipeline_unit
+Command: "/home/khalil/caramel-lab/framework/pipeline_unit"
+Directory: /home/khalil/caramel-lab/framework
+"pipeline_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+pipeline: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"pipeline_unit" end time: Dec 01 20:00 CET
+"pipeline_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+14/45 Testing: database_unit
+14/45 Test: database_unit
+Command: "/home/khalil/caramel-lab/framework/database_unit"
+Directory: /home/khalil/caramel-lab/framework
+"database_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+database: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"database_unit" end time: Dec 01 20:00 CET
+"database_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+15/45 Testing: schema_unit
+15/45 Test: schema_unit
+Command: "/home/khalil/caramel-lab/framework/schema_unit"
+Directory: /home/khalil/caramel-lab/framework
+"schema_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+schema: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"schema_unit" end time: Dec 01 20:00 CET
+"schema_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+16/45 Testing: model_unit
+16/45 Test: model_unit
+Command: "/home/khalil/caramel-lab/framework/model_unit"
+Directory: /home/khalil/caramel-lab/framework
+"model_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- exists flag ---
+  PASS: new model is not persisted
+--- insert sets id and exists ---
+  PASS: exists() after save
+  PASS: id() == 1 after first insert
+  PASS: not dirty after save
+--- find ---
+  PASS: find returns value
+  PASS: found name == Bob
+  PASS: found email
+  PASS: found model exists()
+  PASS: find missing returns nullopt
+--- all ---
+  PASS: all() returns 3 rows
+  PASS: first user is Alice
+--- dirty tracking ---
+  PASS: clean after insert
+  PASS: dirty after fill
+  PASS: name is dirty
+  PASS: email is not dirty
+--- update ---
+  PASS: find after update
+  PASS: updated name
+  PASS: updated age
+  PASS: untouched email unchanged
+--- delete ---
+  PASS: not exists after delete
+  PASS: find returns nullopt after delete
+--- fresh ---
+  PASS: fresh() returns value
+  PASS: fresh reflects DB changes
+  PASS: original unchanged
+--- ModelBuilder query ---
+  PASS: where age=25 returns 1
+  PASS: where age=25 is Carol
+  PASS: order_by ASC first is Alice(20)
+  PASS: order_by ASC last is Bob(30)
+  PASS: count() == 3
+  PASS: exists() Bob
+--- custom pk ---
+  PASS: post exists after save
+  PASS: post id == 1
+  PASS: Post::find(1)
+  PASS: post title
+--- no dirty no UPDATE ---
+  PASS: save() with no dirty changes does not throw
+--- null attribute ---
+  PASS: null-age user found
+  PASS: null age returns default 0
+
+37 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"model_unit" end time: Dec 01 20:00 CET
+"model_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+17/45 Testing: hashing_unit
+17/45 Test: hashing_unit
+Command: "/home/khalil/caramel-lab/framework/hashing_unit"
+Directory: /home/khalil/caramel-lab/framework
+"hashing_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- make format ---
+  PASS: hash starts with algorithm prefix
+  PASS: hash has 4 $ segments
+--- check correct password ---
+  PASS: correct password verifies
+--- check wrong password ---
+  PASS: wrong password rejected
+--- unique hashes (random salt) ---
+  PASS: two hashes of same password differ (random salt)
+--- needs_rehash: same iterations ---
+  PASS: no rehash needed at same iterations
+--- needs_rehash: different iterations ---
+  PASS: rehash needed when iterations differ
+--- needs_rehash: malformed hash ---
+  PASS: malformed hash needs rehash
+--- info ---
+  PASS: algorithm is pbkdf2-sha256
+  PASS: iterations round-trip
+--- check: unsupported format throws ---
+  PASS: unsupported format throws HashException
+--- empty password ---
+  PASS: empty password verifies
+  PASS: non-empty rejected against empty hash
+--- unicode password (UTF-8 bytes) ---
+  PASS: UTF-8 password verifies
+  PASS: ASCII variant rejected
+
+15 passed, 0 failed
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"hashing_unit" end time: Dec 01 20:00 CET
+"hashing_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+18/45 Testing: session_unit
+18/45 Test: session_unit
+Command: "/home/khalil/caramel-lab/framework/session_unit"
+Directory: /home/khalil/caramel-lab/framework
+"session_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- basic ops [array] ---
+  PASS: id is 40 hex chars
+  PASS: persisted string key
+  PASS: persisted int key
+  PASS: missing key returns false
+  PASS: default value returned
+--- forget/flush [array] ---
+  PASS: forgotten key absent
+  PASS: other key survives forget
+  PASS: flush clears all keys
+--- regenerate [array] ---
+  PASS: new id differs
+  PASS: new id is 40 chars
+  PASS: data survives regenerate
+  PASS: old id destroyed
+--- flash [array] ---
+  PASS: flash key visible first time
+  PASS: flash key aged out after save
+--- special chars in values [array] ---
+  PASS: special chars round-trip
+--- destroy [array] ---
+  PASS: data gone after destroy
+--- id uniqueness [array] ---
+  PASS: consecutive sessions have different IDs
+--- basic ops [file] ---
+  PASS: id is 40 hex chars
+  PASS: persisted string key
+  PASS: persisted int key
+  PASS: missing key returns false
+  PASS: default value returned
+--- forget/flush [file] ---
+  PASS: forgotten key absent
+  PASS: other key survives forget
+  PASS: flush clears all keys
+--- regenerate [file] ---
+  PASS: new id differs
+  PASS: new id is 40 chars
+  PASS: data survives regenerate
+  PASS: old id destroyed
+--- flash [file] ---
+  PASS: flash key visible first time
+  PASS: flash key aged out after save
+--- special chars in values [file] ---
+  PASS: special chars round-trip
+--- destroy [file] ---
+  PASS: data gone after destroy
+--- id uniqueness [file] ---
+  PASS: consecutive sessions have different IDs
+
+34 passed, 0 failed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"session_unit" end time: Dec 01 20:00 CET
+"session_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/45 Testing: auth_unit
+19/45 Test: auth_unit
+Command: "/home/khalil/caramel-lab/framework/auth_unit"
+Directory: /home/khalil/caramel-lab/framework
+"auth_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- guest by default ---
+  PASS: unauthenticated guard is guest
+  PASS: unauthenticated guard check() == false
+  PASS: user() is nullopt
+  PASS: id() is nullopt
+--- attempt: correct credentials ---
+  PASS: attempt returns true
+  PASS: guard.check() after success
+  PASS: user() set after attempt
+  PASS: correct user
+  PASS: id() returns user id
+  PASS: not guest after login
+--- attempt: wrong password ---
+  PASS: attempt returns false for wrong password
+  PASS: still guest after failed attempt
+--- attempt: unknown email ---
+  PASS: attempt returns false for unknown email
+--- session persists auth across guard instances ---
+  PASS: auth persists via session on second request
+  PASS: correct user on second request
+--- logout ---
+  PASS: not authenticated after logout
+  PASS: guest after logout
+--- once: request-only auth (no session write) ---
+  PASS: once() returns true for valid credentials
+  PASS: check() true within same guard instance
+  PASS: session not written by once()
+--- login(user) directly ---
+  PASS: check() after direct login
+  PASS: correct user after direct login
+--- session fixation: ID changes on login ---
+  PASS: session ID changes after login (fixation protection)
+--- custom session key ---
+  PASS: custom session key written
+  PASS: default key not written
+
+25 passed, 0 failed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"auth_unit" end time: Dec 01 20:00 CET
+"auth_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/45 Testing: controllers_unit
+20/45 Test: controllers_unit
+Command: "/home/khalil/caramel-lab/framework/controllers_unit"
+Directory: /home/khalil/caramel-lab/framework
+"controllers_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- detail::route_singular ---
+  PASS: users → user
+  PASS: photos → photo
+  PASS: categories → category
+  PASS: boxes → box
+  PASS: dishes → dish
+  PASS: comments → comment
+--- detail::last_route_param ---
+  PASS: simple param
+  PASS: last of two
+  PASS: param before segment
+  PASS: no param → id
+--- all verb controller registration ---
+  PASS: 7 routes registered
+--- resource<UserController>: all 7 routes ---
+  PASS: 8 routes for full resource (PUT + PATCH for update)
+  PASS: GET /users (index)
+  PASS: GET /users/create
+  PASS: POST /users (store)
+  PASS: GET /users/:user_id (show)
+  PASS: GET /users/:user_id/edit
+  PASS: PUT /users/:user_id (update)
+  PASS: PATCH /users/:user_id (update)
+  PASS: DELETE /users/:user_id (destroy)
+--- resource<ReadOnlyController>: only index+show ---
+  PASS: 2 routes for read-only resource
+--- resource inside RouteGroup ---
+  PASS: 4 routes for PostController in group
+  PASS: all group routes prefixed with /api/v1/
+--- resource param name matches singular ---
+  PASS: param is :category_id for categories resource
+--- model-binding overloads compile ---
+  PASS: 2 model-binding routes registered
+--- model-binding param extracted from path ---
+  PASS: article_id extracted from /articles/:article_id
+--- model-binding dispatch with real DB ---
+  PASS: model-binding routes registered
+  PASS: model binding: Article found in DB
+  PASS: model binding: correct title
+  PASS: model binding: correct id
+
+30 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"controllers_unit" end time: Dec 01 20:00 CET
+"controllers_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+21/45 Testing: cache_unit
+21/45 Test: cache_unit
+Command: "/home/khalil/caramel-lab/framework/cache_unit"
+Directory: /home/khalil/caramel-lab/framework
+"cache_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- basic ops [array] ---
+  PASS: has() after put
+  PASS: get() returns stored value
+  PASS: get() missing returns nullopt
+  PASS: get() with fallback
+--- forget/flush [array] ---
+  PASS: forget() returns true
+  PASS: forgotten key absent
+  PASS: other key survives forget
+  PASS: flush clears all
+--- forever [array] ---
+  PASS: forever key stored
+  PASS: forever value correct
+--- TTL (inject expired) [array] ---
+  PASS: non-expired entry exists
+--- remember [array] ---
+  PASS: remember returns computed value
+  PASS: factory called once on miss
+  PASS: remember returns cached value
+  PASS: factory not called again on hit
+--- remember_forever [array] ---
+  PASS: remember_forever value
+  PASS: remember_forever key persists
+--- increment/decrement [array] ---
+  PASS: first increment == 1
+  PASS: second increment == 2
+  PASS: increment by 5 == 7
+  PASS: decrement by 3 == 4
+  PASS: decrement by 1 == 3
+--- lock acquire/release [array] ---
+  PASS: first acquire succeeds
+  PASS: second acquire fails (already held)
+  PASS: is_locked() true
+  PASS: release succeeds
+  PASS: is_locked() false after release
+  PASS: can re-acquire after release
+  PASS: force_release clears lock
+--- lock owner isolation [array] ---
+  PASS: other owner cannot release
+--- array: expired entry [array] ---
+  PASS: expired entry returns nullopt
+  PASS: expired entry removed after get
+--- basic ops [file] ---
+  PASS: has() after put
+  PASS: get() returns stored value
+  PASS: get() missing returns nullopt
+  PASS: get() with fallback
+--- forget/flush [file] ---
+  PASS: forget() returns true
+  PASS: forgotten key absent
+  PASS: other key survives forget
+  PASS: flush clears all
+--- forever [file] ---
+  PASS: forever key stored
+  PASS: forever value correct
+--- TTL (inject expired) [file] ---
+  PASS: non-expired entry exists
+--- remember [file] ---
+  PASS: remember returns computed value
+  PASS: factory called once on miss
+  PASS: remember returns cached value
+  PASS: factory not called again on hit
+--- remember_forever [file] ---
+  PASS: remember_forever value
+  PASS: remember_forever key persists
+--- increment/decrement [file] ---
+  PASS: first increment == 1
+  PASS: second increment == 2
+  PASS: increment by 5 == 7
+  PASS: decrement by 3 == 4
+  PASS: decrement by 1 == 3
+--- lock acquire/release [file] ---
+  PASS: first acquire succeeds
+  PASS: second acquire fails (already held)
+  PASS: is_locked() true
+  PASS: release succeeds
+  PASS: is_locked() false after release
+  PASS: can re-acquire after release
+  PASS: force_release clears lock
+--- lock owner isolation [file] ---
+  PASS: other owner cannot release
+
+62 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"cache_unit" end time: Dec 01 20:00 CET
+"cache_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+22/45 Testing: validation_unit
+22/45 Test: validation_unit
+Command: "/home/khalil/caramel-lab/framework/validation_unit"
+Directory: /home/khalil/caramel-lab/framework
+"validation_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- required ---
+  PASS: present+value passes
+  PASS: absent fails
+  PASS: empty fails
+  PASS: error stored on field
+  PASS: error message non-empty
+--- nullable ---
+  PASS: empty+nullable passes integer
+  PASS: absent+nullable passes
+  PASS: non-numeric still fails
+--- string rule (no-op on string input) ---
+  PASS: string rule passes for any value
+--- numeric ---
+  PASS: integer is numeric
+  PASS: float is numeric
+  PASS: negative numeric
+  PASS: letters not numeric
+  PASS: mixed not numeric
+--- integer ---
+  PASS: zero passes
+  PASS: negative int passes
+  PASS: float fails integer
+  PASS: letters fail integer
+--- boolean ---
+  PASS: boolean: true
+  PASS: boolean: false
+  PASS: boolean: 1
+  PASS: boolean: 0
+  PASS: boolean: yes
+  PASS: boolean: no
+  PASS: boolean: maybe fails
+--- email ---
+  PASS: valid email
+  PASS: subdomain email
+  PASS: no @ fails
+  PASS: no local part fails
+  PASS: no dot in domain fails
+--- url ---
+  PASS: https url
+  PASS: http url
+  PASS: ftp fails
+  PASS: no scheme fails
+--- alpha / alpha_num / alpha_dash ---
+  PASS: alpha: letters pass
+  PASS: alpha: digit fails
+  PASS: alpha_num: letters+digits pass
+  PASS: alpha_num: ! fails
+  PASS: alpha_dash: dash+underscore pass
+  PASS: alpha_dash: ! fails
+--- min / max ---
+  PASS: numeric min pass
+  PASS: numeric min fail
+  PASS: numeric max pass
+  PASS: numeric max fail
+  PASS: str min pass
+  PASS: str min fail
+  PASS: str max pass
+  PASS: str max fail
+--- between ---
+  PASS: between pass
+  PASS: below range fails
+  PASS: above range fails
+  PASS: str between pass
+  PASS: str between fail
+--- in / not_in ---
+  PASS: in: member passes
+  PASS: in: non-member fails
+  PASS: not_in: non-member passes
+  PASS: not_in: member fails
+--- confirmed ---
+  PASS: confirmed: match passes
+  PASS: confirmed: mismatch fails
+  PASS: confirmed: missing key fails
+--- same / different ---
+  PASS: same: equal passes
+  PASS: same: unequal fails
+  PASS: different: unequal passes
+  PASS: different: equal fails
+--- starts_with / ends_with ---
+  PASS: starts_with: pass
+  PASS: starts_with: fail
+  PASS: starts_with: multi pass
+  PASS: ends_with: pass
+  PASS: ends_with: fail
+--- regex ---
+  PASS: regex: match pass
+  PASS: regex: no match fail
+--- present / filled ---
+  PASS: present: empty value passes
+  PASS: present: absent fails
+  PASS: filled: non-empty passes
+  PASS: filled: empty fails
+  PASS: filled: absent (not present) passes
+--- custom messages ---
+  PASS: validation fails
+  PASS: custom message used
+--- multiple fields ---
+  PASS: both invalid fields fail
+  PASS: email error present
+  PASS: age error present
+--- validated() output ---
+  PASS: name in output
+  PASS: email in output
+  PASS: extra NOT in output
+--- validated() throws on failure ---
+  PASS: exception carries errors
+  PASS: validated() throws ValidationException
+--- size / min_digits / max_digits ---
+  PASS: numeric size=5 pass
+  PASS: numeric size=5 fail
+  PASS: str size=3 pass
+  PASS: str size=3 fail
+  PASS: min_digits pass
+  PASS: min_digits fail
+  PASS: max_digits pass
+  PASS: max_digits fail
+
+94 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"validation_unit" end time: Dec 01 20:00 CET
+"validation_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+23/45 Testing: log_unit
+23/45 Test: log_unit
+Command: "/home/khalil/caramel-lab/framework/log_unit"
+Directory: /home/khalil/caramel-lab/framework
+"log_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- level ordering ---
+  PASS: Debug=0
+  PASS: Emergency=7
+  PASS: Debug < Info
+  PASS: Warning < Error
+  PASS: Critical < Alert
+--- level_name() ---
+  PASS: DEBUG
+  PASS: INFO
+  PASS: WARNING
+  PASS: EMERGENCY
+--- NullSink (no crash) ---
+  PASS: NullSink no crash
+--- MemorySink basic capture ---
+  PASS: 3 records captured
+  PASS: first is INFO
+  PASS: first message
+  PASS: second is DEBUG
+  PASS: third is ERROR
+  PASS: has_level(Error)
+  PASS: has_message(oops)
+  PASS: missing message absent
+--- Channel min_level filter ---
+  PASS: only 2 records pass filter
+  PASS: first is WARNING
+  PASS: second is ERROR
+--- Logger context ---
+  PASS: one record
+  PASS: user_id in context
+  PASS: user_id=42
+  PASS: ip in context
+--- Logger::with_context (non-mutating) ---
+  PASS: 2 records
+  PASS: orig has req
+  PASS: orig lacks span
+  PASS: copy has req
+  PASS: copy has span
+--- stack channels ---
+  PASS: ch1 got record
+  PASS: ch2 got record
+  PASS: ch1 message correct
+  PASS: ch2 message correct
+--- channel name in record ---
+  PASS: one record
+  PASS: channel name in record
+--- LogManager default channel ---
+  PASS: default channel set
+  PASS: default channel used
+--- multiple sinks on one channel ---
+  PASS: sink1 got record
+  PASS: sink2 got record
+--- MemorySink::clear ---
+  PASS: 2 before clear
+  PASS: empty after clear
+--- all 8 log levels ---
+  PASS: 8 records
+  PASS: debug first
+  PASS: emergency last
+--- FileSink ---
+  PASS: log file created
+  PASS: INFO in first line
+  PASS: message in first line
+  PASS: ERROR in second line
+--- format includes context ---
+  PASS: context in formatted output
+  PASS: level in formatted output
+  PASS: message in formatted output
+--- timestamp set in record ---
+  PASS: timestamp within [before, after]
+
+53 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"log_unit" end time: Dec 01 20:00 CET
+"log_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+24/45 Testing: support_time_unit
+24/45 Test: support_time_unit
+Command: "/home/khalil/caramel-lab/framework/support_time_unit"
+Directory: /home/khalil/caramel-lab/framework
+"support_time_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- CarbonTime::create ---
+  PASS: year
+  PASS: month
+  PASS: day
+  PASS: hour
+  PASS: minute
+  PASS: second
+--- from_timestamp / timestamp roundtrip ---
+  PASS: timestamp roundtrip
+  PASS: year from timestamp
+--- CarbonTime::parse ---
+  PASS: parse date year
+  PASS: parse date month
+  PASS: parse date day
+  PASS: parse datetime hour
+  PASS: parse datetime minute
+  PASS: parse space-separated datetime
+  PASS: invalid parse throws
+--- format / to_iso8601 / to_date_string ---
+  PASS: to_date_string
+  PASS: to_iso8601
+  PASS: to_time_string
+--- add/sub seconds ---
+  PASS: add 90s → 1m30s
+  PASS: sub 30s
+--- add/sub minutes/hours ---
+  PASS: add 90 min → next hour
+  PASS: add 5 hours
+  PASS: sub 3 hours
+--- add/sub days/weeks ---
+  PASS: add 30 days March→March 31
+  PASS: add 1 week
+  PASS: sub 1 day → Feb
+--- add/sub months ---
+  PASS: Jan31 + 1 month overflows to March
+  PASS: March31 - 2 months → Jan 31
+--- add/sub years ---
+  PASS: leap day +4 years
+  PASS: leap day +1 year normalises
+--- diff_in_* ---
+  PASS: diff 25h in seconds
+  PASS: diff 25h in hours
+  PASS: diff 25h in days (truncated)
+  PASS: negative diff
+--- comparisons ---
+  PASS: a < b
+  PASS: b > a
+  PASS: a <= a
+  PASS: equality
+  PASS: inequality
+  PASS: is_before
+  PASS: is_after
+  PASS: is_equal
+--- start_of_day / end_of_day ---
+  PASS: start_of_day midnight
+  PASS: end_of_day 23:59:59
+  PASS: same day
+--- day_of_week / day_of_year ---
+  PASS: 2024-01-01 is Monday
+  PASS: 2024-01-01 is day 1 of year
+  PASS: 2024-12-31 is day 366 (leap year)
+--- TestClock::freeze ---
+  PASS: clock is frozen
+  PASS: frozen: now() returns same value
+  PASS: frozen at correct date
+--- TestClock::freeze_at ---
+  PASS: freeze_at date
+  PASS: freeze_at hour
+--- TestClock::advance ---
+  PASS: advance 1 hour
+  PASS: advance 1 day
+--- TestClock::reset ---
+  PASS: not frozen after reset
+  PASS: reset returns real year
+--- is_past / is_future ---
+  PASS: 2024-01-01 is past relative to June
+  PASS: 2025-01-01 is future
+  PASS: now is not past
+--- is_today ---
+  PASS: same-day is_today
+  PASS: yesterday is not today
+  PASS: tomorrow is not today
+
+63 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"support_time_unit" end time: Dec 01 20:00 CET
+"support_time_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+25/45 Testing: encryption_unit
+25/45 Test: encryption_unit
+Command: "/home/khalil/caramel-lab/framework/encryption_unit"
+Directory: /home/khalil/caramel-lab/framework
+"encryption_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- Encrypter::generate_key ---
+  PASS: key is 32 bytes
+  PASS: two keys differ
+--- key_to_base64 / key_from_base64 roundtrip ---
+  PASS: roundtrip equals original
+  PASS: base64 is non-empty
+--- wrong key length throws ---
+  PASS: short key throws
+  PASS: 33-byte key throws
+--- basic encrypt/decrypt ---
+  PASS: decrypt recovers plaintext
+  PASS: ciphertext differs from plaintext
+--- empty plaintext ---
+  PASS: empty plaintext roundtrips
+--- unicode plaintext ---
+  PASS: unicode roundtrips
+--- different IV each call ---
+  PASS: different ciphertext for same plaintext
+  PASS: c1 decrypts
+  PASS: c2 decrypts
+--- wrong key fails decryption ---
+  PASS: wrong key throws EncryptionException
+--- tampered ciphertext fails authentication ---
+  PASS: tampered ciphertext throws
+--- try_decrypt ---
+  PASS: try_decrypt succeeds
+  PASS: try_decrypt output correct
+  PASS: try_decrypt returns false on failure
+--- key rotation ---
+  PASS: rotated ciphertext differs
+  PASS: new key decrypts rotated
+  PASS: old key cannot decrypt rotated ciphertext
+--- large plaintext ---
+  PASS: 1MB plaintext roundtrips
+--- binary data (null bytes) ---
+  PASS: binary data with null bytes roundtrips
+--- base64 encode/decode ---
+  PASS: base64 roundtrip
+  PASS: encoded non-empty
+  PASS: zero bytes base64 roundtrip
+
+26 passed, 0 failed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"encryption_unit" end time: Dec 01 20:00 CET
+"encryption_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+26/45 Testing: support_arr_unit
+26/45 Test: support_arr_unit
+Command: "/home/khalil/caramel-lab/framework/support_arr_unit"
+Directory: /home/khalil/caramel-lab/framework
+"support_arr_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- Arr get/has/set/forget ---
+  PASS: has existing key
+  PASS: has missing key → false
+  PASS: get existing key
+  PASS: get missing with default
+  PASS: forget returns true
+  PASS: key gone after forget
+  PASS: forget missing returns false
+--- Arr only/except ---
+  PASS: only: 2 keys
+  PASS: only: correct keys
+  PASS: only: excluded key absent
+  PASS: except: 2 keys
+  PASS: except: excluded key absent
+  PASS: except: remaining keys present
+--- Arr::flatten ---
+  PASS: flatten: 6 elements
+  PASS: flatten: first
+  PASS: flatten: last
+  PASS: flatten empty
+--- Arr::first / last ---
+  PASS: first no pred
+  PASS: last no pred
+  PASS: first with pred
+  PASS: last with pred
+  PASS: first no match → nullopt
+  PASS: last no match → nullopt
+  PASS: first empty → nullopt
+  PASS: last empty → nullopt
+--- Arr::wrap ---
+  PASS: wrap scalar
+  PASS: wrap vector is identity
+--- Arr::pluck ---
+  PASS: pluck: 2 matches
+  PASS: pluck: first
+  PASS: pluck: second
+--- Arr::where ---
+  PASS: where: 2 admins
+  PASS: where: first admin
+  PASS: where: second admin
+--- Arr::sort_by ---
+  PASS: sort_by: first
+  PASS: sort_by: last
+  PASS: sort_by ints
+--- Arr::unique ---
+  PASS: unique: 5 distinct
+  PASS: unique: order preserved (first)
+  PASS: unique: order preserved (second)
+  PASS: unique strings: 3
+--- Arr::chunk ---
+  PASS: chunk: 3 chunks
+  PASS: chunk[0] has 3
+  PASS: chunk[1] has 3
+  PASS: chunk[2] has 1 (remainder)
+  PASS: chunk[0][0]
+  PASS: chunk[2][0]
+  PASS: chunk size=0 throws
+--- str::uuid4 ---
+  PASS: uuid4 length 36
+  PASS: uuid4 passes is_uuid
+  PASS: two uuid4s differ
+  PASS: version digit is 4
+  PASS: variant bits correct
+--- str::is_uuid ---
+  PASS: valid UUID
+  PASS: short invalid
+  PASS: bad char
+  PASS: no dashes
+
+56 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"support_arr_unit" end time: Dec 01 20:00 CET
+"support_arr_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+27/45 Testing: relations_unit
+27/45 Test: relations_unit
+Command: "/home/khalil/caramel-lab/framework/relations_unit"
+Directory: /home/khalil/caramel-lab/framework
+"relations_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- has_many ---
+  PASS: has_many: 2 comments
+  PASS: has_many: first body
+  PASS: has_many: empty for no-comment post
+--- has_one ---
+  PASS: has_one: found
+  PASS: has_one: correct bio
+  PASS: has_one: nullopt for no profile
+--- belongs_to ---
+  PASS: belongs_to: found owner
+  PASS: belongs_to: correct title
+  PASS: belongs_to: correct id
+--- belongs_to_many ---
+  PASS: belongs_to_many: 2 tags
+  PASS: belongs_to_many: cpp tag
+  PASS: belongs_to_many: web tag
+--- eager_load_has_many (N+1 prevention) ---
+  PASS: eager has_many: p1 has 2 comments
+  PASS: eager has_many: p2 has 1 comment
+  PASS: eager has_many: p3 has 0 comments
+  PASS: eager has_many: c1 body
+--- eager_load_belongs_to ---
+  PASS: eager belongs_to: 2 unique owners
+  PASS: eager belongs_to: p1 title
+  PASS: eager belongs_to: p2 title
+--- default foreign key derivation ---
+  PASS: explicit fk still works
+
+20 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"relations_unit" end time: Dec 01 20:00 CET
+"relations_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+28/45 Testing: console_commands_unit
+28/45 Test: console_commands_unit
+Command: "/home/khalil/caramel-lab/framework/console_commands_unit"
+Directory: /home/khalil/caramel-lab/framework
+"console_commands_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+All console_commands tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"console_commands_unit" end time: Dec 01 20:00 CET
+"console_commands_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+29/45 Testing: model_scopes_unit
+29/45 Test: model_scopes_unit
+Command: "/home/khalil/caramel-lab/framework/model_scopes_unit"
+Directory: /home/khalil/caramel-lab/framework
+"model_scopes_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- SoftDeletes: soft_delete / is_trashed ---
+  PASS: not trashed before soft_delete
+  PASS: is_trashed after soft_delete
+--- SoftDeletes: restore ---
+  PASS: trashed after soft_delete
+  PASS: not trashed after restore
+--- SoftDeletes::scoped_query excludes deleted ---
+  PASS: scoped_query: 1 active
+  PASS: scoped_query: correct title
+--- SoftDeletes::query_with_trashed ---
+  PASS: query_with_trashed: 2 rows
+--- SoftDeletes::query_only_trashed ---
+  PASS: query_only_trashed: 2 rows
+--- SoftDeletes: soft_delete on new model throws ---
+  PASS: soft_delete on non-persisted throws
+--- ObserverBus: creating/created hooks ---
+  PASS: creating hook fired once
+  PASS: creating hook received model
+  PASS: created hook fired once
+--- ObserverBus: multiple hooks per event ---
+  PASS: all 3 creating hooks fired
+--- ObserverBus: clear_all ---
+  PASS: cleared: no hooks fire
+--- ObserverBus: updating/updated hooks ---
+  PASS: updating hook fired
+  PASS: updated hook fired
+--- ObserverBus: deleting/deleted hooks ---
+  PASS: deleting hook fired
+  PASS: deleted hook fired
+--- ObserverBus: per-type isolation ---
+  PASS: post observer fired 2×
+  PASS: article observer not fired
+--- ScopedModelBuilder ---
+  PASS: scoped builder: 2 results (limit)
+  PASS: scoped builder: order preserved
+  PASS: scoped builder: second result
+
+23 passed, 0 failed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"model_scopes_unit" end time: Dec 01 20:00 CET
+"model_scopes_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+30/45 Testing: console_io_unit
+30/45 Test: console_io_unit
+Command: "/home/khalil/caramel-lab/framework/console_io_unit"
+Directory: /home/khalil/caramel-lab/framework
+"console_io_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+All console_io tests passed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"console_io_unit" end time: Dec 01 20:00 CET
+"console_io_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+31/45 Testing: authorization_unit
+31/45 Test: authorization_unit
+Command: "/home/khalil/caramel-lab/framework/authorization_unit"
+Directory: /home/khalil/caramel-lab/framework
+"authorization_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+  basic: 9 assertions passed
+  authorize: 5 assertions passed
+  before hook: 6 assertions passed
+  after hook: 4 assertions passed
+  hook ordering: 5 assertions passed
+  inspection: 7 assertions passed
+  undefined ability: 3 assertions passed
+  policy: 11 assertions passed
+  multiple policies: 3 assertions passed
+  exception message: 2 assertions passed
+authorization: all 55 assertions passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"authorization_unit" end time: Dec 01 20:00 CET
+"authorization_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+32/45 Testing: bootstrap_unit
+32/45 Test: bootstrap_unit
+Command: "/home/khalil/caramel-lab/framework/bootstrap_unit"
+Directory: /home/khalil/caramel-lab/framework
+"bootstrap_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+  environment: 9 assertions passed
+  maintenance data: 14 assertions passed
+  maintenance escape: 2 assertions passed
+  maintenance middleware: 15 assertions passed
+bootstrap: all 40 assertions passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"bootstrap_unit" end time: Dec 01 20:00 CET
+"bootstrap_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+33/45 Testing: factory_unit
+33/45 Test: factory_unit
+Command: "/home/khalil/caramel-lab/framework/factory_unit"
+Directory: /home/khalil/caramel-lab/framework
+"factory_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+--- make single (unsaved) ---
+  PASS: make: not persisted
+  PASS: make: name set
+  PASS: make: email set
+  PASS: make: age in range
+  PASS: make: default role
+--- create single (persisted) ---
+  PASS: create: persisted
+  PASS: create: auto-increment id set
+  PASS: create: found in DB
+  PASS: create: name matches DB
+--- state override ---
+  PASS: state: role overridden to admin
+  PASS: state: other attrs from definition
+--- make_many ---
+  PASS: make_many: returns 5
+  PASS: make_many: none persisted
+  PASS: make_many: none persisted
+  PASS: make_many: none persisted
+  PASS: make_many: none persisted
+  PASS: make_many: none persisted
+--- create_many via count ---
+  PASS: create_many: 4 users created
+  PASS: create_many: each persisted
+  PASS: create_many: each persisted
+  PASS: create_many: each persisted
+  PASS: create_many: each persisted
+  PASS: create_many: distinct ids
+--- create_many explicit n ---
+  PASS: create_many(n): returns 3
+--- sequence ---
+  PASS: sequence: first name
+  PASS: sequence: second name
+  PASS: sequence: third name
+--- state overrides sequence ---
+  PASS: state beats sequence
+--- factory with constructor arg ---
+  PASS: post: persisted
+  PASS: post: correct user_id
+  PASS: post: title set
+--- seeder basic ---
+  PASS: seeder: inserts 3 users
+--- seeder call<> ---
+  PASS: DatabaseSeeder via call<>: 3 users
+--- seeder posts ---
+  PASS: post seeder: 2 posts
+  PASS: post seeder: correct owner
+  PASS: post seeder: correct owner
+--- faker generates varied emails ---
+  PASS: faker: at least 6 distinct emails in 20
+--- faker uuid ---
+  PASS: faker uuid: length 36
+  PASS: faker uuid: distinct
+--- make_many(0) is empty ---
+  PASS: make_many(0): empty
+
+40 passed, 0 failed.
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"factory_unit" end time: Dec 01 20:00 CET
+"factory_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+34/45 Testing: routing_cli_unit
+34/45 Test: routing_cli_unit
+Command: "/home/khalil/caramel-lab/framework/routing_cli_unit"
+Directory: /home/khalil/caramel-lab/framework
+"routing_cli_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+routing_cli: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"routing_cli_unit" end time: Dec 01 20:00 CET
+"routing_cli_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+35/45 Testing: deferred_providers_unit
+35/45 Test: deferred_providers_unit
+Command: "/home/khalil/caramel-lab/framework/deferred_providers_unit"
+Directory: /home/khalil/caramel-lab/framework
+"deferred_providers_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+deferred_providers: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"deferred_providers_unit" end time: Dec 01 20:00 CET
+"deferred_providers_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+36/45 Testing: config_cache_unit
+36/45 Test: config_cache_unit
+Command: "/home/khalil/caramel-lab/framework/config_cache_unit"
+Directory: /home/khalil/caramel-lab/framework
+"config_cache_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+config_cache: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"config_cache_unit" end time: Dec 01 20:00 CET
+"config_cache_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+37/45 Testing: http_client_unit
+37/45 Test: http_client_unit
+Command: "/home/khalil/caramel-lab/framework/http_client_unit"
+Directory: /home/khalil/caramel-lab/framework
+"http_client_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+http_client: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"http_client_unit" end time: Dec 01 20:00 CET
+"http_client_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+38/45 Testing: view_unit
+38/45 Test: view_unit
+Command: "/home/khalil/caramel-lab/framework/view_unit"
+Directory: /home/khalil/caramel-lab/framework
+"view_unit" start time: Dec 01 20:00 CET
+Output:
+----------------------------------------------------------
+view: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"view_unit" end time: Dec 01 20:00 CET
+"view_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 01 20:00 CET

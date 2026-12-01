@@ -113,6 +113,12 @@ inline TemplateMap data(std::initializer_list<std::pair<std::string, TemplateDat
 
 // ----- Engine ----------------------------------------------------------------
 
+// ----- ViewComposer: adds data to a view before rendering -------------------
+
+using ViewComposer = std::function<void(std::string_view name, TemplateMap &vars)>;
+
+// ----- Engine ----------------------------------------------------------------
+
 class Engine {
   public:
     explicit Engine(std::filesystem::path template_dir = "resources/views")
@@ -128,11 +134,41 @@ class Engine {
     void set_extension(std::string ext) { extension_ = std::move(ext); }
     const std::filesystem::path &template_dir() const { return template_dir_; }
 
+    // ---- View composers ----------------------------------------------------
+    // Register a callback that runs before rendering a named view.
+    // Use "*" to match all views.
+    Engine &composer(std::string view_name, ViewComposer composer) {
+        composers_.push_back({std::move(view_name), std::move(composer)});
+        return *this;
+    }
+
+    // ---- Shared data -------------------------------------------------------
+    // Share data with all views (merged before composers run).
+    Engine &share(std::string key, TemplateData value) {
+        shared_[std::move(key)] = std::move(value);
+        return *this;
+    }
+    const TemplateMap &shared() const { return shared_; }
+
+    // ---- Template cache ----------------------------------------------------
+    // Cache compiled template source strings in memory.  When enabled, each
+    // named template is read from disk once and cached for subsequent renders.
+    void enable_cache(bool on = true) { cache_enabled_ = on; }
+    void flush_cache() const { template_cache_.clear(); }
+
+    // Write all templates in template_dir() to a file cache directory.
+    void precompile(const std::filesystem::path &cache_dir) const;
+
   private:
     std::filesystem::path template_dir_;
     std::string extension_ = ".blade.html";
+    std::vector<std::pair<std::string, ViewComposer>> composers_;
+    TemplateMap shared_;
+    bool cache_enabled_{false};
+    mutable std::map<std::string, std::string, std::less<>> template_cache_;
 
     std::string load_template(std::string_view name) const;
+    void apply_composers(std::string_view name, TemplateMap &vars) const;
     std::string compile(std::string_view tmpl, const TemplateMap &vars,
                         std::map<std::string, std::string, std::less<>> &sections,
                         int depth = 0) const;
@@ -151,19 +187,31 @@ class View {
     static Engine *engine() { return engine_; }
 
     static std::string make(std::string_view name, const TemplateMap &vars = {}) {
-        if (!engine_)
-            throw ViewError("No view engine configured; call View::set_engine() first");
+        require_engine();
         return engine_->render(name, vars);
     }
-
     static std::string make_string(std::string_view tmpl, const TemplateMap &vars = {}) {
-        if (!engine_)
-            throw ViewError("No view engine configured; call View::set_engine() first");
+        require_engine();
         return engine_->render_string(tmpl, vars);
+    }
+
+    // Share data with all views via the configured engine.
+    static void share(std::string key, TemplateData value) {
+        require_engine();
+        engine_->share(std::move(key), std::move(value));
+    }
+    // Register a view composer via the configured engine.
+    static void composer(std::string view_name, ViewComposer c) {
+        require_engine();
+        engine_->composer(std::move(view_name), std::move(c));
     }
 
   private:
     inline static Engine *engine_{nullptr};
+    static void require_engine() {
+        if (!engine_)
+            throw ViewError("No view engine configured; call View::set_engine() first");
+    }
 };
 
 } // namespace caramel::view

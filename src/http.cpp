@@ -441,6 +441,20 @@ int Application::run(int argc, char **argv) {
             cfg.save_cache(cache_file);
             std::cout << "INFO  Caching configuration\n";
             std::cout << "INFO  Configuration cached successfully.\n";
+            // Also cache views.
+            const fs::path views_dir("resources/views");
+            if (fs::exists(views_dir)) {
+                const fs::path view_cache = fs::path(impl_->optimize_path) / "views";
+                fs::create_directories(view_cache);
+                for (const auto &entry : fs::recursive_directory_iterator(views_dir)) {
+                    if (!entry.is_regular_file()) continue;
+                    auto rel = fs::relative(entry.path(), views_dir);
+                    auto dest = view_cache / rel;
+                    fs::create_directories(dest.parent_path());
+                    fs::copy_file(entry.path(), dest, fs::copy_options::overwrite_existing);
+                }
+                std::cout << "INFO  Views cached.\n";
+            }
             return 0;
         }
         // ---- optimize:clear ----
@@ -452,7 +466,43 @@ int Application::run(int argc, char **argv) {
                 auto p = cache_dir / name;
                 if (fs::exists(p)) { fs::remove(p); any = true; }
             }
+            auto view_cache = cache_dir / "views";
+            if (fs::exists(view_cache)) { fs::remove_all(view_cache); any = true; }
             std::cout << (any ? "Optimization caches cleared.\n" : "No optimization caches found.\n");
+            return 0;
+        }
+        // ---- view:cache ----
+        if (cmd_name == "view:cache") {
+            namespace fs = std::filesystem;
+            const fs::path views_dir("resources/views");
+            const fs::path cache_dir = fs::path(impl_->optimize_path) / "views";
+            if (!fs::exists(views_dir)) {
+                std::cout << "No views directory found at " << views_dir << '\n';
+                return 0;
+            }
+            fs::create_directories(cache_dir);
+            int count = 0;
+            for (const auto &entry : fs::recursive_directory_iterator(views_dir)) {
+                if (!entry.is_regular_file()) continue;
+                auto rel = fs::relative(entry.path(), views_dir);
+                auto dest = cache_dir / rel;
+                fs::create_directories(dest.parent_path());
+                fs::copy_file(entry.path(), dest, fs::copy_options::overwrite_existing);
+                ++count;
+            }
+            std::cout << count << " view(s) cached to " << cache_dir.string() << '\n';
+            return 0;
+        }
+        // ---- view:clear ----
+        if (cmd_name == "view:clear") {
+            namespace fs = std::filesystem;
+            const fs::path cache_dir = fs::path(impl_->optimize_path) / "views";
+            if (fs::exists(cache_dir)) {
+                fs::remove_all(cache_dir);
+                std::cout << "View cache cleared.\n";
+            } else {
+                std::cout << "No view cache found.\n";
+            }
             return 0;
         }
         for (auto &cmd : impl_->commands) {

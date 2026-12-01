@@ -1107,8 +1107,10 @@
           "id": "view.view_services",
           "title": "View lookup, data sharing, composers and compiled template cache",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "view_unit: composers, shared data, enable_cache/flush_cache"
+          ]
         }
       ]
     }

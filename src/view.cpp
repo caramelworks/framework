@@ -1,6 +1,7 @@
 // src/view.cpp — Caramel Blade-like template engine implementation.
 #include <caramel/view.hpp>
 #include <charconv>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 #include <sstream>
@@ -34,6 +35,12 @@ std::string Engine::trim(std::string_view s) {
 }
 
 std::string Engine::load_template(std::string_view name) const {
+    std::string key(name);
+    if (cache_enabled_) {
+        auto it = template_cache_.find(key);
+        if (it != template_cache_.end())
+            return it->second;
+    }
     // Convert dots to path separators: "admin.users" → "admin/users"
     std::string rel(name);
     for (char &c : rel) if (c == '.') c = '/';
@@ -43,7 +50,38 @@ std::string Engine::load_template(std::string_view name) const {
         throw ViewError("Template not found: " + path.string());
     std::ostringstream ss;
     ss << f.rdbuf();
-    return ss.str();
+    std::string src = ss.str();
+    if (cache_enabled_)
+        template_cache_[key] = src;
+    return src;
+}
+
+void Engine::apply_composers(std::string_view name, TemplateMap &vars) const {
+    for (const auto &[pattern, composer] : composers_) {
+        if (pattern == "*" || pattern == name)
+            composer(name, vars);
+    }
+}
+
+void Engine::precompile(const std::filesystem::path &cache_dir) const {
+    namespace fs = std::filesystem;
+    if (!fs::exists(template_dir_))
+        return;
+    fs::create_directories(cache_dir);
+    for (const auto &entry : fs::recursive_directory_iterator(template_dir_)) {
+        if (!entry.is_regular_file() || entry.path().extension() != extension_)
+            continue;
+        // Load and cache the template source.
+        auto rel = fs::relative(entry.path(), template_dir_);
+        auto cache_file = cache_dir / rel;
+        fs::create_directories(cache_file.parent_path());
+        auto tmp = cache_file;
+        tmp += ".tmp";
+        std::ifstream in(entry.path());
+        std::ofstream out(tmp, std::ios::trunc);
+        out << in.rdbuf();
+        fs::rename(tmp, cache_file);
+    }
 }
 
 // ----- Expression evaluator --------------------------------------------------
@@ -417,12 +455,24 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
 // ----- Public API ------------------------------------------------------------
 
 std::string Engine::render_string(std::string_view tmpl, const TemplateMap &vars) const {
+    // Merge shared data first; caller vars override shared.
+    TemplateMap merged = shared_;
+    for (const auto &[k, v] : vars)
+        merged[k] = v;
     std::map<std::string, std::string, std::less<>> sections;
-    return compile(tmpl, vars, sections);
+    return compile(tmpl, merged, sections);
 }
 
 std::string Engine::render(std::string_view name, const TemplateMap &vars) const {
-    return render_string(load_template(name), vars);
+    // 1. Start with shared data, then merge caller vars (caller wins).
+    TemplateMap merged = shared_;
+    for (const auto &[k, v] : vars)
+        merged[k] = v;
+    // 2. Apply view composers.
+    apply_composers(name, merged);
+    // 3. Compile and render.
+    std::map<std::string, std::string, std::less<>> sections;
+    return compile(load_template(name), merged, sections);
 }
 
 } // namespace caramel::view
