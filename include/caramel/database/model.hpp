@@ -3,6 +3,7 @@
 #include <caramel/database/query_builder.hpp>
 #include <caramel/database/row.hpp>
 #include <caramel/support/meta.hpp>
+#include <functional>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -160,11 +161,47 @@ class ModelBuilder {
     ModelBuilder &where(const std::string &cond, std::vector<Value> bindings) {
         qb_.where(cond, std::move(bindings)); return *this;
     }
+    ModelBuilder &or_where(const std::string &col, const Value &val) {
+        qb_.or_where(col, val); return *this;
+    }
+    ModelBuilder &or_where(const std::string &cond, std::vector<Value> bindings) {
+        qb_.or_where(cond, std::move(bindings)); return *this;
+    }
+    ModelBuilder &where_in(const std::string &col, const std::vector<Value> &vals) {
+        qb_.where_in(col, vals); return *this;
+    }
+    ModelBuilder &where_not_in(const std::string &col, const std::vector<Value> &vals) {
+        qb_.where_not_in(col, vals); return *this;
+    }
+    ModelBuilder &where_null(const std::string &col) {
+        qb_.where_null(col); return *this;
+    }
+    ModelBuilder &where_not_null(const std::string &col) {
+        qb_.where_not_null(col); return *this;
+    }
+    ModelBuilder &where_between(const std::string &col, const Value &min, const Value &max) {
+        qb_.where_between(col, min, max); return *this;
+    }
+    ModelBuilder &where_not_between(const std::string &col, const Value &min, const Value &max) {
+        qb_.where_not_between(col, min, max); return *this;
+    }
     ModelBuilder &order_by(const std::string &col, bool asc = true) {
         qb_.order_by(col, asc); return *this;
     }
     ModelBuilder &limit(int64_t n)  { qb_.limit(n);  return *this; }
     ModelBuilder &offset(int64_t n) { qb_.offset(n); return *this; }
+
+    // Conditional chaining: fn(builder) is called only when condition is true.
+    template<typename Fn>
+    ModelBuilder &when(bool condition, Fn &&fn) {
+        if (condition) fn(*this);
+        return *this;
+    }
+    // Inverse of when().
+    template<typename Fn>
+    ModelBuilder &unless(bool condition, Fn &&fn) {
+        return when(!condition, std::forward<Fn>(fn));
+    }
 
     std::vector<M> get() {
         auto rows = qb_.get();
@@ -218,13 +255,53 @@ class Model : public ModelBase {
         return "id";
     }
 
-    // --- Static query factory ---
+    // ---------------------------------------------------------------------------
+    // Global scopes — automatically applied to every query() call.
+    //
+    // Usage:
+    //   User::add_global_scope("active", [](auto &qb){ qb.where("active", Value{1}); });
+    //   User::query(conn).get();  // includes WHERE active = 1 automatically
+    //   User::without_global_scope("active", conn).get();  // bypasses scope
+    // ---------------------------------------------------------------------------
+    using GlobalScopeCallback = std::function<void(ModelBuilder<Derived> &)>;
+
+    static void add_global_scope(const std::string &name, GlobalScopeCallback cb) {
+        global_scopes_()[name] = std::move(cb);
+    }
+    static void remove_global_scope(const std::string &name) {
+        global_scopes_().erase(name);
+    }
+    static void clear_global_scopes() { global_scopes_().clear(); }
+
+    // --- Static query factory (applies all registered global scopes) ---
     static ModelBuilder<Derived> query(Connection &conn) {
+        auto builder = ModelBuilder<Derived>(conn, Derived::table(), pk_name());
+        for (auto &[name, cb] : global_scopes_())
+            cb(builder);
+        return builder;
+    }
+
+    // Returns a builder with ALL global scopes bypassed.
+    static ModelBuilder<Derived> without_global_scopes(Connection &conn) {
         return ModelBuilder<Derived>(conn, Derived::table(), pk_name());
+    }
+
+    // Returns a builder with specific named scopes bypassed.
+    static ModelBuilder<Derived> without_global_scope(const std::string &name, Connection &conn) {
+        auto builder = ModelBuilder<Derived>(conn, Derived::table(), pk_name());
+        for (auto &[n, cb] : global_scopes_()) {
+            if (n != name) cb(builder);
+        }
+        return builder;
     }
 
     static std::optional<Derived> find(Connection &conn, int64_t id) {
         return query(conn).find(id);
+    }
+
+    // find without applying global scopes (e.g. find soft-deleted record)
+    static std::optional<Derived> find_unscoped(Connection &conn, int64_t id) {
+        return without_global_scopes(conn).find(id);
     }
 
     static std::vector<Derived> all(Connection &conn) {
@@ -323,6 +400,12 @@ class Model : public ModelBase {
         if constexpr (requires { Derived::pk(); })
             return Derived::pk();
         return "id";
+    }
+
+    // Per-type static global scope registry.
+    static std::unordered_map<std::string, GlobalScopeCallback> &global_scopes_() {
+        static std::unordered_map<std::string, GlobalScopeCallback> scopes;
+        return scopes;
     }
 
     void insert(Connection &conn) {

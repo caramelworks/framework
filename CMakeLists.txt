@@ -168,6 +168,10 @@ if(BUILD_TESTING)
   target_link_libraries(api_resource_unit PRIVATE caramel)
   add_test(NAME api_resource_unit COMMAND api_resource_unit)
 
+  add_executable(query_builder_unit tests/query_builder_unit.cpp)
+  target_link_libraries(query_builder_unit PRIVATE caramel)
+  add_test(NAME query_builder_unit COMMAND query_builder_unit)
+
   add_executable(model_scopes_unit tests/model_scopes.cpp)
   add_executable(console_commands_unit tests/console_commands.cpp)
   target_link_libraries(console_commands_unit PRIVATE caramel)

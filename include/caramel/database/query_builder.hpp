@@ -20,17 +20,92 @@ class QueryBuilder {
         columns_ = std::move(columns);
         return *this;
     }
+
+    // AND WHERE condition(s).
     QueryBuilder &where(std::string condition, std::vector<Value> bindings = {}) {
-        wheres_.push_back(std::move(condition));
+        where_clauses_.push_back({std::move(condition), false});
         for (auto &b : bindings)
             bindings_.push_back(std::move(b));
         return *this;
     }
     QueryBuilder &where(const std::string &column, const Value &value) {
-        wheres_.push_back(column + " = ?");
+        where_clauses_.push_back({column + " = ?", false});
         bindings_.push_back(value);
         return *this;
     }
+
+    // OR WHERE condition(s).
+    QueryBuilder &or_where(std::string condition, std::vector<Value> bindings = {}) {
+        where_clauses_.push_back({std::move(condition), true});
+        for (auto &b : bindings)
+            bindings_.push_back(std::move(b));
+        return *this;
+    }
+    QueryBuilder &or_where(const std::string &column, const Value &value) {
+        where_clauses_.push_back({column + " = ?", true});
+        bindings_.push_back(value);
+        return *this;
+    }
+
+    // WHERE column IN (v1, v2, ...)
+    // If values is empty, produces WHERE 0=1 (always false).
+    QueryBuilder &where_in(const std::string &column, const std::vector<Value> &values) {
+        if (values.empty()) {
+            where_clauses_.push_back({"0 = 1", false});
+            return *this;
+        }
+        std::string ph;
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            if (i) ph += ", ";
+            ph += "?";
+            bindings_.push_back(values[i]);
+        }
+        where_clauses_.push_back({column + " IN (" + ph + ")", false});
+        return *this;
+    }
+
+    // WHERE column NOT IN (v1, v2, ...)
+    // If values is empty, no constraint is added (always true).
+    QueryBuilder &where_not_in(const std::string &column, const std::vector<Value> &values) {
+        if (values.empty()) return *this;
+        std::string ph;
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            if (i) ph += ", ";
+            ph += "?";
+            bindings_.push_back(values[i]);
+        }
+        where_clauses_.push_back({column + " NOT IN (" + ph + ")", false});
+        return *this;
+    }
+
+    // WHERE column IS NULL
+    QueryBuilder &where_null(const std::string &column) {
+        where_clauses_.push_back({column + " IS NULL", false});
+        return *this;
+    }
+
+    // WHERE column IS NOT NULL
+    QueryBuilder &where_not_null(const std::string &column) {
+        where_clauses_.push_back({column + " IS NOT NULL", false});
+        return *this;
+    }
+
+    // WHERE column BETWEEN min AND max (inclusive)
+    QueryBuilder &where_between(const std::string &column, const Value &min, const Value &max) {
+        where_clauses_.push_back({column + " BETWEEN ? AND ?", false});
+        bindings_.push_back(min);
+        bindings_.push_back(max);
+        return *this;
+    }
+
+    // WHERE column NOT BETWEEN min AND max
+    QueryBuilder &where_not_between(const std::string &column, const Value &min, const Value &max) {
+        where_clauses_.push_back({column + " NOT BETWEEN ? AND ?", false});
+        bindings_.push_back(min);
+        bindings_.push_back(max);
+        return *this;
+    }
+
     QueryBuilder &order_by(std::string column, bool asc = true) {
         orders_.push_back(std::move(column) + (asc ? " ASC" : " DESC"));
         return *this;
@@ -97,12 +172,18 @@ class QueryBuilder {
     }
 
   private:
+    struct WhereClause {
+        std::string condition;
+        bool is_or;  // false = AND, true = OR
+    };
+
     std::string build_where_clause() const {
-        if (wheres_.empty()) return "";
+        if (where_clauses_.empty()) return "";
         std::string clause = " WHERE ";
-        for (std::size_t i = 0; i < wheres_.size(); ++i) {
-            if (i) clause += " AND ";
-            clause += "(" + wheres_[i] + ")";
+        for (std::size_t i = 0; i < where_clauses_.size(); ++i) {
+            if (i > 0)
+                clause += where_clauses_[i].is_or ? " OR " : " AND ";
+            clause += "(" + where_clauses_[i].condition + ")";
         }
         return clause;
     }
@@ -139,7 +220,7 @@ class QueryBuilder {
     AbstractConnection &conn_;
     std::string table_;
     std::vector<std::string> columns_;
-    std::vector<std::string> wheres_;
+    std::vector<WhereClause> where_clauses_;
     std::vector<Value> bindings_;
     std::vector<std::string> orders_;
     std::optional<int64_t> limit_;

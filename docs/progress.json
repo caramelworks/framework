@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "polymorphic_relations_api_resources",
-  "next_task": "global_scopes_model_casts",
+  "current_task": "qb_global_scopes_conditional",
+  "next_task": "eloquent_withcount_aggregate",
   "blockers": [],
   "test_results": [
     {
@@ -167,6 +167,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure",
       "result": "passed 82/82 (polymorphic_unit 26/26, api_resource_unit 27/27 added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure",
+      "result": "passed 83/83 (query_builder_unit 24/24 added)"
     }
   ],
   "components": [
