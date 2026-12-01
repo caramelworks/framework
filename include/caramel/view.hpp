@@ -19,6 +19,13 @@
 //   @json($var)           JSON-encode a variable (safe for embedding in JS)
 //   @verbatim             Pass content through without Blade processing
 //   @endverbatim          End verbatim block
+//   @error('field')       Render block when \$errors map has the named field; \$message = first error
+//   @enderror             End error block
+//   @stack('name')        Output content accumulated via @push/@prepend
+//   @push('name')         Append to a named content stack
+//   @endpush              End push block
+//   @prepend('name')      Prepend to a named content stack
+//   @endprepend           End prepend block
 //   @checked(expr)        Emit ' checked' attribute when expr is truthy
 //   @selected(expr)       Emit ' selected' attribute when expr is truthy
 //   @disabled(expr)       Emit ' disabled' attribute when expr is truthy

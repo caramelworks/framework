@@ -90,3 +90,8 @@ All 38 upstream component directories are represented.
 | Named middleware groups | verified | tests/routing_url.cpp: middleware_group() + group(name, prefix, cb) |
 | HttpException / abort helpers | verified | tests/routing_url.cpp: abort(), abort_if(), abort_unless(), dispatch catches HttpException |
 | Response::no_content / created / accepted | verified | tests/routing_url.cpp: 204, 201+Location, 202 static factories |
+| Blade @error/'field' | verified | tests/view.cpp: \$errors map lookup, \$message variable, skips on no error |
+| Blade @stack/@push/@prepend | verified | tests/view.cpp: content stacks with @extends, append/prepend order |
+| Blade @json() | verified | tests/view.cpp: string/int/array serialization |
+| Blade @verbatim | verified | tests/view.cpp: raw pass-through for client-side templates |
+| Request::only(), except(), has_any(), has_all() | verified | tests/request_input.cpp |
