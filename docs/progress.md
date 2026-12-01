@@ -96,3 +96,25 @@ at root and any scoped dependency during singleton construction (including cache
 and indirect cases). Verify concurrency, destruction, exception cleanup and
 request-local state across real HTTP calls. No thread-local request globals.
 Next: service providers and boot lifecycle once request scopes are verified.
+
+## Slice 4 complete — isolated scopes and HTTP requests
+Added explicit scope-owned caches with shared singleton registry, bootstrap
+freeze, scoped instance seeding and root/captive lifetime checks. Scopes retain
+the registry safely if the root is destroyed. HTTP now supplies one scope and
+one owned Request per handler; the two-argument handler receives the scope.
+One-argument handlers remain compatible.
+
+Verification: release CTest 8/8 (33.86 s), targeted ASan/UBSan 4/4 (3.68 s),
+format/diff checks. Real HTTP test sends 48 concurrent requests, verifies scoped
+and singleton identities, request object identity, destruction and recovery after
+handler/captive-dependency exceptions. Core tests include concurrent independent
+scopes, cached and indirect captive dependencies and root lifetime independence.
+Progress: 8/94 features, weight 18/314 = 5.73% estimated.
+
+## Slice 5 acceptance and plan
+Inspect Foundation/Application.php and Support/ServiceProvider.php. Add explicit
+provider registration with all registration before boot, deterministic once-only
+boot/hooks and sticky bootstrap failure. Expose familiar app/Providers scaffolding
+and `caramel make:provider` with overwrite/path protection; generated providers
+require an explicit bootstrap/providers.cpp entry. Test ordering, duplication,
+failures and a generated provider route in route:list/HTTP.

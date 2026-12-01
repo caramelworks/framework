@@ -17,7 +17,15 @@ Use explicit shared ownership at the public boundary; typed factory conversion
 precedes erasure so interface offsets remain correct. Constructor reflection is
 replaced by explicit factories. Root resolutions and bootstrap changes are
 serialized for safe singleton publication; optimize only after measurement.
-No global container or request state. The next slice adds separate scope caches
-and prevents singleton construction from retaining scoped services. Runtime
+No global container or request state. Separate scope caches prevent singleton construction from retaining scoped services. Runtime
 registration within resolution is intentionally rejected; upstream allows more
 dynamic rebinding and callbacks that require a later audited implementation.
+
+Scoped semantics deliberately differ from Laravel's mutable `scopedInstances`
+list and `forgetScopedInstances()` reset: native workers handle simultaneous
+requests, so each explicit child resolver has its own cache and shares an immutable
+registry. Bootstrap freezes before accepting requests. A shared resolution lock
+protects publication and the diagnostic stack across scopes; handlers run outside
+that lock. No thread-local context means a coroutine cannot implicitly inherit
+another request's scope when resumed on a different worker. Coroutine scheduling
+and cancellation themselves are not implemented yet.

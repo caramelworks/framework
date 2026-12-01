@@ -1,4 +1,5 @@
 #include <atomic>
+#include <caramel/container.hpp>
 #include <caramel/http.hpp>
 #include <charconv>
 #include <chrono>
@@ -15,9 +16,11 @@ std::atomic<bool> stopping{false};
 void on_signal(int) { stopping.store(true, std::memory_order_relaxed); }
 } // namespace
 struct Application::Impl {
+    Container services;
     httplib::Server server;
     std::vector<RouteInfo> routes;
     Impl() {
+        services.scoped<Request>();
         server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 128); };
         server.set_read_timeout(5, 0);
         server.set_write_timeout(5, 0);
@@ -34,7 +37,13 @@ struct Application::Impl {
 };
 Application::Application() : impl_(std::make_unique<Impl>()) {}
 Application::~Application() = default;
+Container &Application::services() { return impl_->services; }
 void Application::get(std::string path, Handler handler) {
+    get(std::move(path), [handler = std::move(handler)](const Request &request, Container &) {
+        return handler(request);
+    });
+}
+void Application::get(std::string path, ScopedHandler handler) {
     if (path.empty() || path.front() != '/' ||
         path.find_first_of(".*+?()[]{}|^$\\") != std::string::npos)
         throw std::invalid_argument("GET routes currently require literal absolute paths");
@@ -42,8 +51,11 @@ void Application::get(std::string path, Handler handler) {
         if (route.method == "GET" && route.path == path)
             throw std::invalid_argument("Duplicate GET route: " + path);
     impl_->routes.push_back({"GET", path});
-    impl_->server.Get(path, [handler = std::move(handler)](const auto &req, auto &res) {
-        const auto result = handler(Request{req.method, req.path, req.body});
+    impl_->server.Get(path, [this, handler = std::move(handler)](const auto &req, auto &res) {
+        auto scope = impl_->services.scope();
+        auto request = std::make_shared<Request>(Request{req.method, req.path, req.body});
+        scope.instance(request);
+        const auto result = handler(*request, scope);
         res.status = result.status;
         res.set_content(result.body, result.content_type);
     });
@@ -76,6 +88,7 @@ int Application::run(int argc, char **argv) {
         } else
             throw std::invalid_argument("Unknown worker argument: " + arg);
     }
+    impl_->services.freeze();
     if (!token.empty())
         impl_->server.Get("/__caramel/ready", [token](const auto &, auto &res) {
             res.set_content(token, "text/plain");

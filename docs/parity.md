@@ -5,7 +5,8 @@
 | Application skeleton and CLI | partial | new, help, version; many commands remain |
 | Automatic development rebuild/reload | verified | tests/hot_reload.py: source edits, errors/recovery, atomic/burst/in-build changes, assets, rollback, bounded restarts, cleanup; Linux only |
 | Container bindings | verified | tests/container.cpp: transient/singleton/interface/instance, rebind, failure recovery, cycles and concurrent singleton identity |
-| Providers, request scopes | not started | Next slices |
+| Container/HTTP request scopes | verified | tests/scopes.cpp and tests/http_scopes.py: independent caches, lifetime checks, concurrent requests and exception cleanup |
+| Service providers | not started | Next slice |
 | Remaining core components | not started | Full inventory in upstream.md |
 | Performance vs Laravel | not measured | No speedup claim |
 

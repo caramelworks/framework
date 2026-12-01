@@ -1,24 +1,20 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T11:14:46+00:00",
+  "updated_at": "2026-12-01T11:20:07+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Typed container bindings verified; beginning isolated scopes.",
-  "next_task": "Add scoped lifetimes, captive-dependency rejection and HTTP request scopes; then providers.",
+  "current_task": "Isolated container and HTTP request scopes verified.",
+  "next_task": "Service providers, boot lifecycle hooks and make:provider scaffolding.",
   "blockers": [],
   "test_results": [
     {
       "command": "ctest --test-dir framework/build --output-on-failure",
-      "result": "passed 6/6 (29.14 s)"
+      "result": "passed 8/8 (33.86 s)"
     },
     {
-      "command": "ctest --test-dir framework/build-asan -R 'container_' --output-on-failure",
-      "result": "passed 2/2; includes 16 concurrent singleton resolutions"
-    },
-    {
-      "command": "GCC -fsanitize=thread build and run of src/container.cpp + tests/container.cpp",
-      "result": "compiled; runtime unavailable: FATAL ThreadSanitizer unexpected memory mapping (exit 66), no TSan pass claimed"
+      "command": "ctest --test-dir framework/build-asan -R 'container_|scopes' --output-on-failure",
+      "result": "passed 4/4 (3.68 s)"
     },
     {
       "command": "clang-format --dry-run --Werror on changed C++; git diff --check",
@@ -207,8 +203,10 @@
           "id": "container.scopes",
           "title": "Isolated scoped instances and lifetime validation",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/scopes.cpp; tests/http_scopes.py (48 concurrent HTTP requests); docs/container.md; release 8/8 and targeted ASan/UBSan 4/4"
+          ]
         },
         {
           "id": "container.injection",

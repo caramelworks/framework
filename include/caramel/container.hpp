@@ -3,6 +3,7 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <type_traits>
 #include <typeinfo>
 #include <utility>
 
@@ -21,19 +22,26 @@ class Container {
     Container &operator=(const Container &) = delete;
 
     template <class T, class Factory> void bind(Factory factory) {
-        register_factory<T>(std::move(factory), false);
+        register_factory<T>(std::move(factory), Lifetime::Transient);
     }
     template <class T, class Concrete = T> void bind() { bind<T>(construction<T, Concrete>()); }
     template <class T, class Factory> void singleton(Factory factory) {
-        register_factory<T>(std::move(factory), true);
+        register_factory<T>(std::move(factory), Lifetime::Singleton);
     }
     template <class T, class Concrete = T> void singleton() {
         singleton<T>(construction<T, Concrete>());
     }
+    template <class T, class Factory> void scoped(Factory factory) {
+        register_factory<T>(std::move(factory), Lifetime::Scoped);
+    }
+    template <class T, class Concrete = T> void scoped() { scoped<T>(construction<T, Concrete>()); }
+    // Freeze shared registrations and create an independent, explicitly owned scope.
+    Container scope();
+    void freeze();
     template <class T> void instance(std::shared_ptr<T> value) {
         if (!value)
             throw ContainerError("Cannot register a null instance");
-        singleton<T>([value = std::move(value)](Container &) { return value; });
+        register_instance(typeid(T), std::move(value));
     }
     template <class T> bool bound() const { return contains(typeid(T)); }
     template <class T> std::shared_ptr<T> make() {
@@ -44,6 +52,7 @@ class Container {
     }
 
   private:
+    enum class Lifetime { Transient, Singleton, Scoped };
     using ErasedFactory = std::function<std::shared_ptr<void>(Container &)>;
     template <class T, class Concrete> static auto construction() {
         static_assert(std::convertible_to<std::shared_ptr<Concrete>, std::shared_ptr<T>>,
@@ -58,7 +67,7 @@ class Container {
             }
         };
     }
-    template <class T, class Factory> void register_factory(Factory factory, bool shared) {
+    template <class T, class Factory> void register_factory(Factory factory, Lifetime lifetime) {
         static_assert(std::is_invocable_r_v<std::shared_ptr<T>, Factory &, Container &>,
                       "A service factory must return shared_ptr<T> and accept Container&");
         register_binding(
@@ -68,12 +77,14 @@ class Container {
                 std::shared_ptr<T> value = std::invoke(factory, container);
                 return std::shared_ptr<void>(std::move(value));
             },
-            shared);
+            lifetime);
     }
-    void register_binding(const std::type_info &type, ErasedFactory factory, bool shared);
+    void register_binding(const std::type_info &type, ErasedFactory factory, Lifetime lifetime);
+    void register_instance(const std::type_info &type, std::shared_ptr<void> value);
     bool contains(const std::type_info &type) const;
     std::shared_ptr<void> resolve(const std::type_info &type, ErasedFactory fallback);
     struct Impl;
+    explicit Container(std::unique_ptr<Impl> implementation);
     std::unique_ptr<Impl> impl_;
 };
 } // namespace caramel

@@ -5,6 +5,7 @@
 #include <vector>
 
 namespace caramel {
+class Container;
 struct Request {
     std::string method;
     std::string path;
@@ -22,11 +23,14 @@ struct RouteInfo {
 class Application {
   public:
     using Handler = std::function<Response(const Request &)>;
+    using ScopedHandler = std::function<Response(const Request &, Container &)>;
     Application();
     ~Application();
     Application(const Application &) = delete;
     Application &operator=(const Application &) = delete;
     void get(std::string path, Handler handler);
+    void get(std::string path, ScopedHandler handler);
+    Container &services();
     std::vector<RouteInfo> routes() const;
     int run(int argc, char **argv);
 

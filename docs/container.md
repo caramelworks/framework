@@ -33,8 +33,43 @@ can call `make` synchronously, but must not wait for another thread that needs t
 same container. Service method calls are not locked; singleton implementations
 must be thread-safe when shared. Register during bootstrap: mutation inside a
 factory is rejected to avoid invalidating active bindings. Destructors must not
-resolve from a container being destroyed. Contextual bindings, callbacks and
-request-scoped lifetimes are not yet implemented.
+resolve from a container being destroyed. Contextual bindings and callbacks are not yet implemented.
 
 Build and run `build/container_example` for the [compilable example](../examples/container.cpp).
 Tests: `ctest --test-dir build -R container_unit --output-on-failure`.
+
+## Explicit scopes
+
+Register `services.scoped<State>()`, then `auto request = services.scope()`.
+`request.make<State>()` returns one object within that scope; another scope gets
+a distinct object. Singletons are shared across scopes. The scope owns its cache
+and releases it on destruction; returned shared pointers can intentionally extend
+object lifetimes. A scope keeps its registry alive even if the root is destroyed.
+Creating a scope from a scope creates an independent cache, without inheriting
+request objects. No thread-local or global request context is involved.
+
+The first scope freezes registration permanently; `freeze()` can do so explicitly.
+Register providers and services before accepting requests. An explicit scope may
+seed `scope.instance<Request>(request)` only for an already registered scoped type.
+This changes only that scope. Root `make` of a scoped service is rejected.
+Singleton factories cannot resolve scoped services, directly or through transient
+services, even if the scoped service was already cached. Factories must also avoid
+manually capturing request objects; the container cannot inspect lambda captures.
+
+HTTP uses one scope per request, including exception paths:
+
+```cpp
+app.services().scoped<VisitState>();
+app.get("/visits", [](const caramel::Request& request, caramel::Container& scope) {
+    auto state = scope.make<VisitState>();
+    // scope.make<caramel::Request>() is the same request object.
+    return caramel::Response{std::to_string(++state->visits)};
+});
+```
+
+The one-argument handler API still works. Scope references are valid only during
+the handler; retain an explicit owned service, not a reference to the scope, when
+handing work to asynchronous code. Scoped instance isolation does not make an
+individual service safe for simultaneous mutation. `tests/http_scopes.py` checks
+48 concurrent requests, shared singleton identity, request object identity,
+destruction, exceptions and captive dependency rejection over actual HTTP.
