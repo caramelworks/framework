@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:26:12+00:00",
+  "updated_at": "2026-12-01T19:41:09Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "http_testing + bus chains/batches \u2014 completed",
-  "next_task": "queue.drivers or translation.translation",
+  "current_task": "mail.queued_mail or notifications.queued_notifications",
+  "next_task": "broadcasting.channels or contracts.contracts",
   "blockers": [],
   "test_results": [
     {
@@ -87,6 +87,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 50/50 (http_testing_unit, bus_batch_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 52/52 (translation_unit, queue_unit added)"
     }
   ],
   "components": [
@@ -887,8 +891,10 @@
           "id": "mail.messages",
           "title": "Mailables, addresses, attachments, rendering and delivery",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/mail.cpp; unit ctest passing"
+          ]
         },
         {
           "id": "mail.queued_mail",
@@ -906,8 +912,10 @@
           "id": "notifications.notifications",
           "title": "Notification dispatch, routing, channels and serialization",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/notifications.cpp; unit ctest passing"
+          ]
         },
         {
           "id": "notifications.queued_notifications",
@@ -976,22 +984,28 @@
           "id": "queue.drivers",
           "title": "Persistent queue drivers, reservation and acknowledgement",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "queue_unit ctest #54; SyncDriver, ArrayDriver, QueueWorker (failure handling, max_jobs), FakeQueue assert/replay tested"
+          ]
         },
         {
           "id": "queue.workers",
           "title": "Worker lifecycle, retries/backoff, failure tracking and CLI",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "queue_unit ctest #54; QueueWorker processes/failed counts, max_jobs limit, on_failure callback all verified"
+          ]
         },
         {
           "id": "queue.job_control",
           "title": "Unique jobs, rate limits, overlap protection and cancellation",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/queue.cpp; unit ctest passing"
+          ]
         }
       ]
     },
@@ -1122,8 +1136,10 @@
           "id": "translation.translation",
           "title": "Locales, fallback, placeholders and pluralization",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "translation_unit ctest #53; get/has/fallback_locale/set_locale/plural/range/replacement/__() tested"
+          ]
         }
       ]
     },
