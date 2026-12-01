@@ -6,6 +6,7 @@
 #include <chrono>
 #include <csignal>
 #include <httplib.h>
+#include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -64,6 +65,7 @@ struct Application::Impl {
     };
     Container services;
     std::vector<Provider> providers;
+    std::vector<Provider> deferred_providers; // registered at end of boot()
     std::vector<BootCallback> booting_callbacks, booted_callbacks;
     Phase phase = Phase::Configuring;
     httplib::Server server;
@@ -93,16 +95,21 @@ bool Application::needs_provider(const std::type_info &type) const {
     if (impl_->phase != Impl::Phase::Configuring)
         throw std::logic_error(
             "Register providers before application boot; bootstrap is not configurable");
-    return std::ranges::none_of(impl_->providers, [&](const auto &provider) {
-        return provider.type == std::type_index(type);
-    });
+    const std::type_index key(type);
+    return std::ranges::none_of(impl_->providers, [&](const auto &p) { return p.type == key; }) &&
+           std::ranges::none_of(impl_->deferred_providers, [&](const auto &p) { return p.type == key; });
 }
 void Application::add_provider(const std::type_info &type,
                                std::unique_ptr<ServiceProvider> provider) {
     impl_->phase = Impl::Phase::Registering;
     try {
-        provider->register_services(impl_->services);
-        impl_->providers.push_back({type, std::move(provider)});
+        if (provider->is_deferred()) {
+            // Deferred providers: skip register_services() now; called at end of boot().
+            impl_->deferred_providers.push_back({type, std::move(provider)});
+        } else {
+            provider->register_services(impl_->services);
+            impl_->providers.push_back({type, std::move(provider)});
+        }
         impl_->phase = Impl::Phase::Configuring;
     } catch (...) {
         impl_->phase = Impl::Phase::Failed;
@@ -137,8 +144,17 @@ void Application::boot() {
     try {
         for (const auto &callback : impl_->booting_callbacks)
             callback(*this);
+        // Non-deferred providers: boot() after all were registered eagerly.
         for (const auto &provider : impl_->providers)
             provider.instance->boot(*this);
+        // Deferred providers: register_services() then boot() at end of boot sequence.
+        for (auto &provider : impl_->deferred_providers) {
+            provider.instance->register_services(impl_->services);
+            provider.instance->boot(*this);
+            // Move to main providers list so deferred_providers() reports correctly.
+            impl_->providers.push_back({provider.type, std::move(provider.instance)});
+        }
+        impl_->deferred_providers.clear();
         for (const auto &callback : impl_->booted_callbacks)
             callback(*this);
         impl_->services.freeze();
@@ -190,7 +206,7 @@ static Response run_pipeline(const std::vector<Application::Middleware> &global_
     return run(0, false);
 }
 void Application::add_route(std::string method, std::string path, ScopedHandler handler,
-                             std::vector<Middleware> route_mw) {
+                             std::vector<Middleware> route_mw, int extra_mw_count) {
     if (impl_->phase != Impl::Phase::Configuring && impl_->phase != Impl::Phase::Booting)
         throw std::logic_error("Register routes before application boot completes");
     if (path.empty() || path.front() != '/' ||
@@ -199,7 +215,7 @@ void Application::add_route(std::string method, std::string path, ScopedHandler 
     for (const auto &route : impl_->routes)
         if (route.method == method && route.path == path)
             throw std::invalid_argument("Duplicate " + method + " route: " + path);
-    impl_->routes.push_back({method, path});
+    impl_->routes.push_back({method, path, {}, static_cast<int>(route_mw.size()) + extra_mw_count});
     auto dispatch = [this, h = std::move(handler),
                      rmw = std::move(route_mw)](const httplib::Request &req,
                                                 httplib::Response &res) {
@@ -252,34 +268,34 @@ RouteGroup::ScopedHandler RouteGroup::wrap_middleware(ScopedHandler h) const {
     };
 }
 void RouteGroup::get(std::string path, Handler h) {
-    app_.add_route("GET", full_path(path), wrap_middleware(wrap(std::move(h))), {});
+    app_.add_route("GET", full_path(path), wrap_middleware(wrap(std::move(h))), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::get(std::string path, ScopedHandler h) {
-    app_.add_route("GET", full_path(path), wrap_middleware(std::move(h)), {});
+    app_.add_route("GET", full_path(path), wrap_middleware(std::move(h)), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::post(std::string path, Handler h) {
-    app_.add_route("POST", full_path(path), wrap_middleware(wrap(std::move(h))), {});
+    app_.add_route("POST", full_path(path), wrap_middleware(wrap(std::move(h))), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::post(std::string path, ScopedHandler h) {
-    app_.add_route("POST", full_path(path), wrap_middleware(std::move(h)), {});
+    app_.add_route("POST", full_path(path), wrap_middleware(std::move(h)), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::put(std::string path, Handler h) {
-    app_.add_route("PUT", full_path(path), wrap_middleware(wrap(std::move(h))), {});
+    app_.add_route("PUT", full_path(path), wrap_middleware(wrap(std::move(h))), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::put(std::string path, ScopedHandler h) {
-    app_.add_route("PUT", full_path(path), wrap_middleware(std::move(h)), {});
+    app_.add_route("PUT", full_path(path), wrap_middleware(std::move(h)), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::patch(std::string path, Handler h) {
-    app_.add_route("PATCH", full_path(path), wrap_middleware(wrap(std::move(h))), {});
+    app_.add_route("PATCH", full_path(path), wrap_middleware(wrap(std::move(h))), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::patch(std::string path, ScopedHandler h) {
-    app_.add_route("PATCH", full_path(path), wrap_middleware(std::move(h)), {});
+    app_.add_route("PATCH", full_path(path), wrap_middleware(std::move(h)), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::delete_(std::string path, Handler h) {
-    app_.add_route("DELETE", full_path(path), wrap_middleware(wrap(std::move(h))), {});
+    app_.add_route("DELETE", full_path(path), wrap_middleware(wrap(std::move(h))), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::delete_(std::string path, ScopedHandler h) {
-    app_.add_route("DELETE", full_path(path), wrap_middleware(std::move(h)), {});
+    app_.add_route("DELETE", full_path(path), wrap_middleware(std::move(h)), {}, static_cast<int>(middleware_.size()));
 }
 void RouteGroup::group(std::string sub_prefix, std::function<void(RouteGroup &)> callback) {
     if (!callback)
@@ -321,8 +337,58 @@ int Application::run(int argc, char **argv) {
     if (argc > 1) {
         std::string_view cmd_name = argv[1];
         if (cmd_name == "route:list") {
-            for (const auto &route : routes())
-                std::cout << route.method << "  " << route.path << '\n';
+            // Parse --method and --path filter options.
+            std::string filter_method, filter_path;
+            for (int i = 2; i < argc; ++i) {
+                std::string_view a = argv[i];
+                if ((a == "--method" || a == "-m") && i + 1 < argc)
+                    filter_method = argv[++i];
+                else if ((a == "--path" || a == "-p") && i + 1 < argc)
+                    filter_path = argv[++i];
+            }
+            // Collect matching routes.
+            auto all = routes();
+            std::vector<RouteInfo> visible;
+            for (const auto &r : all) {
+                if (!filter_method.empty()) {
+                    std::string fm = filter_method;
+                    std::ranges::transform(fm, fm.begin(), [](unsigned char c) {
+                        return static_cast<char>(std::toupper(c));
+                    });
+                    if (r.method != fm)
+                        continue;
+                }
+                if (!filter_path.empty() && r.path.find(filter_path) == std::string::npos)
+                    continue;
+                visible.push_back(r);
+            }
+            if (visible.empty()) {
+                std::cout << "No routes found.\n";
+                return 0;
+            }
+            // Auto-size columns: Method | Path | Middleware
+            std::size_t w_method = 6, w_path = 4, w_mw = 10;
+            for (const auto &r : visible) {
+                w_method = std::max(w_method, r.method.size());
+                w_path   = std::max(w_path,   r.path.size());
+            }
+            auto hline = [&]() {
+                std::cout << '+' << std::string(w_method + 2, '-') << '+'
+                          << std::string(w_path + 2, '-') << '+'
+                          << std::string(w_mw + 2, '-') << "+\n";
+            };
+            auto row = [&](std::string_view m, std::string_view p, std::string_view mw) {
+                std::cout << "| " << std::left << std::setw(static_cast<int>(w_method)) << m
+                          << " | " << std::setw(static_cast<int>(w_path)) << p
+                          << " | " << std::setw(static_cast<int>(w_mw)) << mw << " |\n";
+            };
+            hline();
+            row("Method", "Path", "Middleware");
+            hline();
+            for (const auto &r : visible)
+                row(r.method, r.path, std::to_string(r.middleware_count));
+            hline();
+            std::cout << visible.size() << " route(s)\n";
             return 0;
         }
         for (auto &cmd : impl_->commands) {

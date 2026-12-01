@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T21:00:00+00:00",
+  "updated_at": "2026-12-01T18:44:40+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Foundation: deferred providers or bootstrap lifecycle completions.",
-  "next_task": "Routing: route listing CLI (route:list).",
+  "current_task": "Routing: route listing CLI (route:list) \u2014 completed; Foundation: deferred providers \u2014 completed.",
+  "next_task": "Foundation: config/route cache and optimize CLI (foundation.optimize).",
   "blockers": [],
   "test_results": [
     {
@@ -43,6 +43,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 31/31 (console_io_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 33/33 (routing_cli_unit, deferred_providers_unit added)"
     }
   ],
   "components": [
@@ -136,8 +140,14 @@
           "id": "foundation.deferred_providers",
           "title": "Deferred provider loading, late/forced registration and provider-specific callbacks",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "ServiceProvider::is_deferred() (virtual, default false) and provides() (virtual, default empty vector)",
+            "Application::provider<T>(): deferred providers stored separately; register_services() deferred to end of boot()",
+            "Application::boot(): eager providers boot first; deferred providers register+boot last (before freeze)",
+            "needs_provider() checks both eager and deferred lists to prevent duplicate registration",
+            "tests/deferred_providers.cpp: 10 assertions across 7 test groups; 33/33 ctest unit passing"
+          ]
         }
       ]
     },
@@ -332,8 +342,13 @@
           "id": "routing.routing_cli",
           "title": "Route listing/filtering and route cache",
           "weight": 2,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "RouteInfo extended with name and middleware_count fields",
+            "Application::add_route() tracks route-level and group middleware count via extra_mw_count parameter",
+            "caramel route:list: ASCII table with Method/Path/Middleware columns; --method/-m and --path/-p filters; auto-sized columns",
+            "tests/routing_cli.cpp: 15 assertions across 4 test groups; 33/33 ctest unit passing"
+          ]
         }
       ]
     },

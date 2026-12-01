@@ -102,6 +102,8 @@ struct Response {
 struct RouteInfo {
     std::string method;
     std::string path;
+    std::string name;        // optional named route (empty if unnamed)
+    int middleware_count{0}; // number of route-level middleware
 };
 class RouteGroup;
 class Application {
@@ -261,7 +263,7 @@ class Application {
     void add_provider(const std::type_info &type, std::unique_ptr<ServiceProvider> provider);
     void add_command(std::unique_ptr<console::Command> cmd);
     void add_route(std::string method, std::string path, ScopedHandler handler,
-                   std::vector<Middleware> route_mw = {});
+                   std::vector<Middleware> route_mw = {}, int extra_mw_count = 0);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
