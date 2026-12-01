@@ -1,0 +1,885 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-01T11:07:06+00:00",
+  "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
+  "inventory_comprehensive": false,
+  "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
+  "current_task": "Finish and verify inherited hot-reload implementation; commit after acceptance and review.",
+  "next_task": "Typed container bindings and explicit construction; then request scope isolation and providers.",
+  "blockers": [],
+  "test_results": [
+    {
+      "command": "python3 framework/tests/progress.py",
+      "result": "passed 3 tests: weighted calculation, malformed inventory, actual read-only viewer"
+    },
+    {
+      "command": "cmake --build framework/build --parallel 2 && ctest --test-dir framework/build --output-on-failure",
+      "result": "passed 3/3; hot reload remains uncommitted pending review and expanded cleanup checks"
+    }
+  ],
+  "components": [
+    {
+      "name": "Infrastructure",
+      "features": [
+        {
+          "id": "infrastructure.native_build",
+          "title": "Installable C++23 CMake library and pinned native dependencies",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "4cf3637; release CMake build and generated_app installed-package verification"
+          ]
+        },
+        {
+          "id": "infrastructure.progress_tracker",
+          "title": "Offline weighted progress inventory and viewer",
+          "weight": 1,
+          "status": "completed",
+          "evidence": [
+            "tests/progress.py; scripts/progress.sh; docs/progress-tracking.md (this commit)"
+          ]
+        },
+        {
+          "id": "infrastructure.hot_reload",
+          "title": "Persistent serve supervisor with edit/failure/recovery and bounded child cleanup",
+          "weight": 4,
+          "status": "in_progress",
+          "evidence": []
+        },
+        {
+          "id": "infrastructure.portability_ci",
+          "title": "Linux/macOS continuous integration and sanitizer coverage",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "infrastructure.benchmarks",
+          "title": "Equivalent Laravel workloads with latency, throughput, memory and compilation measurements",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Foundation",
+      "features": [
+        {
+          "id": "foundation.app_skeleton",
+          "title": "Generate familiar application directories with safe overwrite handling",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "4cf3637; tests/generated_app.py"
+          ]
+        },
+        {
+          "id": "foundation.providers",
+          "title": "Provider registration, boot ordering and lifecycle hooks",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "foundation.bootstrap",
+          "title": "Application lifecycle, environment, exceptions and maintenance mode",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "foundation.optimize",
+          "title": "Config/route/view cache and optimize CLI",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Http",
+      "features": [
+        {
+          "id": "http.literal_get",
+          "title": "Native literal GET, HEAD and plain responses",
+          "weight": 1,
+          "status": "completed",
+          "evidence": [
+            "4cf3637; tests/http.cpp and tests/generated_app.py"
+          ]
+        },
+        {
+          "id": "http.request",
+          "title": "Headers, query, input, content negotiation and trusted proxy handling",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "http.response",
+          "title": "JSON, redirects, cookies, file and streamed responses",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "http.client",
+          "title": "Outgoing HTTP, retries, timeouts, concurrent requests and fakes",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "http.uploads",
+          "title": "Validated multipart uploads and temporary file ownership",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "http.worker_lifecycle",
+          "title": "Request scopes, bounded concurrency, cancellation and graceful drain",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Console",
+      "features": [
+        {
+          "id": "console.cli",
+          "title": "CLI help, version, new and actionable exit codes",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "4cf3637; tests/generated_app.py"
+          ]
+        },
+        {
+          "id": "console.commands",
+          "title": "Application commands, arguments/options and generation",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "console.io",
+          "title": "Interactive input, output, tables and progress",
+          "weight": 2,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "console.schedule",
+          "title": "Scheduled jobs, time zones, overlap prevention and locks",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Container",
+      "features": [
+        {
+          "id": "container.bindings",
+          "title": "Typed bind, singleton, interface factories and make with cycle diagnostics",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "container.scopes",
+          "title": "Isolated scoped instances and lifetime validation",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "container.injection",
+          "title": "Explicit constructor injection and contextual bindings",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "container.hooks",
+          "title": "Resolving callbacks, rebinding, tags and aliases",
+          "weight": 2,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Routing",
+      "features": [
+        {
+          "id": "routing.routes",
+          "title": "Verbs, parameters, constraints and dispatch precedence",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "routing.groups",
+          "title": "Groups, prefixes, names and URL generation",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "routing.controllers",
+          "title": "Controller DI, resources and route model binding",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "routing.middleware",
+          "title": "Global/route middleware order and exception handling",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "routing.routing_cli",
+          "title": "Route listing/filtering and route cache",
+          "weight": 2,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "features": [
+        {
+          "id": "auth.guards",
+          "title": "Session and request guards, user providers and login/logout",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "auth.passwords",
+          "title": "Password reset/confirmation and secure token storage",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "auth.authorization",
+          "title": "Gates, policies, abilities and middleware",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "auth.verification",
+          "title": "Email verification and authentication events",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Broadcasting",
+      "features": [
+        {
+          "id": "broadcasting.channels",
+          "title": "Channel authorization and event serialization",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "broadcasting.drivers",
+          "title": "Broadcast drivers, queued events and fakes",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Bus",
+      "features": [
+        {
+          "id": "bus.dispatch",
+          "title": "Sync/async dispatch, middleware and after-commit behavior",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "bus.chains_batches",
+          "title": "Job chains, batches, cancellation and progress",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Cache",
+      "features": [
+        {
+          "id": "cache.stores",
+          "title": "TTL cache stores with get/put/add/remember and prefixes",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "cache.locks",
+          "title": "Atomic locks, owner tokens and timeout behavior",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "cache.tags",
+          "title": "Tagged cache invalidation and events",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Collections",
+      "features": [
+        {
+          "id": "collections.collections",
+          "title": "Typed collection transformations, keys and grouping",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "collections.lazy",
+          "title": "Lazy iteration, chunking and terminal operations",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Concurrency",
+      "features": [
+        {
+          "id": "concurrency.tasks",
+          "title": "Concurrent tasks, result/error propagation and driver behavior",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Conditionable",
+      "features": [
+        {
+          "id": "conditionable.when_unless",
+          "title": "Fluent conditional operations with typed return behavior",
+          "weight": 1,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Config",
+      "features": [
+        {
+          "id": "config.repository",
+          "title": "Nested configuration get/set/default/has",
+          "weight": 2,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "config.environment",
+          "title": "Environment loading, typed values and cached config",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Contracts",
+      "features": [
+        {
+          "id": "contracts.contracts",
+          "title": "Documented native contracts across service components",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Cookie",
+      "features": [
+        {
+          "id": "cookie.cookies",
+          "title": "Cookie attributes, signing/encryption integration and queued cookies",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Database",
+      "features": [
+        {
+          "id": "database.connections",
+          "title": "Connection manager, SQLite and safe parameter binding",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.query",
+          "title": "Select/write query builder, joins, aggregates and pagination",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.transactions",
+          "title": "Transactions, savepoints and after-commit callbacks",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.schema",
+          "title": "Schema builder and migration run/rollback CLI",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.models",
+          "title": "Typed model metadata, persistence, casts and dirty state",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.relationships",
+          "title": "Relations, eager loading, constraints and N+1 prevention",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.scopes_events",
+          "title": "Model scopes, soft deletes, observers and events",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.factories",
+          "title": "Factories, seeders and database test isolation",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.mysql",
+          "title": "MySQL driver and dialect behavior",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.postgres",
+          "title": "PostgreSQL driver and dialect behavior",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "database.sqlserver",
+          "title": "SQL Server driver and dialect behavior",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Encryption",
+      "features": [
+        {
+          "id": "encryption.encryption",
+          "title": "Authenticated encryption, key rotation and failure handling using vetted crypto",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "features": [
+        {
+          "id": "events.dispatch",
+          "title": "Listeners, subscribers, wildcard events and propagation",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "events.queued",
+          "title": "Queued listeners, after-commit handling and fakes",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Filesystem",
+      "features": [
+        {
+          "id": "filesystem.local",
+          "title": "Local storage, safe paths, file operations and visibility",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "filesystem.remote",
+          "title": "Remote disks, temporary URLs and stream operations",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Hashing",
+      "features": [
+        {
+          "id": "hashing.password_hashing",
+          "title": "Vetted password hashing, verification, configuration and rehashing",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Image",
+      "features": [
+        {
+          "id": "image.images",
+          "title": "Core image transforms and safe native codec integration",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "JsonSchema",
+      "features": [
+        {
+          "id": "jsonschema.schema",
+          "title": "Core JSON schema builders and serialization",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Log",
+      "features": [
+        {
+          "id": "log.logging",
+          "title": "Structured logs, channels, context and exception logging",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Macroable",
+      "features": [
+        {
+          "id": "macroable.extensions",
+          "title": "Explicit native extension mechanism and documented PHP runtime differences",
+          "weight": 2,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Mail",
+      "features": [
+        {
+          "id": "mail.messages",
+          "title": "Mailables, addresses, attachments, rendering and delivery",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "mail.queued_mail",
+          "title": "Queued mail, events and fakes",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "features": [
+        {
+          "id": "notifications.notifications",
+          "title": "Notification dispatch, routing, channels and serialization",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "notifications.queued_notifications",
+          "title": "Queued delivery, preferences and fakes",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Pagination",
+      "features": [
+        {
+          "id": "pagination.pagination",
+          "title": "Length-aware/simple pagination, links and metadata",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "pagination.cursor",
+          "title": "Stable cursor pagination and encoding",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Pipeline",
+      "features": [
+        {
+          "id": "pipeline.pipeline",
+          "title": "Typed ordered middleware pipeline, short circuit and exceptions",
+          "weight": 2,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Process",
+      "features": [
+        {
+          "id": "process.process",
+          "title": "Public process API, streaming I/O, timeouts, pools and fakes",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Queue",
+      "features": [
+        {
+          "id": "queue.drivers",
+          "title": "Persistent queue drivers, reservation and acknowledgement",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "queue.workers",
+          "title": "Worker lifecycle, retries/backoff, failure tracking and CLI",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "queue.job_control",
+          "title": "Unique jobs, rate limits, overlap protection and cancellation",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Redis",
+      "features": [
+        {
+          "id": "redis.redis",
+          "title": "Native Redis connections, commands, pooling and transactions",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Reflection",
+      "features": [
+        {
+          "id": "reflection.metadata",
+          "title": "Native callable/type metadata equivalents with documented differences",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Session",
+      "features": [
+        {
+          "id": "session.session",
+          "title": "Secure sessions, regeneration, flash state and cookie integration",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "session.session_drivers",
+          "title": "Persistent drivers and request locking",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Support",
+      "features": [
+        {
+          "id": "support.strings",
+          "title": "Unicode-aware string helpers and fluent string API",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "support.time",
+          "title": "Dates, clocks, durations and deterministic testing",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "support.utilities",
+          "title": "Arrays, paths, identifiers and validated utility parity",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Testing",
+      "features": [
+        {
+          "id": "testing.http_testing",
+          "title": "In-process HTTP assertions, request helpers and fakes",
+          "weight": 4,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "testing.console_testing",
+          "title": "CLI test assertions and isolated application lifecycle",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "testing.test_cli",
+          "title": "caramel test and scaffolded application tests",
+          "weight": 2,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Translation",
+      "features": [
+        {
+          "id": "translation.translation",
+          "title": "Locales, fallback, placeholders and pluralization",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "Validation",
+      "features": [
+        {
+          "id": "validation.rules",
+          "title": "Declarative rules, nested data, errors and validated output",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "validation.form_requests",
+          "title": "Form requests, authorization and HTTP error mapping",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "name": "View",
+      "features": [
+        {
+          "id": "view.templates",
+          "title": "Safe escaped templates, layouts, components and directives",
+          "weight": 5,
+          "status": "pending",
+          "evidence": []
+        },
+        {
+          "id": "view.view_services",
+          "title": "View lookup, data sharing, composers and compiled template cache",
+          "weight": 3,
+          "status": "pending",
+          "evidence": []
+        }
+      ]
+    }
+  ]
+}

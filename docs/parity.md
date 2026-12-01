@@ -9,3 +9,9 @@
 | Performance vs Laravel | not measured | No speedup claim |
 
 “Verified” will describe specific tested behavior, never an entire component by implication.
+
+Progress inventory/viewer: verified weighted calculation, read-only rendering,
+malformed-data rejection (`tests/progress.py`). See [progress.json](progress.json)
+for weighted feature status and [tracking method](progress-tracking.md).
+All 38 upstream component directories are represented; detailed behavior audit
+remains incomplete and the overall percentage is an estimate.
