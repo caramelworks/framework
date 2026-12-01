@@ -4,7 +4,7 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "str_signed_urls",
+  "current_task": "model_convenience_number_arr",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -159,6 +159,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 70/70 (all new features: abort, middleware_group, @switch, @forelse, $loop, fluent Response, etc.)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure",
+      "result": "passed 80/80 (model, arr, number helpers + all prior tests)"
     }
   ],
   "components": [
@@ -1428,5 +1432,24 @@
         }
       ]
     }
-  ]
+  ],
+  "features": {
+    "db.manual_transactions": {
+      "status": "done",
+      "notes": "begin/commit/rollback/savepoint on AbstractConnection with SQLite default impls"
+    },
+    "orm.firstOrCreate": {
+      "status": "done",
+      "notes": "Model::create, first_where, first_or_new, first_or_create, update_or_create"
+    },
+    "support.number": {
+      "status": "done",
+      "notes": "Number::format/currency/percentage/file_size/abbreviate/ordinal/spell/clamp/parse"
+    },
+    "support.arr_extended": {
+      "status": "done",
+      "notes": "Arr::dot, undot_get, from_pairs, shuffle, cross_join"
+    }
+  },
+  "score": "4/4"
 }

@@ -231,6 +231,70 @@ class Model : public ModelBase {
         return query(conn).get();
     }
 
+    // Create and persist a new model instance.
+    static Derived create(Connection &conn,
+                          std::initializer_list<std::pair<std::string, Value>> attrs) {
+        Derived m;
+        for (const auto &[k, v] : attrs) m.attrs_.set(k, v);
+        m.insert(conn);
+        return m;
+    }
+
+    // Find first record matching attrs or return nullopt.
+    static std::optional<Derived> first_where(
+        Connection &conn,
+        std::initializer_list<std::pair<std::string, Value>> attrs) {
+        auto q = query(conn);
+        for (const auto &[k, v] : attrs) q.where(k, v);
+        return q.first();
+    }
+
+    // Find or instantiate (not persisted) a new Derived filled with attrs+extra.
+    static Derived first_or_new(
+        Connection &conn,
+        std::initializer_list<std::pair<std::string, Value>> attrs,
+        std::initializer_list<std::pair<std::string, Value>> extra = {}) {
+        auto existing = first_where(conn, attrs);
+        if (existing) return *existing;
+        Derived m;
+        for (const auto &[k, v] : attrs) m.attrs_.set(k, v);
+        for (const auto &[k, v] : extra) m.attrs_.set(k, v);
+        return m;
+    }
+
+    // Find or create (and persist) a record matching attrs, with extra values.
+    static Derived first_or_create(
+        Connection &conn,
+        std::initializer_list<std::pair<std::string, Value>> attrs,
+        std::initializer_list<std::pair<std::string, Value>> extra = {}) {
+        auto existing = first_where(conn, attrs);
+        if (existing) return *existing;
+        Derived m;
+        for (const auto &[k, v] : attrs) m.attrs_.set(k, v);
+        for (const auto &[k, v] : extra) m.attrs_.set(k, v);
+        m.insert(conn);
+        return m;
+    }
+
+    // Find first record matching search attrs; update it with values,
+    // or create a new record (search + values merged).
+    static Derived update_or_create(
+        Connection &conn,
+        std::initializer_list<std::pair<std::string, Value>> search,
+        std::initializer_list<std::pair<std::string, Value>> values) {
+        auto existing = first_where(conn, search);
+        if (existing) {
+            for (const auto &[k, v] : values) existing->attrs_.set(k, v);
+            existing->update(conn);
+            return *existing;
+        }
+        Derived m;
+        for (const auto &[k, v] : search) m.attrs_.set(k, v);
+        for (const auto &[k, v] : values) m.attrs_.set(k, v);
+        m.insert(conn);
+        return m;
+    }
+
     // --- Persistence ---
     // Insert new row or update existing one based on exists().
     void save(Connection &conn) {

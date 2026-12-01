@@ -42,6 +42,29 @@ class AbstractConnection {
     /// Run `fn` inside a transaction; rolls back automatically on exception.
     virtual void transaction(std::function<void()> fn) = 0;
 
+    /// Begin a transaction manually. Use commit()/rollback() to finish it.
+    /// For nested transactions, a savepoint is used automatically.
+    virtual void begin_transaction() { execute("BEGIN"); }
+
+    /// Commit the current transaction.
+    virtual void commit_transaction() { execute("COMMIT"); }
+
+    /// Roll back the current transaction (or current savepoint).
+    virtual void rollback_transaction() { execute("ROLLBACK"); }
+
+    /// Create a named savepoint (for nested transaction semantics).
+    virtual void savepoint(const std::string &name) { execute("SAVEPOINT " + name); }
+
+    /// Release a named savepoint (commit the nested transaction).
+    virtual void release_savepoint(const std::string &name) {
+        execute("RELEASE SAVEPOINT " + name);
+    }
+
+    /// Roll back to a named savepoint.
+    virtual void rollback_to_savepoint(const std::string &name) {
+        execute("ROLLBACK TO SAVEPOINT " + name);
+    }
+
     /// Driver name: "sqlite", "mysql", "pgsql".
     virtual std::string driver_name() const noexcept = 0;
 

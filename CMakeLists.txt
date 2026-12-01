@@ -152,6 +152,10 @@ if(BUILD_TESTING)
   target_link_libraries(support_arr_unit PRIVATE caramel)
   add_test(NAME support_arr_unit COMMAND support_arr_unit)
 
+  add_executable(support_number_unit tests/support_number.cpp)
+  target_link_libraries(support_number_unit PRIVATE caramel)
+  add_test(NAME support_number_unit COMMAND support_number_unit)
+
   add_executable(relations_unit tests/relations.cpp)
   target_link_libraries(relations_unit PRIVATE caramel)
   add_test(NAME relations_unit COMMAND relations_unit)

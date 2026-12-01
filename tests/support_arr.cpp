@@ -168,6 +168,67 @@ static void test_is_uuid() {
     require(!str::is_uuid("550e8400e29b41d4a716446655440000"),    "no dashes");
 }
 
+static void test_dot_undot() {
+    std::cout << "--- Arr::dot / undot_get ---\n";
+    StrMap nested;
+    nested["name"]  = "Alice";
+    nested["score"] = "100";
+    // dot() on a flat map just returns it unchanged (no nesting to flatten)
+    auto flat = Arr::dot(nested);
+    require(flat.count("name") > 0,  "dot: name key present");
+    require(flat.at("name") == "Alice", "dot: name value");
+
+    // undot_get with dot notation returns the value
+    require(Arr::undot_get(flat, "name") == "Alice", "undot_get: name");
+    require(Arr::undot_get(flat, "missing") == "",   "undot_get: missing returns empty");
+}
+
+static void test_from_pairs() {
+    std::cout << "--- Arr::from_pairs ---\n";
+    std::vector<std::pair<std::string, std::string>> pairs{
+        {"a", "1"}, {"b", "2"}, {"c", "3"}
+    };
+    auto m = Arr::from_pairs(pairs);
+    require(m.size() == 3,       "from_pairs: 3 entries");
+    require(m.at("a") == "1",    "from_pairs: a=1");
+    require(m.at("c") == "3",    "from_pairs: c=3");
+
+    auto empty = Arr::from_pairs(std::vector<std::pair<std::string,std::string>>{});
+    require(empty.empty(), "from_pairs: empty → empty map");
+}
+
+static void test_shuffle() {
+    std::cout << "--- Arr::shuffle ---\n";
+    std::vector<int> v{1,2,3,4,5,6,7,8,9,10};
+    auto s = Arr::shuffle(v);
+    require(s.size() == v.size(), "shuffle: same size");
+    // Check same elements (sort both and compare)
+    auto sv = s, vv = v;
+    std::sort(sv.begin(), sv.end());
+    std::sort(vv.begin(), vv.end());
+    require(sv == vv, "shuffle: same elements");
+}
+
+static void test_cross_join() {
+    std::cout << "--- Arr::cross_join ---\n";
+    std::vector<std::vector<std::string>> arrs{{"a","b"}, {"1","2"}};
+    auto result = Arr::cross_join(arrs);
+    require(result.size() == 4, "cross_join: 2x2 = 4");
+    // Check a few combinations
+    bool found_a1 = false, found_b2 = false;
+    for (const auto &combo : result) {
+        if (combo.size() == 2 && combo[0] == "a" && combo[1] == "1") found_a1 = true;
+        if (combo.size() == 2 && combo[0] == "b" && combo[1] == "2") found_b2 = true;
+    }
+    require(found_a1, "cross_join: contains [a,1]");
+    require(found_b2, "cross_join: contains [b,2]");
+
+    // Single array → identity
+    std::vector<std::vector<std::string>> single{{"x","y","z"}};
+    auto s = Arr::cross_join(single);
+    require(s.size() == 3, "cross_join: single array → 3 single-element combos");
+}
+
 int main() {
     test_get_has_set_forget();
     test_only_except();
@@ -181,6 +242,10 @@ int main() {
     test_chunk();
     test_uuid4();
     test_is_uuid();
+    test_dot_undot();
+    test_from_pairs();
+    test_shuffle();
+    test_cross_join();
 
     std::cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed > 0 ? 1 : 0;

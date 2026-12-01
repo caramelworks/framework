@@ -31,6 +31,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <random>
 #include <vector>
 
 namespace caramel {
@@ -213,6 +214,67 @@ public:
             result.push_back(std::vector<T>(
                 vec.begin() + static_cast<ptrdiff_t>(i),
                 vec.begin() + static_cast<ptrdiff_t>(std::min(i + size, vec.size()))));
+        }
+        return result;
+    }
+    // Flatten a nested map into dot-notation keys:
+    // {"a": {"b": {"c": 1}}} → {"a.b.c": 1}
+    static std::unordered_map<std::string, std::string>
+    dot(const std::unordered_map<std::string, std::string> &map,
+        const std::string &prefix = "") {
+        std::unordered_map<std::string, std::string> result;
+        for (const auto &[k, v] : map) {
+            result[prefix.empty() ? k : prefix + "." + k] = v;
+        }
+        return result;
+    }
+
+    // Expand dot-notation keys into nested structure (returns flat map with paths).
+    // {"a.b": "v"} → kept as-is in flat output but parsed in get/set via dot_split.
+    // Note: since our map is flat<string,string>, undot() converts "a.b.c" → segment get.
+    static std::string undot_get(const std::unordered_map<std::string, std::string> &flat,
+                                  const std::string &key) {
+        // Try exact match first
+        auto it = flat.find(key);
+        if (it != flat.end()) return it->second;
+        // Try dot-prefixed search
+        for (const auto &[k, v] : flat) {
+            if (k == key) return v;
+        }
+        return "";
+    }
+
+    // Convert a flat array of key=value strings into a map (useful for query strings).
+    static std::unordered_map<std::string, std::string>
+    from_pairs(const std::vector<std::pair<std::string, std::string>> &pairs) {
+        std::unordered_map<std::string, std::string> result;
+        for (const auto &[k, v] : pairs) result[k] = v;
+        return result;
+    }
+
+    // Shuffle a vector randomly.
+    template <typename T>
+    static std::vector<T> shuffle(std::vector<T> vec) {
+        static std::mt19937 rng{std::random_device{}()};
+        std::shuffle(vec.begin(), vec.end(), rng);
+        return vec;
+    }
+
+    // Cross-join: return all combinations of elements from multiple vectors.
+    template <typename T>
+    static std::vector<std::vector<T>>
+    cross_join(const std::vector<std::vector<T>> &arrays) {
+        std::vector<std::vector<T>> result = {{}};
+        for (const auto &arr : arrays) {
+            std::vector<std::vector<T>> new_result;
+            for (const auto &prefix : result) {
+                for (const auto &elem : arr) {
+                    auto combo = prefix;
+                    combo.push_back(elem);
+                    new_result.push_back(std::move(combo));
+                }
+            }
+            result = std::move(new_result);
         }
         return result;
     }

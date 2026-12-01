@@ -248,6 +248,113 @@ static void test_null_attribute() {
     require(f->age() == 0, "null age returns default 0");
 }
 
+static void test_model_create() {
+    std::cout << "--- Model::create ---\n";
+    auto conn = make_conn();
+    auto u = User::create(conn, {{"name", Value{std::string("Alice")}},
+                                 {"email", Value{std::string("alice@x.com")}},
+                                 {"age",   Value{int64_t(25)}}});
+    require(u.exists(),         "created model exists");
+    require(u.id() == 1,        "created model has id");
+    require(u.name() == "Alice","created model name");
+    require(u.age() == 25,      "created model age");
+}
+
+static void test_first_or_create() {
+    std::cout << "--- Model::first_or_create ---\n";
+    auto conn = make_conn();
+    // First call: creates
+    auto u1 = User::first_or_create(conn,
+        {{"name", Value{std::string("Bob")}}, {"email", Value{std::string("bob@x.com")}}});
+    require(u1.exists(),       "first_or_create: new record persisted");
+    require(u1.id() == 1,      "first_or_create: id assigned");
+
+    // Second call with same attrs: finds existing
+    auto u2 = User::first_or_create(conn,
+        {{"name", Value{std::string("Bob")}}, {"email", Value{std::string("bob@x.com")}}});
+    require(u2.id() == u1.id(),"first_or_create: same id returned");
+
+    // Verify only 1 row in DB
+    auto all = User::all(conn);
+    require(all.size() == 1,   "first_or_create: only 1 row total");
+}
+
+static void test_first_or_new() {
+    std::cout << "--- Model::first_or_new ---\n";
+    auto conn = make_conn();
+    // first_or_new on empty DB: returns unpersisted model
+    auto u = User::first_or_new(conn,
+        {{"name", Value{std::string("Carol")}}, {"email", Value{std::string("c@x.com")}}});
+    require(!u.exists(),       "first_or_new: not persisted");
+    require(u.name() == "Carol","first_or_new: attrs set");
+
+    // Insert manually, then first_or_new finds it
+    u.save(conn);
+    auto u2 = User::first_or_new(conn,
+        {{"name", Value{std::string("Carol")}}, {"email", Value{std::string("c@x.com")}}});
+    require(u2.exists(),       "first_or_new: found existing");
+    require(u2.id() == u.id(), "first_or_new: same id");
+}
+
+static void test_update_or_create() {
+    std::cout << "--- Model::update_or_create ---\n";
+    auto conn = make_conn();
+    // Create via update_or_create
+    auto u1 = User::update_or_create(conn,
+        {{"email", Value{std::string("d@x.com")}}},
+        {{"name", Value{std::string("Dave")}}, {"age", Value{int64_t(40)}}});
+    require(u1.exists(),         "update_or_create: created");
+    require(u1.name() == "Dave", "update_or_create: name set");
+    require(u1.age() == 40,      "update_or_create: age set");
+
+    // Update the existing record
+    auto u2 = User::update_or_create(conn,
+        {{"email", Value{std::string("d@x.com")}}},
+        {{"name", Value{std::string("David")}}, {"age", Value{int64_t(41)}}});
+    require(u2.id() == u1.id(),   "update_or_create: same id");
+    require(u2.name() == "David", "update_or_create: name updated");
+    require(u2.age() == 41,       "update_or_create: age updated");
+
+    // Verify only 1 row
+    require(User::all(conn).size() == 1, "update_or_create: only 1 row");
+}
+
+static void test_manual_transaction() {
+    std::cout << "--- manual transaction ---\n";
+    auto conn = make_conn();
+
+    // Commit path
+    conn.begin_transaction();
+    User u; u.set_name("TxUser"); u.set_email("tx@x.com"); u.save(conn);
+    conn.commit_transaction();
+    require(User::all(conn).size() == 1, "committed row visible");
+
+    // Rollback path
+    conn.begin_transaction();
+    User u2; u2.set_name("Rollback"); u2.set_email("r@x.com"); u2.save(conn);
+    conn.rollback_transaction();
+    require(User::all(conn).size() == 1, "rolled-back row not visible");
+
+    // Savepoint: nested commit
+    conn.begin_transaction();
+    User u3; u3.set_name("SP"); u3.set_email("sp@x.com"); u3.save(conn);
+    conn.savepoint("sp1");
+    User u4; u4.set_name("SP2"); u4.set_email("sp2@x.com"); u4.save(conn);
+    conn.release_savepoint("sp1");  // commit nested
+    conn.commit_transaction();
+    require(User::all(conn).size() == 3, "savepoint commit: both rows visible");
+
+    // Savepoint: nested rollback
+    auto conn2 = make_conn();
+    conn2.begin_transaction();
+    User ua; ua.set_name("A"); ua.set_email("a@sp.com"); ua.save(conn2);
+    conn2.savepoint("sp2");
+    User ub; ub.set_name("B"); ub.set_email("b@sp.com"); ub.save(conn2);
+    conn2.rollback_to_savepoint("sp2");  // only B is rolled back
+    conn2.commit_transaction();
+    require(User::all(conn2).size() == 1, "savepoint rollback: only outer row visible");
+}
+
 int main() {
     test_exists_flag();
     test_insert_and_id();
@@ -261,6 +368,11 @@ int main() {
     test_custom_pk();
     test_no_dirty_no_update();
     test_null_attribute();
+    test_model_create();
+    test_first_or_create();
+    test_first_or_new();
+    test_update_or_create();
+    test_manual_transaction();
 
     std::cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed > 0 ? 1 : 0;
