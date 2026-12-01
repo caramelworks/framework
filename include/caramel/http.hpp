@@ -97,6 +97,9 @@ struct Response {
     static Response text(std::string body, int status = 200) {
         return Response{std::move(body), status, "text/plain; charset=utf-8", {}};
     }
+    static Response ok(std::string body, int status = 200) {
+        return text(std::move(body), status);
+    }
 };
 
 struct RouteInfo {

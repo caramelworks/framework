@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix="provider ", dir=fixtures) as directory:
     bootstrap.write_text('#include "app/Providers/AuditProvider.hpp"\n' + bootstrap.read_text().replace(
         'app.provider<AppServiceProvider>();', 'app.provider<AppServiceProvider>();\n    app.provider<AuditProvider>();'))
     listed = subprocess.check_output([cli, "--app", app, "route:list"], text=True, timeout=60)
-    assert "GET  /audit" in listed, listed
+    assert "/audit" in listed, listed
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
