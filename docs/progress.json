@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Logging: structured log channels, levels, context and stderr/file sinks.",
-  "next_task": "Support/Time utilities: dates, clocks, durations, deterministic testing.",
+  "current_task": "Support/Time utilities: dates, clocks, durations, deterministic testing.",
+  "next_task": "Encryption: authenticated encryption (AES-256-GCM), key rotation and failure handling.",
   "blockers": [],
   "test_results": [
     {
@@ -697,8 +697,13 @@
           "id": "log.logging",
           "title": "Structured logs, channels, context and exception logging",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/log/logger.hpp: Level enum (Debug-Emergency); LogRecord with channel/timestamp/context; Sink interface; StderrSink, FileSink (atomic append), NullSink, MemorySink (test capture)",
+            "Channel: named, min_level filter, multiple sinks; Logger: all 8 level methods, context(map) mutation, with_context(map) copy",
+            "LogManager: named channels, default channel, stack() multi-channel; Log global facade",
+            "tests/log.cpp: 53 assertions across 16 test groups; 53/53 passing"
+          ]
         }
       ]
     },
