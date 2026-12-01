@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Auth guards, password hashing, and session management.",
-  "next_task": "Routing controllers, resource routes and route model binding.",
+  "current_task": "Routing controllers, resource routes and route model binding.",
+  "next_task": "Cache stores (file + array drivers), TTL, remember, atomic locks.",
   "blockers": [],
   "test_results": [
     {
@@ -302,15 +302,24 @@
           "id": "auth.guards",
           "title": "Session and request guards, user providers and login/logout",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/auth/guard.hpp: SessionGuard<User> with attempt/login/logout/once/check/user/id/guest; session fixation protection via regenerate on login/logout; configurable session key",
+            "include/caramel/auth/user_provider.hpp: Authenticatable concept; UserProvider<User> interface; ModelUserProvider<M> using caramel::db::Model; ArrayUserProvider for in-memory testing",
+            "include/caramel/session/session.hpp + session_manager.hpp: Session with put/get/has/forget/flush/flash/regenerate/save; ArrayDriver + FileDriver; SessionManager factory",
+            "tests/auth.cpp: 25 assertions covering guest state, attempt success/failure, session persistence, logout, once(), direct login, session fixation, custom key",
+            "tests/session.cpp: 34 assertions; both drivers; flash aging, special chars, regenerate, destroy"
+          ]
         },
         {
           "id": "auth.passwords",
           "title": "Password reset/confirmation and secure token storage",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/hashing/hash.hpp: Hash::make (PBKDF2-SHA256 via OpenSSL, 600k iterations, random salt); Hash::check (CRYPTO_memcmp constant-time); Hash::needs_rehash; Hash::info; format: $pbkdf2-sha256$<iters>$<b64salt>$<b64key>",
+            "tests/hashing.cpp: 15 assertions; format, correct/wrong password, unique salts, needs_rehash, info, unsupported format, empty and UTF-8 passwords"
+          ]
         },
         {
           "id": "auth.authorization",
