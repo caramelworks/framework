@@ -246,6 +246,16 @@ class Application {
     std::vector<RouteInfo> routes() const;
     int run(int argc, char **argv);
 
+    // ---- Named routes and URL generation -----------------------------------
+    // Register a GET/POST/etc route with an explicit name.
+    // Example: app.route_name("users.show", "GET", "/users/:id", handler);
+    void route_name(std::string name, std::string method, std::string path, Handler h);
+    void route_name(std::string name, std::string method, std::string path, ScopedHandler h);
+    // Generate a URL path for a named route, substituting :param placeholders.
+    // Example: app.url("users.show", {{"id", "42"}}) → "/users/42"
+    std::string url(const std::string &name,
+                    const std::map<std::string, std::string> &params = {}) const;
+
     // ---- Environment -------------------------------------------------------
     // Returns the current application environment (APP_ENV env var, default "production").
     std::string environment() const;
@@ -272,7 +282,8 @@ class Application {
     void add_provider(const std::type_info &type, std::unique_ptr<ServiceProvider> provider);
     void add_command(std::unique_ptr<console::Command> cmd);
     void add_route(std::string method, std::string path, ScopedHandler handler,
-                   std::vector<Middleware> route_mw = {}, int extra_mw_count = 0);
+                   std::vector<Middleware> route_mw = {}, int extra_mw_count = 0,
+                   std::string route_name = {});
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

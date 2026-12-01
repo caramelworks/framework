@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T22:30:00Z",
+  "updated_at": "2026-12-01T22:45:00Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "http.security",
+  "current_task": "routing.named_url",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -135,6 +135,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 68/68 (security_unit added: Throttle + CSRF middleware, 34 assertions)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 69/69 (routing_url_unit added: named route registration and url() generation)"
     }
   ],
   "components": [
@@ -482,6 +486,17 @@
             "Application::add_route() tracks route-level and group middleware count via extra_mw_count parameter",
             "caramel route:list: ASCII table with Method/Path/Middleware columns; --method/-m and --path/-p filters; auto-sized columns",
             "tests/routing_cli.cpp: 15 assertions across 4 test groups; 33/33 ctest unit passing"
+          ]
+        },
+        {
+          "id": "routing.named_url",
+          "title": "Named route registration and URL generation",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "Application::route_name(name, method, path, handler) stores name in RouteInfo + named_routes map",
+            "Application::url(name, params) substitutes :param placeholders, throws on unknown name",
+            "tests/routing_url.cpp: 8 assertions; 69/69 ctest unit passing"
           ]
         }
       ]

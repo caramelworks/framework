@@ -296,6 +296,10 @@ if(BUILD_TESTING)
   target_link_libraries(database_drivers_unit PRIVATE caramel)
   add_test(NAME database_drivers_unit COMMAND database_drivers_unit)
 
+  add_executable(routing_url_unit tests/routing_url.cpp)
+  target_link_libraries(routing_url_unit PRIVATE caramel)
+  add_test(NAME routing_url_unit COMMAND routing_url_unit)
+
   add_executable(security_unit tests/security.cpp)
   target_link_libraries(security_unit PRIVATE caramel)
   add_test(NAME security_unit COMMAND security_unit)

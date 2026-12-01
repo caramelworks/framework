@@ -74,6 +74,7 @@ struct Application::Impl {
     Phase phase = Phase::Configuring;
     httplib::Server server;
     std::vector<RouteInfo> routes;
+    std::unordered_map<std::string, std::string> named_routes; // name → path
     std::vector<Application::Middleware> global_middleware;
     std::vector<std::unique_ptr<console::Command>> commands;
     Impl() {
@@ -210,7 +211,8 @@ static Response run_pipeline(const std::vector<Application::Middleware> &global_
     return run(0, false);
 }
 void Application::add_route(std::string method, std::string path, ScopedHandler handler,
-                             std::vector<Middleware> route_mw, int extra_mw_count) {
+                             std::vector<Middleware> route_mw, int extra_mw_count,
+                             std::string route_name) {
     if (impl_->phase != Impl::Phase::Configuring && impl_->phase != Impl::Phase::Booting)
         throw std::logic_error("Register routes before application boot completes");
     if (path.empty() || path.front() != '/' ||
@@ -219,7 +221,9 @@ void Application::add_route(std::string method, std::string path, ScopedHandler 
     for (const auto &route : impl_->routes)
         if (route.method == method && route.path == path)
             throw std::invalid_argument("Duplicate " + method + " route: " + path);
-    impl_->routes.push_back({method, path, {}, static_cast<int>(route_mw.size()) + extra_mw_count});
+    impl_->routes.push_back({method, path, route_name, static_cast<int>(route_mw.size()) + extra_mw_count});
+    if (!route_name.empty())
+        impl_->named_routes[route_name] = path;
     auto dispatch = [this, h = std::move(handler),
                      rmw = std::move(route_mw)](const httplib::Request &req,
                                                 httplib::Response &res) {
@@ -330,6 +334,32 @@ void Application::patch(std::string path, ScopedHandler h) { add_route("PATCH", 
 void Application::delete_(std::string path, Handler h) { add_route("DELETE", std::move(path), wrap(std::move(h))); }
 void Application::delete_(std::string path, ScopedHandler h) { add_route("DELETE", std::move(path), std::move(h)); }
 std::vector<RouteInfo> Application::routes() const { return impl_->routes; }
+
+void Application::route_name(std::string name, std::string method, std::string path,
+                              Handler h) {
+    add_route(std::move(method), std::move(path), wrap(std::move(h)), {}, 0, std::move(name));
+}
+void Application::route_name(std::string name, std::string method, std::string path,
+                              ScopedHandler h) {
+    add_route(std::move(method), std::move(path), std::move(h), {}, 0, std::move(name));
+}
+
+std::string Application::url(const std::string &name,
+                              const std::map<std::string, std::string> &params) const {
+    const auto it = impl_->named_routes.find(name);
+    if (it == impl_->named_routes.end())
+        throw std::invalid_argument("No route named \"" + name + "\"");
+    std::string path = it->second;
+    // Substitute :param placeholders.
+    for (const auto &[key, val] : params) {
+        const std::string placeholder = ":" + key;
+        const auto pos = path.find(placeholder);
+        if (pos != std::string::npos)
+            path.replace(pos, placeholder.size(), val);
+    }
+    return path;
+}
+
 void Application::add_command(std::unique_ptr<console::Command> cmd) {
     impl_->commands.push_back(std::move(cmd));
 }
