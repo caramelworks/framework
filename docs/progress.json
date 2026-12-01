@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T22:00:00Z",
+  "updated_at": "2026-12-01T22:30:00Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "cli.generators",
+  "current_task": "http.security",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -131,6 +131,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit|console_generators",
       "result": "passed 67/67 unit + console_generators (make:job, make:migration, make:policy, make:seeder, config:cache, optimize added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 68/68 (security_unit added: Throttle + CSRF middleware, 34 assertions)"
     }
   ],
   "components": [
@@ -309,6 +313,26 @@
           "weight": 4,
           "status": "completed",
           "evidence": "include/caramel/http/worker.hpp; tests/http_worker.cpp 70/70"
+        },
+        {
+          "id": "http.rate_limiting",
+          "title": "HTTP throttle middleware with sliding-window rate limiter",
+          "weight": 3,
+          "status": "completed",
+          "evidence": [
+            "include/caramel/http/throttle.hpp: Throttle::per_minute/per_second/per_hour/make, IP key, custom key, X-Forwarded-For, 429 with Retry-After/X-RateLimit-* headers",
+            "tests/security.cpp: 34 assertions; throttle and CSRF tests pass 68/68 ctest unit"
+          ]
+        },
+        {
+          "id": "http.csrf_protection",
+          "title": "CSRF protection middleware (double-submit cookie with HMAC-SHA256)",
+          "weight": 3,
+          "status": "completed",
+          "evidence": [
+            "include/caramel/http/csrf.hpp: Csrf::make, double-submit cookie, _token body field, X-CSRF-Token/X-XSRF-Token headers, 419 on mismatch",
+            "tests/security.cpp: GET/POST/PUT/PATCH/DELETE tested; constant-time comparison"
+          ]
         }
       ]
     },

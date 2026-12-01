@@ -296,6 +296,10 @@ if(BUILD_TESTING)
   target_link_libraries(database_drivers_unit PRIVATE caramel)
   add_test(NAME database_drivers_unit COMMAND database_drivers_unit)
 
+  add_executable(security_unit tests/security.cpp)
+  target_link_libraries(security_unit PRIVATE caramel)
+  add_test(NAME security_unit COMMAND security_unit)
+
   add_test(NAME generated_app COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tests/generated_app.py" $<TARGET_FILE:caramel_cli>)
   set_tests_properties(generated_app PROPERTIES TIMEOUT 90)
   add_test(NAME console_generators COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tests/console_generators.py" $<TARGET_FILE:caramel_cli>)
