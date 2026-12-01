@@ -1,5 +1,6 @@
 // tests/view.cpp — unit tests for the Blade-like template engine
 #include <caramel/view.hpp>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -633,6 +634,126 @@ int main() {
 
             auto o3 = eng.render("child_prepend");
             require(o3.find('A') < o3.find('B'), "@prepend puts content before @push");
+        }
+
+        // ---- @auth / @guest --------------------------------------------------
+        {
+            caramel::view::Engine eng;
+            // No auth_check set → user is a guest
+            auto o1 = eng.render_string("@auth\nlogged-in\n@endauth@guest\nguest-only\n@endguest", {});
+            require(o1.find("logged-in") == std::string::npos, "@auth hidden when not set");
+            require(o1.find("guest-only") != std::string::npos, "@guest shown when not set");
+
+            // Set auth_check = true → user is logged in
+            eng.set_auth_check([] { return true; });
+            auto o2 = eng.render_string("@auth\nlogged-in\n@endauth@guest\nguest-only\n@endguest", {});
+            require(o2.find("logged-in") != std::string::npos, "@auth shown when authenticated");
+            require(o2.find("guest-only") == std::string::npos, "@guest hidden when authenticated");
+
+            // Set auth_check = false → user is a guest
+            eng.set_auth_check([] { return false; });
+            auto o3 = eng.render_string("@auth\nlogged-in\n@endauth@guest\nguest-only\n@endguest", {});
+            require(o3.find("logged-in") == std::string::npos, "@auth hidden when not authenticated");
+            require(o3.find("guest-only") != std::string::npos, "@guest shown when not authenticated");
+        }
+
+        // ---- @can / @cannot --------------------------------------------------
+        {
+            caramel::view::Engine eng;
+            eng.set_can_check([](std::string_view ability) {
+                return ability == "edit-posts";
+            });
+            auto o1 = eng.render_string(
+                "@can('edit-posts')\ncan-edit\n@endcan"
+                "@cannot('edit-posts')\ncannot-edit\n@endcannot", {});
+            require(o1.find("can-edit") != std::string::npos, "@can shown for allowed ability");
+            require(o1.find("cannot-edit") == std::string::npos, "@cannot hidden for allowed ability");
+
+            auto o2 = eng.render_string(
+                "@can('delete-posts')\ncan-delete\n@endcan"
+                "@cannot('delete-posts')\ncannot-delete\n@endcannot", {});
+            require(o2.find("can-delete") == std::string::npos, "@can hidden for denied ability");
+            require(o2.find("cannot-delete") != std::string::npos, "@cannot shown for denied ability");
+        }
+
+        // ---- @env / @production ----------------------------------------------
+        {
+            caramel::view::Engine eng;
+            // We can't set APP_ENV in the test easily, but we can test @production
+            // when APP_ENV is unset (defaults to "production")
+            ::unsetenv("APP_ENV");
+            auto o1 = eng.render_string("@production\nprod-block\n@endproduction", {});
+            require(o1.find("prod-block") != std::string::npos, "@production shown when APP_ENV unset");
+
+            auto o2 = eng.render_string("@env('testing')\ntesting-block\n@endenv", {});
+            require(o2.find("testing-block") == std::string::npos, "@env('testing') hidden when env=production");
+
+            ::setenv("APP_ENV", "testing", 1);
+            auto o3 = eng.render_string("@env('testing')\ntesting-block\n@endenv", {});
+            require(o3.find("testing-block") != std::string::npos, "@env('testing') shown when APP_ENV=testing");
+
+            auto o4 = eng.render_string("@production\nprod-block\n@endproduction", {});
+            require(o4.find("prod-block") == std::string::npos, "@production hidden when APP_ENV=testing");
+
+            ::unsetenv("APP_ENV");
+        }
+
+        // ---- @once -----------------------------------------------------------
+        {
+            caramel::view::Engine eng;
+            // The same content inside @once should only be rendered once per compile call
+            std::string tmpl =
+                "@once\n"
+                "ONCE-BLOCK\n"
+                "@endonce\n"
+                "@once\n"
+                "ONCE-BLOCK\n"
+                "@endonce\n";
+            auto o1 = eng.render_string(tmpl, {});
+            // "ONCE-BLOCK" should appear exactly once
+            auto pos1 = o1.find("ONCE-BLOCK");
+            require(pos1 != std::string::npos, "@once first occurrence rendered");
+            auto pos2 = o1.find("ONCE-BLOCK", pos1 + 1);
+            require(pos2 == std::string::npos, "@once duplicate suppressed");
+
+            // After reset_once(), it renders again
+            eng.reset_once();
+            auto o2 = eng.render_string("@once\nX\n@endonce", {});
+            require(o2.find('X') != std::string::npos, "@once renders after reset_once");
+        }
+
+        // ---- @hasSection / @sectionMissing -----------------------------------
+        {
+            TmpViews tv2;
+            caramel::view::Engine eng(tv2.dir);
+            // Layout that uses @hasSection and @sectionMissing
+            tv2.write("hs_layout",
+                "@hasSection('sidebar')\n"
+                "<aside>@yield('sidebar')</aside>\n"
+                "@endif\n"
+                "@sectionMissing('sidebar')\n"
+                "<p>no-sidebar</p>\n"
+                "@endif\n"
+                "@yield('content')");
+
+            // Child that provides sidebar
+            tv2.write("hs_with_sidebar",
+                "@extends('hs_layout')\n"
+                "@section('content')body@endsection\n"
+                "@section('sidebar')nav@endsection");
+
+            auto o1 = eng.render("hs_with_sidebar");
+            require(o1.find("<aside>") != std::string::npos, "@hasSection shows aside when sidebar defined");
+            require(o1.find("no-sidebar") == std::string::npos, "@sectionMissing hidden when sidebar defined");
+
+            // Child without sidebar
+            tv2.write("hs_without_sidebar",
+                "@extends('hs_layout')\n"
+                "@section('content')body@endsection");
+
+            auto o2 = eng.render("hs_without_sidebar");
+            require(o2.find("<aside>") == std::string::npos, "@hasSection hidden when sidebar missing");
+            require(o2.find("no-sidebar") != std::string::npos, "@sectionMissing shows when sidebar missing");
         }
 
         std::cout << "view: all tests passed\n";

@@ -651,6 +651,90 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
                 if (cond_stack.empty())
                     throw ViewError("@endunless without @unless");
                 cond_stack.pop_back();
+            } else if (dir_name == "auth") {
+                // @auth — render when user is authenticated
+                bool ok = is_active() && auth_check_ && auth_check_();
+                cond_stack.push_back({ok, ok});
+            } else if (dir_name == "endauth") {
+                if (cond_stack.empty())
+                    throw ViewError("@endauth without @auth");
+                cond_stack.pop_back();
+            } else if (dir_name == "guest") {
+                // @guest — render when user is NOT authenticated
+                bool ok = is_active() && (!auth_check_ || !auth_check_());
+                cond_stack.push_back({ok, ok});
+            } else if (dir_name == "endguest") {
+                if (cond_stack.empty())
+                    throw ViewError("@endguest without @guest");
+                cond_stack.pop_back();
+            } else if (dir_name == "can") {
+                // @can('ability') — render when user can perform ability
+                std::string ability = unquote(args);
+                bool ok = is_active() && can_check_ && can_check_(ability);
+                cond_stack.push_back({ok, ok});
+            } else if (dir_name == "endcan") {
+                if (cond_stack.empty())
+                    throw ViewError("@endcan without @can");
+                cond_stack.pop_back();
+            } else if (dir_name == "cannot") {
+                // @cannot('ability') — render when user cannot perform ability
+                std::string ability = unquote(args);
+                bool ok = is_active() && (!can_check_ || !can_check_(ability));
+                cond_stack.push_back({ok, ok});
+            } else if (dir_name == "endcannot") {
+                if (cond_stack.empty())
+                    throw ViewError("@endcannot without @cannot");
+                cond_stack.pop_back();
+            } else if (dir_name == "env") {
+                // @env('name') — render when APP_ENV matches
+                std::string env_name = unquote(args);
+                const char *app_env = std::getenv("APP_ENV");
+                std::string current_env = app_env ? std::string(app_env) : "production";
+                bool ok = is_active() && (current_env == env_name);
+                cond_stack.push_back({ok, ok});
+            } else if (dir_name == "endenv") {
+                if (cond_stack.empty())
+                    throw ViewError("@endenv without @env");
+                cond_stack.pop_back();
+            } else if (dir_name == "production") {
+                // @production — render when APP_ENV == "production"
+                const char *app_env = std::getenv("APP_ENV");
+                std::string current_env = app_env ? std::string(app_env) : "production";
+                bool ok = is_active() && (current_env == "production");
+                cond_stack.push_back({ok, ok});
+            } else if (dir_name == "endproduction") {
+                if (cond_stack.empty())
+                    throw ViewError("@endproduction without @production");
+                cond_stack.pop_back();
+            } else if (dir_name == "once") {
+                // @once — collect body up to @endonce, render only the first time
+                // Find matching @endonce
+                std::size_t once_end = src.find("@endonce");
+                if (once_end == std::string_view::npos)
+                    throw ViewError("@once without @endonce");
+                std::string once_body(src.substr(0, once_end));
+                src.remove_prefix(once_end + 8); // skip @endonce
+                if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
+                if (is_active() && once_rendered_.insert(once_body).second) {
+                    // First time — render it
+                    std::string once_out = compile(once_body, vars, sections, depth + 1);
+                    emit(once_out);
+                }
+                continue;
+            } else if (dir_name == "endonce") {
+                // consumed by @once handler; unmatched is a no-op
+            } else if (dir_name == "hasSection") {
+                // @hasSection('name') — render when section is defined
+                std::string sec_name = unquote(args);
+                bool has = sections.count(sec_name) > 0;
+                bool ok = is_active() && has;
+                cond_stack.push_back({ok, ok});
+            } else if (dir_name == "sectionMissing") {
+                // @sectionMissing('name') — render when section is NOT defined
+                std::string sec_name = unquote(args);
+                bool missing = sections.count(sec_name) == 0;
+                bool ok = is_active() && missing;
+                cond_stack.push_back({ok, ok});
             } else if (dir_name == "switch") {
                 // @switch($expr) @case(v1) ... @break @case(v2) ... @default ... @endswitch
                 // Strip $

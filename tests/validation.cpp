@@ -220,6 +220,189 @@ static void test_size_minmax_digits() {
     require(!run({{"n","1234"}},{{"n", {"integer","max_digits:3"}}}).passes, "max_digits fail");
 }
 
+static void test_accepted_declined() {
+    std::cout << "--- accepted / declined ---\n";
+    require(run({{"terms","yes"}},    {{"terms", {"accepted"}}}).passes, "accepted: yes passes");
+    require(run({{"terms","on"}},     {{"terms", {"accepted"}}}).passes, "accepted: on passes");
+    require(run({{"terms","true"}},   {{"terms", {"accepted"}}}).passes, "accepted: true passes");
+    require(run({{"terms","1"}},      {{"terms", {"accepted"}}}).passes, "accepted: 1 passes");
+    require(!run({{"terms","no"}},    {{"terms", {"accepted"}}}).passes, "accepted: no fails");
+    require(!run({{"terms","off"}},   {{"terms", {"accepted"}}}).passes, "accepted: off fails");
+    require(run({{"del","no"}},       {{"del", {"declined"}}}).passes, "declined: no passes");
+    require(run({{"del","off"}},      {{"del", {"declined"}}}).passes, "declined: off passes");
+    require(run({{"del","false"}},    {{"del", {"declined"}}}).passes, "declined: false passes");
+    require(run({{"del","0"}},        {{"del", {"declined"}}}).passes, "declined: 0 passes");
+    require(!run({{"del","yes"}},     {{"del", {"declined"}}}).passes, "declined: yes fails");
+}
+
+static void test_bail() {
+    std::cout << "--- bail ---\n";
+    // With bail, only the first error should be recorded per field
+    auto r = run({{"age","abc"}}, {{"age", {"bail","integer","min:0"}}});
+    require(!r.passes, "bail: validation fails");
+    // Only 1 error message (integer fails; min should be skipped)
+    require(r.errors.get("age").size() == 1, "bail: only first error recorded");
+}
+
+static void test_required_conditional() {
+    std::cout << "--- required_if / required_unless / required_with / required_without ---\n";
+    // required_if: age required when role == admin
+    require(!run({{"role","admin"}},
+                 {{"age", {"required_if:role,admin"}}}).passes,
+            "required_if: absent fails when condition met");
+    require(run({{"role","user"}},
+                {{"age", {"required_if:role,admin"}}}).passes,
+            "required_if: absent passes when condition not met");
+    require(run({{"role","admin"},{"age","25"}},
+                {{"age", {"required_if:role,admin"}}}).passes,
+            "required_if: present passes when condition met");
+
+    // required_unless: age required unless role == guest
+    require(!run({{"role","admin"}},
+                 {{"age", {"required_unless:role,guest"}}}).passes,
+            "required_unless: absent fails when not excepted");
+    require(run({{"role","guest"}},
+                {{"age", {"required_unless:role,guest"}}}).passes,
+            "required_unless: absent passes when excepted");
+
+    // required_with: address required when city is present
+    require(!run({{"city","NYC"}},
+                 {{"address", {"required_with:city"}}}).passes,
+            "required_with: absent fails when other present");
+    require(run({},
+                {{"address", {"required_with:city"}}}).passes,
+            "required_with: absent passes when other absent");
+
+    // required_without: backup required when primary is absent
+    require(!run({},
+                 {{"backup", {"required_without:primary"}}}).passes,
+            "required_without: absent fails when other absent");
+    require(run({{"primary","yes"}},
+                {{"backup", {"required_without:primary"}}}).passes,
+            "required_without: absent passes when other present");
+}
+
+static void test_prohibited() {
+    std::cout << "--- prohibited / prohibited_if / prohibited_unless ---\n";
+    require(run({},          {{"field", {"prohibited"}}}).passes, "prohibited: absent passes");
+    require(run({{"field",""}},{{"field",{"prohibited"}}}).passes, "prohibited: empty passes");
+    require(!run({{"field","x"}},{{"field",{"prohibited"}}}).passes, "prohibited: non-empty fails");
+
+    // prohibited_if: field prohibited when other == value
+    require(!run({{"mode","debug"},{"token","secret"}},
+                 {{"token", {"prohibited_if:mode,debug"}}}).passes,
+            "prohibited_if: fails when condition met");
+    require(run({{"mode","prod"},{"token","secret"}},
+                {{"token", {"prohibited_if:mode,debug"}}}).passes,
+            "prohibited_if: passes when condition not met");
+
+    // prohibited_unless: field prohibited unless other == value
+    require(!run({{"mode","debug"},{"token","secret"}},
+                 {{"token", {"prohibited_unless:mode,prod"}}}).passes,
+            "prohibited_unless: fails unless condition met");
+    require(run({{"mode","prod"},{"token","secret"}},
+                {{"token", {"prohibited_unless:mode,prod"}}}).passes,
+            "prohibited_unless: passes when condition met");
+}
+
+static void test_missing() {
+    std::cout << "--- missing / missing_if / missing_unless ---\n";
+    require(run({},          {{"field", {"missing"}}}).passes, "missing: absent passes");
+    require(!run({{"field",""}},{{"field",{"missing"}}}).passes, "missing: present (even empty) fails");
+    require(!run({{"field","x"}},{{"field",{"missing"}}}).passes, "missing: non-empty fails");
+
+    // missing_if: must be absent when other == value
+    require(!run({{"type","draft"},{"draft_id","1"}},
+                 {{"draft_id", {"missing_if:type,draft"}}}).passes,
+            "missing_if: fails when condition met");
+    require(run({{"type","pub"},{"draft_id","1"}},
+                {{"draft_id", {"missing_if:type,draft"}}}).passes,
+            "missing_if: passes when condition not met");
+
+    // missing_unless: must be absent unless other == value
+    require(!run({{"type","pub"},{"draft_id","1"}},
+                 {{"draft_id", {"missing_unless:type,draft"}}}).passes,
+            "missing_unless: fails when not excepted");
+    require(run({{"type","draft"},{"draft_id","1"}},
+                {{"draft_id", {"missing_unless:type,draft"}}}).passes,
+            "missing_unless: passes when excepted");
+}
+
+static void test_digits() {
+    std::cout << "--- digits / digits_between ---\n";
+    require(run({{"pin","1234"}}, {{"pin", {"digits:4"}}}).passes, "digits:4 exact match");
+    require(!run({{"pin","123"}}, {{"pin", {"digits:4"}}}).passes, "digits:4 too short fails");
+    require(!run({{"pin","12a4"}},{{"pin", {"digits:4"}}}).passes, "digits:4 non-digit fails");
+    require(run({{"code","12345"}}, {{"code", {"digits_between:3,6"}}}).passes, "digits_between pass");
+    require(!run({{"code","12"}},   {{"code", {"digits_between:3,6"}}}).passes, "digits_between too short");
+}
+
+static void test_gt_gte_lt_lte() {
+    std::cout << "--- gt / gte / lt / lte ---\n";
+    require(run({{"x","10"}},  {{"x", {"gt:5"}}}).passes,  "gt: 10>5 passes");
+    require(!run({{"x","5"}},  {{"x", {"gt:5"}}}).passes,  "gt: 5>5 fails");
+    require(run({{"x","5"}},   {{"x", {"gte:5"}}}).passes, "gte: 5>=5 passes");
+    require(!run({{"x","4"}},  {{"x", {"gte:5"}}}).passes, "gte: 4>=5 fails");
+    require(run({{"x","3"}},   {{"x", {"lt:5"}}}).passes,  "lt: 3<5 passes");
+    require(!run({{"x","5"}},  {{"x", {"lt:5"}}}).passes,  "lt: 5<5 fails");
+    require(run({{"x","5"}},   {{"x", {"lte:5"}}}).passes, "lte: 5<=5 passes");
+    require(!run({{"x","6"}},  {{"x", {"lte:5"}}}).passes, "lte: 6<=5 fails");
+}
+
+static void test_ip_uuid_hex() {
+    std::cout << "--- ip / ipv4 / ipv6 / uuid / hex_color / mac_address ---\n";
+    require(run({{"addr","192.168.1.1"}},  {{"addr", {"ip"}}}).passes,   "ip: v4 passes");
+    require(run({{"addr","::1"}},          {{"addr", {"ip"}}}).passes,   "ip: v6 loopback passes");
+    require(!run({{"addr","999.1.1.1"}},   {{"addr", {"ip"}}}).passes,   "ip: bad v4 fails");
+    require(run({{"a","10.0.0.1"}},        {{"a", {"ipv4"}}}).passes,    "ipv4: valid");
+    require(!run({{"a","::1"}},            {{"a", {"ipv4"}}}).passes,    "ipv4: v6 fails");
+    require(run({{"a","::1"}},             {{"a", {"ipv6"}}}).passes,    "ipv6: loopback");
+    require(!run({{"a","192.168.1.1"}},    {{"a", {"ipv6"}}}).passes,    "ipv6: v4 fails");
+
+    std::string uuid = "550e8400-e29b-41d4-a716-446655440000";
+    require(run({{"id",uuid}}, {{"id", {"uuid"}}}).passes, "uuid: valid");
+    require(!run({{"id","not-a-uuid"}}, {{"id", {"uuid"}}}).passes, "uuid: invalid fails");
+
+    require(run({{"c","#fff"}},    {{"c", {"hex_color"}}}).passes, "hex_color: #RGB");
+    require(run({{"c","#aabbcc"}}, {{"c", {"hex_color"}}}).passes, "hex_color: #RRGGBB");
+    require(!run({{"c","#xyz"}},   {{"c", {"hex_color"}}}).passes, "hex_color: bad fails");
+
+    require(run({{"m","AA:BB:CC:DD:EE:FF"}}, {{"m", {"mac_address"}}}).passes, "mac: colon format");
+    require(run({{"m","aa-bb-cc-dd-ee-ff"}}, {{"m", {"mac_address"}}}).passes, "mac: dash format");
+    require(!run({{"m","AA:BB:CC:DD:EE"}},   {{"m", {"mac_address"}}}).passes, "mac: too short fails");
+}
+
+static void test_json_ascii_case() {
+    std::cout << "--- json / ascii / lowercase / uppercase ---\n";
+    require(run({{"j","{\"a\":1}"}},    {{"j", {"json"}}}).passes, "json: object passes");
+    require(run({{"j","[1,2,3]"}},      {{"j", {"json"}}}).passes, "json: array passes");
+    require(!run({{"j","not json"}},    {{"j", {"json"}}}).passes, "json: plaintext fails");
+
+    require(run({{"s","hello world"}},  {{"s", {"ascii"}}}).passes, "ascii: printable ASCII passes");
+    require(!run({{"s","\x80\x81"}},    {{"s", {"ascii"}}}).passes, "ascii: non-ASCII fails");
+
+    require(run({{"s","hello"}},        {{"s", {"lowercase"}}}).passes, "lowercase: pass");
+    require(!run({{"s","Hello"}},       {{"s", {"lowercase"}}}).passes, "lowercase: fail");
+    require(run({{"s","HELLO"}},        {{"s", {"uppercase"}}}).passes, "uppercase: pass");
+    require(!run({{"s","Hello"}},       {{"s", {"uppercase"}}}).passes, "uppercase: fail");
+}
+
+static void test_misc_rules() {
+    std::cout << "--- multiple_of / doesnt_start_with / doesnt_end_with / password / date ---\n";
+    require(run({{"n","12"}},   {{"n", {"multiple_of:4"}}}).passes, "multiple_of:4 pass");
+    require(!run({{"n","13"}},  {{"n", {"multiple_of:4"}}}).passes, "multiple_of:4 fail");
+
+    require(run({{"s","world"}},        {{"s", {"doesnt_start_with:hello"}}}).passes, "doesnt_start_with: pass");
+    require(!run({{"s","hello world"}}, {{"s", {"doesnt_start_with:hello"}}}).passes, "doesnt_start_with: fail");
+    require(run({{"s","hello"}},        {{"s", {"doesnt_end_with:world"}}}).passes, "doesnt_end_with: pass");
+    require(!run({{"s","hello world"}}, {{"s", {"doesnt_end_with:world"}}}).passes, "doesnt_end_with: fail");
+
+    require(run({{"p","12345678"}},  {{"p", {"password"}}}).passes, "password: 8+ chars pass");
+    require(!run({{"p","1234567"}},  {{"p", {"password"}}}).passes, "password: 7 chars fail");
+
+    require(run({{"d","2024-01-15"}}, {{"d", {"date"}}}).passes, "date: YYYY-MM-DD pass");
+    require(!run({{"d","01/15/2024"}},{{"d", {"date"}}}).passes, "date: wrong format fail");
+}
 int main() {
     test_required();
     test_nullable();
@@ -243,7 +426,20 @@ int main() {
     test_validated_output();
     test_validated_throws();
     test_size_minmax_digits();
+    test_accepted_declined();
+    test_bail();
+    test_required_conditional();
+    test_prohibited();
+    test_missing();
+    test_digits();
+    test_gt_gte_lt_lte();
+    test_ip_uuid_hex();
+    test_json_ascii_case();
+    test_misc_rules();
 
     std::cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed > 0 ? 1 : 0;
 }
+
+// ---- New rules added 2026-12-01 ----------------------------------------
+

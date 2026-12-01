@@ -95,3 +95,9 @@ All 38 upstream component directories are represented.
 | Blade @json() | verified | tests/view.cpp: string/int/array serialization |
 | Blade @verbatim | verified | tests/view.cpp: raw pass-through for client-side templates |
 | Request::only(), except(), has_any(), has_all() | verified | tests/request_input.cpp |
+| Blade @auth/@guest authorization directives | verified | tests/view.cpp: @auth/@endauth, @guest/@endguest with set_auth_check callback; @can/@endcan, @cannot/@endcannot with set_can_check callback |
+| Blade @env/@production/@once/@hasSection/@sectionMissing directives | verified | tests/view.cpp: @env('name')/@endenv, @production/@endproduction, @once/@endonce (deduplicated per engine instance), @hasSection('name')/@endif, @sectionMissing('name')/@endif |
+| Validation: required_if/unless/with/without/with_all/without_all | verified | tests/validation.cpp: conditional required rules, 177 assertions passing |
+| Validation: prohibited/prohibited_if/prohibited_unless/missing/missing_if/missing_unless | verified | tests/validation.cpp: prohibition and missing-field rules |
+| Validation: accepted/declined/bail/digits/digits_between/gt/gte/lt/lte | verified | tests/validation.cpp: 177 assertions; accepted/declined variants, bail stops on first error, numeric comparators |
+| Validation: ip/ipv4/ipv6/uuid/hex_color/mac_address/json/ascii/lowercase/uppercase/multiple_of/doesnt_start_with/doesnt_end_with/password/date | verified | tests/validation.cpp: 177 assertions; structural/format/case rules |

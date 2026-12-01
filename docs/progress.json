@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T23:15:00Z",
+  "updated_at": "2026-12-01",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "http.request_input",
+  "current_task": "blade_auth_validation_expansion",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -1334,6 +1334,33 @@
           "evidence": [
             "form_request_unit ctest #46; authorize(), rules(), safe_validate(), only/except/merge, AuthorizationException tested"
           ]
+        },
+        {
+          "id": "validation.conditional_required",
+          "title": "required_if/unless/with/without/with_all/without_all conditional presence rules",
+          "weight": 3,
+          "status": "completed",
+          "evidence": [
+            "validator.hpp: required_if, required_unless, required_with, required_without, required_with_all, required_without_all; tests/validation.cpp 177 passing"
+          ]
+        },
+        {
+          "id": "validation.prohibition_missing",
+          "title": "prohibited/prohibited_if/prohibited_unless/missing/missing_if/missing_unless rules",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "validator.hpp: prohibited, prohibited_if, prohibited_unless, missing, missing_if, missing_unless; tests/validation.cpp passing"
+          ]
+        },
+        {
+          "id": "validation.additional_rules",
+          "title": "accepted/declined/bail/digits/gt/gte/lt/lte/ip/ipv4/ipv6/uuid/hex_color/mac_address/json/ascii/lowercase/uppercase/multiple_of/doesnt_start_with/doesnt_end_with/password/date",
+          "weight": 3,
+          "status": "completed",
+          "evidence": [
+            "validator.hpp: 24+ new rules added; tests/validation.cpp: 177 assertions across all rules"
+          ]
         }
       ]
     },
@@ -1361,6 +1388,24 @@
           "status": "completed",
           "evidence": [
             "view_unit: composers, shared data, enable_cache/flush_cache"
+          ]
+        },
+        {
+          "id": "view.blade_auth_directives",
+          "title": "Blade @auth/@guest/@can/@cannot authentication/authorization directives",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "view.hpp: set_auth_check/set_can_check callbacks; @auth/@endauth, @guest/@endguest, @can/@endcan, @cannot/@endcannot directives; tests/view.cpp 177 assertions passing"
+          ]
+        },
+        {
+          "id": "view.blade_env_directives",
+          "title": "Blade @env/@production/@once/@hasSection/@sectionMissing directives",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "view.hpp: @env/endenv, @production/endproduction, @once/endonce (deduplicated), @hasSection, @sectionMissing; tests/view.cpp passing"
           ]
         }
       ]

@@ -16,6 +16,22 @@
 //   @endforelse           End forelse
 //   @unless(expr)         Renders block when expr is falsy (inverse @if)
 //   @endunless            End unless
+//   @auth                 Render block when user is authenticated (requires set_auth_check)
+//   @endauth              End @auth block
+//   @guest                Render block when user is NOT authenticated
+//   @endguest             End @guest block
+//   @can('ability')       Render block when user can perform ability (requires set_can_check)
+//   @endcan               End @can block
+//   @cannot('ability')    Render block when user cannot perform ability
+//   @endcannot            End @cannot block
+//   @env('name')          Render block when APP_ENV matches the given environment name
+//   @endenv               End @env block
+//   @production           Render block when APP_ENV == "production"
+//   @endproduction        End @production block
+//   @once                 Render block only once per engine instance (deduplicated)
+//   @endonce              End @once block
+//   @hasSection('name')   Render block when a named section has been defined
+//   @sectionMissing('name') Render block when a named section has NOT been defined
 //   @json($var)           JSON-encode a variable (safe for embedding in JS)
 //   @verbatim             Pass content through without Blade processing
 //   @endverbatim          End verbatim block
@@ -55,6 +71,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -190,6 +207,20 @@ class Engine {
     // Write all templates in template_dir() to a file cache directory.
     void precompile(const std::filesystem::path &cache_dir) const;
 
+    // ---- Auth / authorization callbacks ------------------------------------
+    // Set a callback used by @auth/@guest to check authentication state.
+    void set_auth_check(std::function<bool()> fn) { auth_check_ = std::move(fn); }
+
+    // Set a callback used by @can/@cannot to check authorization.
+    // The ability name is passed as the argument.
+    void set_can_check(std::function<bool(std::string_view)> fn) {
+        can_check_ = std::move(fn);
+    }
+
+    // ---- @once state -------------------------------------------------------
+    // Reset the set of already-rendered @once blocks (call between requests).
+    void reset_once() const { once_rendered_.clear(); }
+
   private:
     std::filesystem::path template_dir_;
     std::string extension_ = ".blade.html";
@@ -197,6 +228,9 @@ class Engine {
     TemplateMap shared_;
     bool cache_enabled_{false};
     mutable std::map<std::string, std::string, std::less<>> template_cache_;
+    std::function<bool()> auth_check_;
+    std::function<bool(std::string_view)> can_check_;
+    mutable std::set<std::string> once_rendered_;
 
     std::string load_template(std::string_view name) const;
     void apply_composers(std::string_view name, TemplateMap &vars) const;

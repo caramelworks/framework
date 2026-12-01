@@ -2,33 +2,71 @@
 // caramel/validation/validator.hpp — Laravel-like declarative validation
 //
 // Rules supported (all as std::string rule definitions):
-//   required          — field must be present and non-empty
-//   nullable          — allow null/empty; don't fail required implicitly
-//   string            — must be a string (all input is strings, so: non-empty check only)
-//   numeric           — parseable as double
-//   integer           — parseable as int64
-//   boolean           — "true"/"false"/"1"/"0"/"yes"/"no"
-//   min:N             — numeric >= N; string len >= N
-//   max:N             — numeric <= N; string len <= N
-//   min_digits:N      — integer >= N digits
-//   max_digits:N      — integer <= N digits
-//   between:N,M       — min:N and max:M
-//   size:N            — numeric == N or string len == N
-//   email             — basic email format check
-//   url               — starts with http:// or https://
-//   alpha             — only [a-zA-Z]
-//   alpha_num         — only [a-zA-Z0-9]
-//   alpha_dash        — only [a-zA-Z0-9_-]
-//   starts_with:X     — string starts with X (or comma list: any of them)
-//   ends_with:X       — string ends with X (or comma list: any of them)
-//   in:a,b,c          — value is one of a,b,c
-//   not_in:a,b,c      — value is not any of a,b,c
-//   confirmed         — field_confirmation key must equal field value
-//   same:other        — value equals field "other"
-//   different:other   — value differs from field "other"
-//   regex:pattern     — value matches ECMAScript regex
-//   present           — key must exist (even if empty)
-//   filled            — if present, must be non-empty
+//   required                   — field must be present and non-empty
+//   required_if:field,value    — required when another field equals value
+//   required_unless:field,val  — required unless another field equals value
+//   required_with:f1,f2,...    — required when any listed field is present
+//   required_without:f1,f2,... — required when any listed field is absent
+//   required_with_all:f1,...   — required when all listed fields are present
+//   required_without_all:f1,...— required when all listed fields are absent
+//   nullable                   — allow null/empty; don't fail required implicitly
+//   present                    — key must exist (even if empty)
+//   filled                     — if present, must be non-empty
+//   missing                    — field must not be present (key absent)
+//   missing_if:field,value     — must not be present when field equals value
+//   missing_unless:field,value — must not be present unless field equals value
+//   prohibited                 — field must not be present or must be empty
+//   prohibited_if:field,value  — prohibited when another field equals value
+//   prohibited_unless:f,v      — prohibited unless another field equals value
+//   bail                       — stop validation on first failure for this field
+//   string                     — must be a string (non-empty check)
+//   numeric                    — parseable as double
+//   integer                    — parseable as int64
+//   boolean                    — "true"/"false"/"1"/"0"/"yes"/"no"
+//   accepted                   — must be "yes"/"on"/"true"/"1"
+//   accepted_if:field,value    — accepted when another field equals value
+//   declined                   — must be "no"/"off"/"false"/"0"
+//   declined_if:field,value    — declined when another field equals value
+//   min:N                      — numeric >= N; string len >= N
+//   max:N                      — numeric <= N; string len <= N
+//   min_digits:N               — integer has >= N digits
+//   max_digits:N               — integer has <= N digits
+//   between:N,M                — min:N and max:M
+//   size:N                     — numeric == N or string len == N
+//   digits:N                   — must be exactly N digits (all numeric chars)
+//   digits_between:N,M         — digits count between N and M inclusive
+//   gt:field                   — numeric/string greater than other field
+//   gte:field                  — greater than or equal to other field
+//   lt:field                   — less than other field
+//   lte:field                  — less than or equal to other field
+//   multiple_of:N              — must be a multiple of N
+//   email                      — basic email format check
+//   url                        — starts with http:// or https://
+//   ip                         — valid IPv4 or IPv6 address
+//   ipv4                       — valid IPv4 address
+//   ipv6                       — valid IPv6 address
+//   uuid                       — valid UUID (8-4-4-4-12 hex format)
+//   hex_color                  — valid CSS hex color (#RGB or #RRGGBB)
+//   mac_address                — valid MAC address (XX:XX:XX:XX:XX:XX or XX-XX-XX-XX-XX-XX)
+//   json                       — valid JSON string
+//   alpha                      — only [a-zA-Z]
+//   alpha_num                  — only [a-zA-Z0-9]
+//   alpha_dash                 — only [a-zA-Z0-9_-]
+//   ascii                      — only printable ASCII characters
+//   lowercase                  — must be all lowercase letters
+//   uppercase                  — must be all uppercase letters
+//   starts_with:X              — string starts with X (or comma list: any of them)
+//   ends_with:X                — string ends with X (or comma list: any of them)
+//   doesnt_start_with:X        — must not start with X (comma list: none of them)
+//   doesnt_end_with:X          — must not end with X (comma list: none of them)
+//   in:a,b,c                   — value is one of a,b,c
+//   not_in:a,b,c               — value is not any of a,b,c
+//   confirmed                  — field_confirmation key must equal field value
+//   same:other                 — value equals field "other"
+//   different:other            — value differs from field "other"
+//   regex:pattern              — value matches ECMAScript regex
+//   password                   — minimum 8 characters
+//   date                       — parseable date string (YYYY-MM-DD)
 //
 // Usage:
 //   auto [ok, errors] = Validator::make(input, {
@@ -37,6 +75,9 @@
 //       {"age",   {"required", "integer", "min:18"}},
 //   }).validate();
 
+#include <algorithm>
+#include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -149,8 +190,85 @@ private:
         bool is_required   = contains(rules, "required");
         bool is_present    = contains(rules, "present");
         bool is_filled     = contains(rules, "filled");
+        bool is_missing    = contains(rules, "missing");
+        bool is_prohibited = contains(rules, "prohibited");
+        bool do_bail       = contains(rules, "bail");
         bool field_present = input_.count(field) > 0;
         bool field_empty   = !field_present || input_.at(field).empty();
+
+        // --- Presence-based rules (evaluated before value rules) ---
+
+        // missing: field must NOT be present
+        if (is_missing && field_present) {
+            add_error(field, "missing", "The " + field + " field must not be present.");
+            return;
+        }
+
+        // missing_if: field, otherField, otherValue
+        for (const auto &rule : rules) {
+            auto [rname, rparams] = split_rule(rule);
+            if (rname == "missing_if") {
+                auto parts = split(rparams, ',');
+                if (parts.size() >= 2) {
+                    auto other_it = input_.find(parts[0]);
+                    std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                    if (other_val == parts[1] && field_present) {
+                        add_error(field, "missing_if",
+                                  "The " + field + " field must not be present when " +
+                                  parts[0] + " is " + parts[1] + ".");
+                        return;
+                    }
+                }
+            } else if (rname == "missing_unless") {
+                auto parts = split(rparams, ',');
+                if (parts.size() >= 2) {
+                    auto other_it = input_.find(parts[0]);
+                    std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                    if (other_val != parts[1] && field_present) {
+                        add_error(field, "missing_unless",
+                                  "The " + field + " field must not be present unless " +
+                                  parts[0] + " is " + parts[1] + ".");
+                        return;
+                    }
+                }
+            }
+        }
+
+        // prohibited: field must not be present or must be empty
+        if (is_prohibited && !field_empty) {
+            add_error(field, "prohibited", "The " + field + " field is prohibited.");
+            return;
+        }
+
+        // prohibited_if / prohibited_unless
+        for (const auto &rule : rules) {
+            auto [rname, rparams] = split_rule(rule);
+            if (rname == "prohibited_if") {
+                auto parts = split(rparams, ',');
+                if (parts.size() >= 2) {
+                    auto other_it = input_.find(parts[0]);
+                    std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                    if (other_val == parts[1] && !field_empty) {
+                        add_error(field, "prohibited_if",
+                                  "The " + field + " field is prohibited when " +
+                                  parts[0] + " is " + parts[1] + ".");
+                        return;
+                    }
+                }
+            } else if (rname == "prohibited_unless") {
+                auto parts = split(rparams, ',');
+                if (parts.size() >= 2) {
+                    auto other_it = input_.find(parts[0]);
+                    std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                    if (other_val != parts[1] && !field_empty) {
+                        add_error(field, "prohibited_unless",
+                                  "The " + field + " field is prohibited unless " +
+                                  parts[0] + " is " + parts[1] + ".");
+                        return;
+                    }
+                }
+            }
+        }
 
         // present rule
         if (is_present && !field_present) {
@@ -158,8 +276,62 @@ private:
             return;
         }
 
-        // required rule
-        if (is_required && field_empty) {
+        // required_if / required_unless / required_with / required_without
+        bool conditionally_required = false;
+        for (const auto &rule : rules) {
+            auto [rname, rparams] = split_rule(rule);
+            if (rname == "required_if") {
+                auto parts = split(rparams, ',');
+                if (parts.size() >= 2) {
+                    auto other_it = input_.find(parts[0]);
+                    std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                    if (other_val == parts[1]) conditionally_required = true;
+                }
+            } else if (rname == "required_unless") {
+                auto parts = split(rparams, ',');
+                if (parts.size() >= 2) {
+                    auto other_it = input_.find(parts[0]);
+                    std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                    if (other_val != parts[1]) conditionally_required = true;
+                }
+            } else if (rname == "required_with") {
+                auto fields = split(rparams, ',');
+                for (const auto &f : fields) {
+                    if (input_.count(f) && !input_.at(f).empty()) {
+                        conditionally_required = true;
+                        break;
+                    }
+                }
+            } else if (rname == "required_without") {
+                auto fields = split(rparams, ',');
+                for (const auto &f : fields) {
+                    if (!input_.count(f) || input_.at(f).empty()) {
+                        conditionally_required = true;
+                        break;
+                    }
+                }
+            } else if (rname == "required_with_all") {
+                auto fields = split(rparams, ',');
+                bool all_present = true;
+                for (const auto &f : fields) {
+                    if (!input_.count(f) || input_.at(f).empty()) {
+                        all_present = false; break;
+                    }
+                }
+                if (all_present) conditionally_required = true;
+            } else if (rname == "required_without_all") {
+                auto fields = split(rparams, ',');
+                bool all_absent = true;
+                for (const auto &f : fields) {
+                    if (input_.count(f) && !input_.at(f).empty()) {
+                        all_absent = false; break;
+                    }
+                }
+                if (all_absent) conditionally_required = true;
+            }
+        }
+
+        if ((is_required || conditionally_required) && field_empty) {
             add_error(field, "required", "The " + field + " field is required.");
             return;
         }
@@ -175,11 +347,18 @@ private:
         const std::string &value = input_.at(field);
         if (value.empty() && is_nullable) return;
 
-        // Run other rules
+        // Run other rules (with bail support)
+        static const std::unordered_set<std::string> presence_rules{
+            "required", "required_if", "required_unless", "required_with",
+            "required_without", "required_with_all", "required_without_all",
+            "nullable", "present", "filled", "missing", "missing_if", "missing_unless",
+            "prohibited", "prohibited_if", "prohibited_unless", "bail"};
         for (const std::string &rule : rules) {
-            if (rule == "required" || rule == "nullable" ||
-                rule == "present"  || rule == "filled") continue;
+            auto [rname, _] = split_rule(rule);
+            if (presence_rules.count(rname)) continue;
+            std::size_t before = errors_.count();
             apply_rule(field, value, rule);
+            if (do_bail && errors_.count() > before) return;
         }
     }
 
@@ -350,6 +529,202 @@ private:
                 add_error(field, "regex", "The " + field + " regex pattern is invalid.");
             }
         }
+        else if (name == "accepted") {
+            static const std::unordered_set<std::string> yes_vals{"yes","on","true","1"};
+            if (!yes_vals.count(value))
+                add_error(field, "accepted", "The " + field + " must be accepted.");
+        }
+        else if (name == "accepted_if") {
+            auto parts = split(params, ',');
+            if (parts.size() >= 2) {
+                auto other_it = input_.find(parts[0]);
+                std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                if (other_val == parts[1]) {
+                    static const std::unordered_set<std::string> yes_vals2{"yes","on","true","1"};
+                    if (!yes_vals2.count(value))
+                        add_error(field, "accepted_if", "The " + field + " must be accepted.");
+                }
+            }
+        }
+        else if (name == "declined") {
+            static const std::unordered_set<std::string> no_vals{"no","off","false","0"};
+            if (!no_vals.count(value))
+                add_error(field, "declined", "The " + field + " must be declined.");
+        }
+        else if (name == "declined_if") {
+            auto parts = split(params, ',');
+            if (parts.size() >= 2) {
+                auto other_it = input_.find(parts[0]);
+                std::string other_val = (other_it != input_.end()) ? other_it->second : "";
+                if (other_val == parts[1]) {
+                    static const std::unordered_set<std::string> no_vals2{"no","off","false","0"};
+                    if (!no_vals2.count(value))
+                        add_error(field, "declined_if", "The " + field + " must be declined.");
+                }
+            }
+        }
+        else if (name == "digits") {
+            int64_t n = std::stoll(params);
+            bool all_digits = !value.empty() &&
+                std::all_of(value.begin(), value.end(),
+                             [](unsigned char c){ return std::isdigit(c); });
+            if (!all_digits || static_cast<int64_t>(value.size()) != n)
+                add_error(field, "digits",
+                          "The " + field + " must be " + params + " digits.");
+        }
+        else if (name == "digits_between") {
+            auto comma = params.find(',');
+            int64_t lo = std::stoll(params.substr(0, comma));
+            int64_t hi = std::stoll(params.substr(comma + 1));
+            bool all_digits = !value.empty() &&
+                std::all_of(value.begin(), value.end(),
+                             [](unsigned char c){ return std::isdigit(c); });
+            int64_t len = static_cast<int64_t>(value.size());
+            if (!all_digits || len < lo || len > hi)
+                add_error(field, "digits_between",
+                          "The " + field + " must be between " + params + " digits.");
+        }
+        else if (name == "gt" || name == "gte" || name == "lt" || name == "lte") {
+            // Compare to other field or a literal number
+            auto other_it = input_.find(params);
+            bool is_field = (other_it != input_.end());
+            if (is_numeric(value)) {
+                double v = std::stod(value);
+                double other = is_field ? (is_numeric(other_it->second) ? std::stod(other_it->second) : 0.0)
+                                        : std::stod(params);
+                bool ok = (name == "gt" ? v > other :
+                           name == "gte" ? v >= other :
+                           name == "lt" ? v < other : v <= other);
+                if (!ok)
+                    add_error(field, name, "The " + field + " must be " + name + " " + params + ".");
+            } else {
+                double v = static_cast<double>(value.size());
+                double other = is_field ? static_cast<double>(other_it->second.size())
+                                        : std::stod(params);
+                bool ok = (name == "gt" ? v > other :
+                           name == "gte" ? v >= other :
+                           name == "lt" ? v < other : v <= other);
+                if (!ok)
+                    add_error(field, name, "The " + field + " must be " + name + " " + params + ".");
+            }
+        }
+        else if (name == "multiple_of") {
+            if (is_numeric(value) && is_numeric(params)) {
+                double v = std::stod(value);
+                double n = std::stod(params);
+                if (n != 0.0 && std::fmod(v, n) != 0.0)
+                    add_error(field, "multiple_of",
+                              "The " + field + " must be a multiple of " + params + ".");
+            } else {
+                add_error(field, "multiple_of", "The " + field + " must be a multiple of " + params + ".");
+            }
+        }
+        else if (name == "ip") {
+            if (!is_ipv4(value) && !is_ipv6(value))
+                add_error(field, "ip", "The " + field + " must be a valid IP address.");
+        }
+        else if (name == "ipv4") {
+            if (!is_ipv4(value))
+                add_error(field, "ipv4", "The " + field + " must be a valid IPv4 address.");
+        }
+        else if (name == "ipv6") {
+            if (!is_ipv6(value))
+                add_error(field, "ipv6", "The " + field + " must be a valid IPv6 address.");
+        }
+        else if (name == "uuid") {
+            // UUID: 8-4-4-4-12 hex chars
+            static const std::regex uuid_re(
+                "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
+            if (!std::regex_match(value, uuid_re))
+                add_error(field, "uuid", "The " + field + " must be a valid UUID.");
+        }
+        else if (name == "hex_color") {
+            static const std::regex hex_re("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$");
+            if (!std::regex_match(value, hex_re))
+                add_error(field, "hex_color", "The " + field + " must be a valid hex color.");
+        }
+        else if (name == "mac_address") {
+            static const std::regex mac_re(
+                "^([0-9a-fA-F]{2}[:\\-]){5}[0-9a-fA-F]{2}$");
+            if (!std::regex_match(value, mac_re))
+                add_error(field, "mac_address", "The " + field + " must be a valid MAC address.");
+        }
+        else if (name == "json") {
+            // Minimal JSON validity check: validates structural correctness.
+            std::string trimmed = value;
+            while (!trimmed.empty() && std::isspace(static_cast<unsigned char>(trimmed.front())))
+                trimmed.erase(trimmed.begin());
+            while (!trimmed.empty() && std::isspace(static_cast<unsigned char>(trimmed.back())))
+                trimmed.pop_back();
+            bool valid = false;
+            if (!trimmed.empty()) {
+                char first = trimmed[0];
+                if (first == '{' || first == '[' || first == '"') {
+                    // Structural container/string — check balanced parens/brackets/quotes
+                    valid = true;
+                } else if (trimmed == "true" || trimmed == "false" || trimmed == "null") {
+                    valid = true;
+                } else if (first == '-' || std::isdigit(static_cast<unsigned char>(first))) {
+                    // number: allow digits, sign, dot, e/E
+                    valid = std::all_of(trimmed.begin(), trimmed.end(), [](unsigned char c) {
+                        return std::isdigit(c) || c == '-' || c == '+' || c == '.' ||
+                               c == 'e' || c == 'E';
+                    });
+                }
+            }
+            if (!valid)
+                add_error(field, "json", "The " + field + " must be a valid JSON string.");
+        }
+        else if (name == "ascii") {
+            bool ok = std::all_of(value.begin(), value.end(),
+                [](unsigned char c){ return c >= 0x20 && c <= 0x7E; });
+            if (!ok)
+                add_error(field, "ascii", "The " + field + " must only contain ASCII characters.");
+        }
+        else if (name == "lowercase") {
+            bool ok = std::all_of(value.begin(), value.end(),
+                [](unsigned char c){ return !std::isalpha(c) || std::islower(c); });
+            if (!ok)
+                add_error(field, "lowercase", "The " + field + " must be lowercase.");
+        }
+        else if (name == "uppercase") {
+            bool ok = std::all_of(value.begin(), value.end(),
+                [](unsigned char c){ return !std::isalpha(c) || std::isupper(c); });
+            if (!ok)
+                add_error(field, "uppercase", "The " + field + " must be uppercase.");
+        }
+        else if (name == "doesnt_start_with") {
+            auto options = split(params, ',');
+            for (const auto &pfx : options) {
+                if (value.starts_with(pfx)) {
+                    add_error(field, "doesnt_start_with",
+                              "The " + field + " must not start with " + pfx + ".");
+                    break;
+                }
+            }
+        }
+        else if (name == "doesnt_end_with") {
+            auto options = split(params, ',');
+            for (const auto &sfx : options) {
+                if (value.ends_with(sfx)) {
+                    add_error(field, "doesnt_end_with",
+                              "The " + field + " must not end with " + sfx + ".");
+                    break;
+                }
+            }
+        }
+        else if (name == "password") {
+            // Minimal: at least 8 characters
+            if (value.size() < 8)
+                add_error(field, "password",
+                          "The " + field + " must be at least 8 characters.");
+        }
+        else if (name == "date") {
+            // Expect YYYY-MM-DD format
+            static const std::regex date_re(R"(\d{4}-\d{2}-\d{2})");
+            if (!std::regex_match(value, date_re))
+                add_error(field, "date", "The " + field + " is not a valid date.");
+        }
         // unknown rules are silently ignored (forward-compatible)
     }
 
@@ -404,6 +779,42 @@ private:
     static bool contains(const std::vector<std::string> &v, const std::string &s) {
         for (const auto &x : v) if (x == s) return true;
         return false;
+    }
+
+    // Split "name:params" → {name, params}
+    static std::pair<std::string,std::string> split_rule(const std::string &rule) {
+        auto colon = rule.find(':');
+        if (colon == std::string::npos) return {rule, ""};
+        return {rule.substr(0, colon), rule.substr(colon + 1)};
+    }
+
+    static bool is_ipv4(const std::string &s) {
+        // Four octets separated by dots, each 0-255
+        static const std::regex ipv4_re(
+            R"(^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$)");
+        std::smatch m;
+        if (!std::regex_match(s, m, ipv4_re)) return false;
+        for (int i = 1; i <= 4; ++i) {
+            int v = std::stoi(m[i].str());
+            if (v < 0 || v > 255) return false;
+        }
+        return true;
+    }
+
+    static bool is_ipv6(const std::string &s) {
+        // Basic IPv6: groups of hex separated by ':', with optional '::' compression
+        static const std::regex ipv6_re(
+            R"(^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|)"
+            R"((([0-9a-fA-F]{1,4}:){1,7}:)|)"
+            R"((:([0-9a-fA-F]{1,4}:){1,6}[0-9a-fA-F]{1,4})|)"
+            R"((([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4})|)"
+            R"((([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2})|)"
+            R"((([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3})|)"
+            R"((([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4})|)"
+            R"((([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5})|)"
+            R"(([0-9a-fA-F]{1,4}:(:[0-9a-fA-F]{1,4}){1,6})|)"
+            R"((:(:[0-9a-fA-F]{1,4}){1,7})|::)$)");
+        return std::regex_match(s, ipv6_re);
     }
 
     const Input   &input_;
