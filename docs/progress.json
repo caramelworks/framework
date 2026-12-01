@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:47:22Z",
+  "updated_at": "2026-12-01T19:49:42Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "broadcasting.channels",
-  "next_task": "contracts.contracts or testing.console_testing",
+  "current_task": "contracts.contracts or testing.console_testing",
+  "next_task": "auth.verification or http.uploads",
   "blockers": [],
   "test_results": [
     {
@@ -95,6 +95,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 55/55 (mail.queued_mail and notifications.queued_notifications added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 56/56 (broadcasting_unit added)"
     }
   ],
   "components": [
@@ -475,15 +479,19 @@
           "id": "broadcasting.channels",
           "title": "Channel authorization and event serialization",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "broadcasting_unit ctest; BroadcastChannel/PrivateChannel/PresenceChannel types; BroadcastableEvent concept; BroadcastManager::event/raw/channel(auth)/authorize; LogBroadcastDriver/NullBroadcastDriver/FakeBroadcastDriver; FakeBroadcast::assert_on/assert_event/assert_nothing_broadcast; pattern-based channel auth; 42 assertions passing"
+          ]
         },
         {
           "id": "broadcasting.drivers",
           "title": "Broadcast drivers, queued events and fakes",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "broadcasting_unit ctest; NullBroadcastDriver, LogBroadcastDriver, FakeBroadcastDriver; BroadcastDriver interface; all tested in broadcasting_unit"
+          ]
         }
       ]
     },
