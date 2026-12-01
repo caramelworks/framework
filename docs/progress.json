@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T22:45:00Z",
+  "updated_at": "2026-12-01T23:00:00Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "routing.named_url",
+  "current_task": "view.component_slot",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -139,6 +139,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 69/69 (routing_url_unit added: named route registration and url() generation)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 69/69 (view_unit: @component/@slot/@endslot/@endcomponent added)"
     }
   ],
   "components": [
@@ -1318,7 +1322,8 @@
             "src/view.cpp: Compiler: {{  }} HTML-escaped, {!!  !!} raw, {{-- comment --}} stripped; @if(expr)/@elseif/@else/@endif conditionals with negation/string-eq/numeric comparisons; @foreach( as )/@endforeach with nesting support; @include(name) sub-templates; @extends(layout)/@section(name)/@endsection/@yield(name,default) layout inheritance",
             "eval_expr: variable truthy, !var,  == \"str\",  != \"str\",  > N, empty(), isset(), dot-notation lookup (.name)",
             "html_escape: &, <, >, \", ' \u2192 HTML entities; template recursion depth guard (32)",
-            "tests/view.cpp: 25 assertions across 20 test groups; 36/36 ctest unit passing"
+            "tests/view.cpp: 25 assertions across 20 test groups; 36/36 ctest unit passing",
+            "@component / @slot / @endslot / @endcomponent added; default slot + named slots + outer scope variable access; tests/view.cpp covers components"
           ]
         },
         {

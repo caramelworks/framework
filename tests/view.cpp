@@ -306,6 +306,56 @@ int main() {
             caramel::view::View::set_engine(nullptr);
         }
 
+        // --- @component / @slot / @endslot / @endcomponent ---
+        {
+            TmpViews tv;
+            // Component template: uses $slot and named slot $title
+            tv.write("components.alert",
+                "<div class=\"alert\">"
+                "  <h3>{{ $title }}</h3>"
+                "  {!! $slot !!}"
+                "</div>");
+            caramel::view::Engine eng(tv.dir);
+
+            // Basic component with default slot only
+            tv.write("page1",
+                "@component('components.alert')\n"
+                "  Some <b>content</b>.\n"
+                "@endcomponent\n");
+            auto o1 = eng.render("page1");
+            require(o1.find("Some <b>content</b>.") != std::string::npos,
+                    "component: default slot content rendered");
+
+            // Component with named slot
+            tv.write("page2",
+                "@component('components.alert')\n"
+                "  @slot('title')\n"
+                "    My Title\n"
+                "  @endslot\n"
+                "  Body text.\n"
+                "@endcomponent\n");
+            auto o2 = eng.render("page2");
+            require(o2.find("My Title") != std::string::npos,
+                    "component: named slot $title rendered");
+            require(o2.find("Body text.") != std::string::npos,
+                    "component: default slot alongside named slot");
+
+            // Component with nested variable from outer scope
+            tv.write("page3",
+                "@component('components.alert')\n"
+                "  @slot('title')\n"
+                "    {{ $heading }}\n"
+                "  @endslot\n"
+                "  Hi {{ $name }}.\n"
+                "@endcomponent\n");
+            auto o3 = eng.render("page3",
+                caramel::view::data({{"heading", "Alert"}, {"name", "Alice"}}));
+            require(o3.find("Alert") != std::string::npos,
+                    "component: slot can access outer scope vars");
+            require(o3.find("Alice") != std::string::npos,
+                    "component: default slot accesses outer scope");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {

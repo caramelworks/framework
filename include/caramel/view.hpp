@@ -17,6 +17,11 @@
 //   @endsection           End section
 //   @yield('name')        Output section content (used in layouts)
 //   @yield('name','default') Output section or default
+//   @component('name')       Render a reusable component template
+//   @slot('name')            Define a named slot within a component body
+//   @endslot                 End a named slot
+//   @endcomponent            End a component block
+//                            Default slot content (outside @slot) is {{ $slot }}
 //
 // Template data model: nested string/bool/number/array/map values.
 #include <filesystem>

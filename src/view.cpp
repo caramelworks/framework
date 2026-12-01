@@ -348,6 +348,82 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
                     std::map<std::string, std::string, std::less<>> child_sections;
                     emit(compile(sub_tmpl, vars, child_sections, depth + 1));
                 }
+            } else if (dir_name == "component") {
+                // @component('name') ... @slot('x')..@endslot ... @endcomponent
+                // 1. Find matching @endcomponent, tracking nesting.
+                auto body_start = src;
+                int nest = 1;
+                std::string_view cur = src;
+                while (!cur.empty() && nest > 0) {
+                    auto cp = cur.find("@component");
+                    auto ep = cur.find("@endcomponent");
+                    if (ep == std::string_view::npos)
+                        throw ViewError("@component without @endcomponent");
+                    if (cp != std::string_view::npos && cp < ep) {
+                        cur.remove_prefix(cp + 10); ++nest;
+                    } else {
+                        cur.remove_prefix(ep + 13); --nest;
+                    }
+                }
+                std::string_view body = body_start.substr(
+                    0, body_start.size() - cur.size() -
+                       std::string_view("@endcomponent").size());
+                src = cur;
+                if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
+
+                if (is_active()) {
+                    // 2. Parse component name (first arg before optional comma).
+                    auto comma_pos = args.find(',');
+                    std::string comp_name = unquote(comma_pos == std::string::npos
+                        ? args : std::string_view(args).substr(0, comma_pos));
+                    // 3. Extract named @slot blocks; remainder is $slot.
+                    TemplateMap slot_vars;
+                    std::string default_slot;
+                    std::string_view bv = body;
+                    while (!bv.empty()) {
+                        auto sp = bv.find("@slot(");
+                        if (sp == std::string_view::npos) {
+                            default_slot += bv;
+                            break;
+                        }
+                        default_slot += bv.substr(0, sp);
+                        bv.remove_prefix(sp + 6); // skip "@slot("
+                        // Read slot name
+                        std::string sname;
+                        while (!bv.empty() && bv[0] != ')') { sname += bv[0]; bv.remove_prefix(1); }
+                        if (!bv.empty()) bv.remove_prefix(1); // skip ')'
+                        if (!bv.empty() && bv[0] == '\n') bv.remove_prefix(1);
+                        sname = unquote(sname);
+                        // Collect until @endslot
+                        auto eslot_pos = bv.find("@endslot");
+                        if (eslot_pos == std::string_view::npos)
+                            throw ViewError("@slot without @endslot");
+                        std::string slot_content{bv.substr(0, eslot_pos)};
+                        bv.remove_prefix(eslot_pos + 8);
+                        if (!bv.empty() && bv[0] == '\n') bv.remove_prefix(1);
+                        // Pre-render the slot content in current context.
+                        std::map<std::string, std::string, std::less<>> sc2;
+                        slot_vars[sname] = TemplateData{compile(slot_content, vars, sc2, depth + 1)};
+                    }
+                    // Pre-render the default slot content.
+                    std::map<std::string, std::string, std::less<>> sc3;
+                    slot_vars["slot"] = TemplateData{compile(default_slot, vars, sc3, depth + 1)};
+                    // 4. Render the component template.
+                    TemplateMap comp_vars = vars;
+                    for (auto &[k, v] : slot_vars) comp_vars[k] = std::move(v);
+                    auto comp_tmpl = load_template(comp_name);
+                    std::map<std::string, std::string, std::less<>> comp_secs;
+                    emit(compile(comp_tmpl, comp_vars, comp_secs, depth + 1));
+                }
+                continue;
+            } else if (dir_name == "endcomponent" || dir_name == "slot" || dir_name == "endslot") {
+                // Consumed by @component handler; unmatched occurrences are errors.
+                if (dir_name == "endcomponent")
+                    throw ViewError("@endcomponent without @component");
+                if (dir_name == "slot")
+                    throw ViewError("@slot outside @component");
+                // @endslot outside @slot is silently ignored (may appear in body parsing).
+                continue;
             } else if (dir_name == "if") {
                 bool cond = eval_expr(args, vars);
                 cond_stack.push_back({cond, cond});
