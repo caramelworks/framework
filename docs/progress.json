@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T20:07:27Z",
+  "updated_at": "2026-12-01T20:21:14Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "database.mysql or image.images",
-  "next_task": "infrastructure.portability_ci or infrastructure.benchmarks",
+  "current_task": "database.mysql or jsonschema.schema",
+  "next_task": "infrastructure.benchmarks or filesystem.remote",
   "blockers": [],
   "test_results": [
     {
@@ -160,8 +160,10 @@
           "id": "infrastructure.portability_ci",
           "title": "Linux/macOS continuous integration and sanitizer coverage",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            ".github/workflows/ci.yml; Linux GCC Release/ASan, Linux Clang, macOS 14 jobs; unit+integration test split"
+          ]
         },
         {
           "id": "infrastructure.benchmarks",
@@ -1074,8 +1076,10 @@
           "id": "reflection.metadata",
           "title": "Native callable/type metadata equivalents with documented differences",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/support/meta.hpp; type_name, FunctionTraits, ColumnDescriptor, reflect, json_encode; Model::to_json/to_array; tests/reflection.cpp 39/39"
+          ]
         }
       ]
     },

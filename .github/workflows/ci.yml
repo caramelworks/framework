@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  build-and-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux GCC (Release)
+            os: ubuntu-24.04
+            build_type: Release
+            cmake_extra: ""
+          - name: Linux GCC (ASan/UBSan)
+            os: ubuntu-24.04
+            build_type: RelWithDebInfo
+            cmake_extra: -DCARAMEL_SANITIZE=ON
+          - name: Linux Clang (Release)
+            os: ubuntu-24.04
+            build_type: Release
+            cmake_extra: -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+          - name: macOS (Release)
+            os: macos-14
+            build_type: Release
+            cmake_extra: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            libsqlite3-dev libssl-dev python3 ninja-build clang
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install sqlite openssl ninja
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DBUILD_TESTING=ON \
+            -G Ninja \
+            ${{ matrix.cmake_extra }}
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --parallel 4 -R "unit|example"
+        timeout-minutes: 10
+
+      - name: Integration tests
+        if: matrix.name == 'Linux GCC (Release)'
+        working-directory: build
+        run: ctest --output-on-failure -R "generated|hot_reload"
+        timeout-minutes: 10

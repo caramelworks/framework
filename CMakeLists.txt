@@ -264,6 +264,10 @@ if(BUILD_TESTING)
   target_link_libraries(contracts_unit PRIVATE caramel)
   add_test(NAME contracts_unit COMMAND contracts_unit)
 
+  add_executable(reflection_unit tests/reflection.cpp)
+  target_link_libraries(reflection_unit PRIVATE caramel)
+  add_test(NAME reflection_unit COMMAND reflection_unit)
+
   add_executable(broadcasting_unit tests/broadcasting.cpp)
   target_link_libraries(broadcasting_unit PRIVATE caramel)
   add_test(NAME broadcasting_unit COMMAND broadcasting_unit)

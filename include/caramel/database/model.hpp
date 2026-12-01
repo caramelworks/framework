@@ -2,6 +2,7 @@
 #include <caramel/database/connection.hpp>
 #include <caramel/database/query_builder.hpp>
 #include <caramel/database/row.hpp>
+#include <caramel/support/meta.hpp>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -99,9 +100,49 @@ class ModelBase {
     virtual std::string table_name() const = 0;
     virtual std::string primary_key() const { return "id"; }
 
+    // Serialize all attributes to a string-keyed map of JSON-encoded values.
+    std::unordered_map<std::string, std::string> to_array() const {
+        std::unordered_map<std::string, std::string> out;
+        for (const auto &[k, v] : attrs_.all())
+            out[k] = value_to_json(v);
+        return out;
+    }
+
+    // Serialize all attributes to a JSON object string.
+    std::string to_json() const {
+        std::string s = "{";
+        bool first = true;
+        for (const auto &[k, v] : attrs_.all()) {
+            if (!first) s += ',';
+            first = false;
+            s += meta::json_encode(k);
+            s += ':';
+            s += value_to_json(v);
+        }
+        s += '}';
+        return s;
+    }
+
   protected:
     AttributeMap attrs_;
     bool exists_ = false;
+
+  private:
+    static std::string value_to_json(const Value &v) {
+        return std::visit([](const auto &x) -> std::string {
+            using T = std::decay_t<decltype(x)>;
+            if constexpr (std::is_same_v<T, std::nullptr_t>)
+                return "null";
+            else if constexpr (std::is_same_v<T, int64_t>)
+                return meta::json_encode(x);
+            else if constexpr (std::is_same_v<T, double>)
+                return meta::json_encode(x);
+            else if constexpr (std::is_same_v<T, std::string>)
+                return meta::json_encode(x);
+            else // std::vector<uint8_t> blob — base64 would be ideal but keep simple
+                return "null";
+        }, v);
+    }
 };
 
 // ---------------------------------------------------------------------------
