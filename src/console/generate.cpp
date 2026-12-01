@@ -296,4 +296,143 @@ void make_test(const std::filesystem::path &root, const std::string &name) {
               << "  add_test(NAME " << name << " COMMAND " << name << ")\n";
 }
 
+void make_job(const std::filesystem::path &root, const std::string &name) {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto directory = fs::weakly_canonical(base / "app/Jobs");
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto path = directory / (name + ".hpp");
+    write_exclusive(path,
+        "#pragma once\n"
+        "#include <caramel/queue/queue.hpp>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    // Set any constructor arguments here.\n\n"
+        "    void handle() {\n"
+        "        // Execute the job logic here.\n"
+        "    }\n"
+        "};\n");
+    std::cout << "Created app/Jobs/" << name << ".hpp\n"
+              << "Dispatch with: app.make<caramel::Queue>().push(" << name << "{});\n";
+}
+
+void make_migration(const std::filesystem::path &root, const std::string &name) {
+    namespace fs = std::filesystem;
+    // name is a human migration description, e.g. "CreatePostsTable" or "add_title_to_posts"
+    // Allow underscores and alphanumeric; convert to class name
+    if (name.empty() ||
+        !std::ranges::all_of(name, [](char c) {
+            return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+                   (c >= '0' && c <= '9') || c == '_';
+        }))
+        throw std::invalid_argument("Migration name must contain only alphanumerics and underscores");
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto mig_dir = fs::weakly_canonical(base / "database/migrations");
+    const auto relative = mig_dir.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Migrations directory must stay inside the application");
+    std::time_t now = std::time(nullptr);
+    char ts[20];
+    std::strftime(ts, sizeof(ts), "%Y%m%d%H%M%S", std::gmtime(&now));
+    // Build class name: snake_case → CamelCase
+    std::string class_name;
+    bool next_upper = true;
+    for (char c : name) {
+        if (c == '_') { next_upper = true; }
+        else if (next_upper) { class_name += static_cast<char>(std::toupper(static_cast<unsigned char>(c))); next_upper = false; }
+        else { class_name += c; }
+    }
+    const std::string file_name = std::string(ts) + "_" + name;
+    const auto path = mig_dir / (file_name + ".hpp");
+    write_exclusive(path,
+        "#pragma once\n"
+        "#include <caramel/database/migration.hpp>\n\n"
+        "class " + class_name + " : public caramel::db::Migration {\n"
+        "  public:\n"
+        "    void up(caramel::db::Connection &conn) override {\n"
+        "        (void)conn;\n"
+        "        // Apply schema changes here.\n"
+        "    }\n"
+        "    void down(caramel::db::Connection &conn) override {\n"
+        "        (void)conn;\n"
+        "        // Reverse schema changes here.\n"
+        "    }\n"
+        "};\n");
+    std::cout << "Created database/migrations/" << file_name << ".hpp\n";
+}
+
+void make_policy(const std::filesystem::path &root, const std::string &name) {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto directory = fs::weakly_canonical(base / "app/Policies");
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto path = directory / (name + ".hpp");
+    // Strip trailing "Policy" for model name hint
+    std::string model = name;
+    if (model.size() > 6 && model.ends_with("Policy"))
+        model = model.substr(0, model.size() - 6);
+    write_exclusive(path,
+        "#pragma once\n"
+        "#include <caramel/auth/guard.hpp>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    // Return true if the authenticated user may perform the given action.\n"
+        "    bool view_any(const caramel::auth::Authenticatable &user) {\n"
+        "        (void)user;\n"
+        "        return true;\n"
+        "    }\n"
+        "    bool view(const caramel::auth::Authenticatable &user) {\n"
+        "        (void)user;\n"
+        "        return true;\n"
+        "    }\n"
+        "    bool create(const caramel::auth::Authenticatable &user) {\n"
+        "        (void)user;\n"
+        "        return true;\n"
+        "    }\n"
+        "    bool update(const caramel::auth::Authenticatable &user) {\n"
+        "        (void)user;\n"
+        "        return true;\n"
+        "    }\n"
+        "    bool destroy(const caramel::auth::Authenticatable &user) {\n"
+        "        (void)user;\n"
+        "        return false;\n"
+        "    }\n"
+        "};\n");
+    std::cout << "Created app/Policies/" << name << ".hpp\n"
+              << "Register with Gate: gate.policy<" << model << ", " << name << ">();\n";
+}
+
+void make_seeder(const std::filesystem::path &root, const std::string &name) {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto directory = fs::weakly_canonical(base / "database/seeders");
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto path = directory / (name + ".hpp");
+    write_exclusive(path,
+        "#pragma once\n"
+        "#include <caramel/database/factory.hpp>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    void run(caramel::db::Connection &conn) {\n"
+        "        (void)conn;\n"
+        "        // Insert seed data here.\n"
+        "    }\n"
+        "};\n");
+    std::cout << "Created database/seeders/" << name << ".hpp\n"
+              << "Register with DatabaseSeeder or run directly in db:seed.\n";
+}
+
 } // namespace caramel::console

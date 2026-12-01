@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Integration tests for caramel make:command, make:controller, make:model, make:middleware."""
+"""Integration tests for caramel make:* generators and config:cache / optimize commands."""
 import os
 import subprocess
 import sys
@@ -160,6 +160,119 @@ def test_duplicate_file():
     print("PASS: duplicate file rejected")
 
 
+# ---------------------------------------------------------------------------
+# make:job
+# ---------------------------------------------------------------------------
+def test_make_job():
+    with tempfile.TemporaryDirectory() as tmp:
+        app = create_app(tmp)
+        result = run([CARAMEL, "--app", app, "make:job", "SendWelcomeEmail"])
+        assert result.returncode == 0, result.stderr
+        path = os.path.join(app, "app/Jobs/SendWelcomeEmail.hpp")
+        check_file(path,
+                   "class SendWelcomeEmail",
+                   "#include <caramel/queue/queue.hpp>",
+                   "void handle()")
+    print("PASS: make:job")
+
+
+# ---------------------------------------------------------------------------
+# make:migration
+# ---------------------------------------------------------------------------
+def test_make_migration():
+    with tempfile.TemporaryDirectory() as tmp:
+        app = create_app(tmp)
+        result = run([CARAMEL, "--app", app, "make:migration", "create_posts_table"])
+        assert result.returncode == 0, result.stderr
+        mig_dir = os.path.join(app, "database/migrations")
+        mig_files = [f for f in os.listdir(mig_dir) if f.endswith(".hpp")]
+        assert len(mig_files) == 1, f"Expected 1 migration file, got {mig_files}"
+        mig_path = os.path.join(mig_dir, mig_files[0])
+        check_file(mig_path,
+                   "class CreatePostsTable",
+                   "caramel::db::Migration",
+                   "void up(",
+                   "void down(")
+    print("PASS: make:migration")
+
+
+# ---------------------------------------------------------------------------
+# make:policy
+# ---------------------------------------------------------------------------
+def test_make_policy():
+    with tempfile.TemporaryDirectory() as tmp:
+        app = create_app(tmp)
+        result = run([CARAMEL, "--app", app, "make:policy", "PostPolicy"])
+        assert result.returncode == 0, result.stderr
+        path = os.path.join(app, "app/Policies/PostPolicy.hpp")
+        check_file(path,
+                   "class PostPolicy",
+                   "#include <caramel/auth/guard.hpp>",
+                   "bool view_any(",
+                   "bool create(",
+                   "bool update(",
+                   "bool destroy(")
+    print("PASS: make:policy")
+
+
+# ---------------------------------------------------------------------------
+# make:seeder
+# ---------------------------------------------------------------------------
+def test_make_seeder():
+    with tempfile.TemporaryDirectory() as tmp:
+        app = create_app(tmp)
+        result = run([CARAMEL, "--app", app, "make:seeder", "PostSeeder"])
+        assert result.returncode == 0, result.stderr
+        path = os.path.join(app, "database/seeders/PostSeeder.hpp")
+        check_file(path,
+                   "class PostSeeder",
+                   "#include <caramel/database/factory.hpp>",
+                   "void run(caramel::db::Connection &conn)")
+    print("PASS: make:seeder")
+
+
+# ---------------------------------------------------------------------------
+# config:cache / config:clear / optimize / optimize:clear
+# ---------------------------------------------------------------------------
+def test_config_cache():
+    with tempfile.TemporaryDirectory() as tmp:
+        app = create_app(tmp)
+        # Write a config file.
+        config_dir = os.path.join(app, "config")
+        os.makedirs(config_dir, exist_ok=True)
+        with open(os.path.join(config_dir, "app.json"), "w") as f:
+            f.write('{"name":"caramel","debug":true}')
+        # Run config:cache.
+        result = run([CARAMEL, "--app", app, "config:cache"])
+        assert result.returncode == 0, result.stderr
+        cache_path = os.path.join(app, "bootstrap/cache/config.json")
+        assert os.path.isfile(cache_path), "Cache file not created"
+        content = open(cache_path).read()
+        assert '"name"' in content and '"caramel"' in content, "Cache missing config keys"
+        # Run config:clear.
+        result = run([CARAMEL, "--app", app, "config:clear"])
+        assert result.returncode == 0, result.stderr
+        assert not os.path.isfile(cache_path), "Cache file should be removed"
+    print("PASS: config:cache / config:clear")
+
+
+def test_optimize():
+    with tempfile.TemporaryDirectory() as tmp:
+        app = create_app(tmp)
+        config_dir = os.path.join(app, "config")
+        os.makedirs(config_dir, exist_ok=True)
+        with open(os.path.join(config_dir, "database.json"), "w") as f:
+            f.write('{"driver":"sqlite"}')
+        result = run([CARAMEL, "--app", app, "optimize"])
+        assert result.returncode == 0, result.stderr
+        cache_path = os.path.join(app, "bootstrap/cache/config.json")
+        assert os.path.isfile(cache_path), "optimize should create config cache"
+        result = run([CARAMEL, "--app", app, "optimize:clear"])
+        assert result.returncode == 0, result.stderr
+        assert not os.path.isfile(cache_path), "optimize:clear should remove caches"
+    print("PASS: optimize / optimize:clear")
+
+
 if __name__ == "__main__":
     test_make_command()
     test_make_command_no_suffix()
@@ -167,6 +280,12 @@ if __name__ == "__main__":
     test_make_model()
     test_make_model_migration()
     test_make_middleware()
+    test_make_job()
+    test_make_migration()
+    test_make_policy()
+    test_make_seeder()
+    test_config_cache()
+    test_optimize()
     test_invalid_name()
     test_duplicate_file()
     print("All generator tests passed.")

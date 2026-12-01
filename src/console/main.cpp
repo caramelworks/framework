@@ -1,6 +1,7 @@
 #include "generate.hpp"
 #include "serve.hpp"
 #include <CLI/CLI.hpp>
+#include <caramel/config.hpp>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -53,6 +54,38 @@ void create_app(const fs::path &destination) {
         throw;
     }
     std::cout << "Application created at " << destination.string() << '\n';
+}
+
+// Scan app_root/config/ for *.json files, merge into Config, write bootstrap/cache/config.json.
+void run_config_cache(const fs::path &root) {
+    const auto config_dir = root / "config";
+    if (!fs::is_directory(config_dir))
+        throw std::runtime_error("config/ directory not found in " + root.string());
+    caramel::Config cfg;
+    int loaded = 0;
+    for (const auto &entry : fs::directory_iterator(config_dir)) {
+        if (!entry.is_regular_file()) continue;
+        const auto &p = entry.path();
+        if (p.extension() != ".json") continue;
+        std::ifstream f(p);
+        const std::string text{std::istreambuf_iterator<char>(f), {}};
+        // Use the stem (e.g. "database" for database.json) as prefix.
+        cfg.load_json(text, p.stem().string());
+        ++loaded;
+    }
+    const auto cache_dir = root / "bootstrap" / "cache";
+    fs::create_directories(cache_dir);
+    cfg.save_cache(cache_dir / "config.json");
+    std::cout << "Configuration cached from " << loaded << " file(s).\n";
+}
+
+void run_config_clear(const fs::path &root) {
+    const auto cache_file = root / "bootstrap" / "cache" / "config.json";
+    std::error_code ec;
+    if (fs::remove(cache_file, ec))
+        std::cout << "Configuration cache cleared.\n";
+    else
+        std::cout << "No configuration cache to clear.\n";
 }
 } // namespace
 int main(int argc, char **argv) {
@@ -116,6 +149,47 @@ int main(int argc, char **argv) {
     down_cmd->add_option("--retry", down_retry, "Retry-After seconds")->default_val(0);
     down_cmd->add_option("--refresh", down_refresh, "Refresh seconds")->default_val(0);
     auto *up_cmd = cli.add_subcommand("up", "Bring the application out of maintenance mode");
+    // --- make:job ---
+    std::string job_name;
+    auto *make_job_cmd =
+        cli.add_subcommand("make-job", "Create a queued job")->alias("make:job");
+    make_job_cmd->add_option("name", job_name)->required();
+    // --- make:migration ---
+    std::string migration_name;
+    auto *make_mig_cmd =
+        cli.add_subcommand("make-migration", "Create a database migration")->alias("make:migration");
+    make_mig_cmd->add_option("name", migration_name)->required();
+    // --- make:policy ---
+    std::string policy_name;
+    auto *make_policy_cmd =
+        cli.add_subcommand("make-policy", "Create an authorization policy")->alias("make:policy");
+    make_policy_cmd->add_option("name", policy_name)->required();
+    // --- make:seeder ---
+    std::string seeder_name;
+    auto *make_seeder_cmd =
+        cli.add_subcommand("make-seeder", "Create a database seeder")->alias("make:seeder");
+    make_seeder_cmd->add_option("name", seeder_name)->required();
+    // --- config:cache ---
+    auto *config_cache_cmd =
+        cli.add_subcommand("config-cache", "Serialize config to bootstrap/cache/config.json")->alias("config:cache");
+    // --- config:clear ---
+    auto *config_clear_cmd =
+        cli.add_subcommand("config-clear", "Remove the configuration cache")->alias("config:clear");
+    // --- optimize ---
+    auto *optimize_cmd =
+        cli.add_subcommand("optimize", "Cache configuration and other framework resources");
+    // --- optimize:clear ---
+    auto *optimize_clear_cmd =
+        cli.add_subcommand("optimize-clear", "Remove all optimization caches")->alias("optimize:clear");
+    // --- queue:work ---
+    auto *queue_work_cmd =
+        cli.add_subcommand("queue-work", "Process jobs on a queue")->alias("queue:work");
+    // --- schedule:run ---
+    auto *schedule_run_cmd =
+        cli.add_subcommand("schedule-run", "Run scheduled commands")->alias("schedule:run");
+    // --- db:seed ---
+    auto *db_seed_cmd =
+        cli.add_subcommand("db-seed", "Seed the database with records")->alias("db:seed");
     try {
         cli.parse(argc, argv);
         if (*create)
@@ -178,6 +252,38 @@ int main(int argc, char **argv) {
             }
             return 0;
         }
+        if (*make_job_cmd)
+            caramel::console::make_job(options.root, job_name);
+        if (*make_mig_cmd)
+            caramel::console::make_migration(options.root, migration_name);
+        if (*make_policy_cmd)
+            caramel::console::make_policy(options.root, policy_name);
+        if (*make_seeder_cmd)
+            caramel::console::make_seeder(options.root, seeder_name);
+        if (*config_cache_cmd) {
+            run_config_cache(options.root);
+            return 0;
+        }
+        if (*config_clear_cmd) {
+            run_config_clear(options.root);
+            return 0;
+        }
+        if (*optimize_cmd) {
+            run_config_cache(options.root);
+            std::cout << "Framework optimized.\n";
+            return 0;
+        }
+        if (*optimize_clear_cmd) {
+            run_config_clear(options.root);
+            std::cout << "Optimization caches cleared.\n";
+            return 0;
+        }
+        if (*queue_work_cmd)
+            return caramel::console::app_command(options.root, "queue:work");
+        if (*schedule_run_cmd)
+            return caramel::console::app_command(options.root, "schedule:run");
+        if (*db_seed_cmd)
+            return caramel::console::app_command(options.root, "db:seed");
         return 0;
     } catch (const CLI::ParseError &error) {
         return cli.exit(error);

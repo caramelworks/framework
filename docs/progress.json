@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T21:30:00Z",
+  "updated_at": "2026-12-01T22:00:00Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "database.mysql",
+  "current_task": "cli.generators",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -127,6 +127,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 67/67 (database_drivers_unit added: AbstractConnection, MySQLConnection wire protocol, PgConnection wire protocol, DatabaseManager)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit|console_generators",
+      "result": "passed 67/67 unit + console_generators (make:job, make:migration, make:policy, make:seeder, config:cache, optimize added)"
     }
   ],
   "components": [
