@@ -92,6 +92,37 @@ struct Request {
     // JSON objects; arrays and nested objects are skipped).
     std::map<std::string, std::string, std::less<>> all_input() const;
 
+    // Return only the specified keys from all_input().
+    std::map<std::string, std::string, std::less<>>
+    only(std::initializer_list<std::string_view> keys) const {
+        auto m = all_input();
+        std::map<std::string, std::string, std::less<>> result;
+        for (auto k : keys) {
+            auto it = m.find(k);
+            if (it != m.end()) result[std::string(k)] = it->second;
+        }
+        return result;
+    }
+    // Return all_input() minus the specified keys.
+    std::map<std::string, std::string, std::less<>>
+    except(std::initializer_list<std::string_view> keys) const {
+        auto m = all_input();
+        for (auto k : keys) m.erase(std::string(k));
+        return m;
+    }
+    // Return true if any of the given keys are present and non-empty.
+    bool has_any(std::initializer_list<std::string_view> keys) const {
+        for (auto k : keys)
+            if (filled(k)) return true;
+        return false;
+    }
+    // Return true if all of the given keys are present and non-empty.
+    bool has_all(std::initializer_list<std::string_view> keys) const {
+        for (auto k : keys)
+            if (!filled(k)) return false;
+        return true;
+    }
+
     // Validate the request body against the given rules (same syntax as
     // Validator::make). Returns the validated input map on success; throws
     // ValidationException on failure.

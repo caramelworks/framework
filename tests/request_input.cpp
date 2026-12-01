@@ -100,6 +100,25 @@ static void test_no_body() {
     require(r.all_input().empty(),            "all_input empty without body");
 }
 
+static void test_only_except() {
+    std::cout << "\n[Request::only / except / has_any / has_all]\n";
+    auto r = make_json(R"({"a":"1","b":"2","c":"3"})");
+    auto o = r.only({"a", "c"});
+    require(o.size() == 2,      "only() returns specified keys");
+    require(o.at("a") == "1",   "only() key a");
+    require(o.count("b") == 0,  "only() excludes b");
+
+    auto e = r.except({"b"});
+    require(e.size() == 2,      "except() removes key b");
+    require(e.count("b") == 0,  "except() b absent");
+    require(e.at("a") == "1",   "except() keeps a");
+
+    require(r.has_any({"b", "z"}),   "has_any true if any present");
+    require(!r.has_any({"x", "y"}),  "has_any false if none present");
+    require(r.has_all({"a", "b"}),   "has_all true if all present");
+    require(!r.has_all({"a", "z"}),  "has_all false if one missing");
+}
+
 static void test_validate_pass() {
     std::cout << "\n[Request::validate — passes]\n";
     auto r = make_json(R"({"name":"Alice","email":"alice@example.com"})");
@@ -139,6 +158,7 @@ int main() {
     test_all_input_json();
     test_all_input_form();
     test_no_body();
+    test_only_except();
     test_validate_pass();
     test_validate_fail_throws();
     test_validate_form();
