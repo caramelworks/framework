@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:21:53+00:00",
+  "updated_at": "2026-12-01T19:26:12+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "cache.tags + concurrency.tasks \u2014 completed",
-  "next_task": "queue.drivers or testing.http_testing",
+  "current_task": "http_testing + bus chains/batches \u2014 completed",
+  "next_task": "queue.drivers or translation.translation",
   "blockers": [],
   "test_results": [
     {
@@ -83,6 +83,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 48/48 (cache_tags_unit, concurrency_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 50/50 (http_testing_unit, bus_batch_unit added)"
     }
   ],
   "components": [
@@ -491,8 +495,10 @@
           "id": "bus.chains_batches",
           "title": "Job chains, batches, cancellation and progress",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "bus_batch_unit ctest #52; JobChain sequential+abort+finally, PendingBatch then/catch/finally/progress/id, BusChaining::dispatch_chain tested"
+          ]
         }
       ]
     },
@@ -1088,8 +1094,10 @@
           "id": "testing.http_testing",
           "title": "In-process HTTP assertions, request helpers and fakes",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "http_testing_unit ctest #51; TestRouter in-process dispatch, TestResponse assertions (assert_ok/json/see/redirect/status/content_type), middleware, route params, query string tested"
+          ]
         },
         {
           "id": "testing.console_testing",
