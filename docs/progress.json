@@ -5,7 +5,7 @@
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
   "current_task": "Console commands: application commands, arguments/options and generation.",
-  "next_task": "Model scopes, soft deletes, observers and events.",
+  "next_task": "Database factories and seeders for test isolation.",
   "blockers": [],
   "test_results": [
     {
@@ -576,8 +576,13 @@
           "id": "database.scopes_events",
           "title": "Model scopes, soft deletes, observers and events",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/database/scopes.hpp: SoftDeletes<Derived> CRTP mixin: soft_delete/restore/is_trashed; scoped_query (excludes deleted), query_with_trashed, query_only_trashed",
+            "ObserverBus<M>: static per-type event hooks for creating/created/updating/updated/deleting/deleted; multiple hooks per event; clear_all() for test isolation",
+            "ScopedModelBuilder<M>: wraps ModelBuilder and applies inline scope functions via apply(fn)",
+            "tests/model_scopes.cpp: 23 assertions across 13 test groups; 27/27 ctest passing"
+          ]
         },
         {
           "id": "database.factories",
