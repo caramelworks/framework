@@ -19,5 +19,6 @@
 /scopes_unit
 /caramel
 /config_unit
+/events_unit
 /CMakeUserPresets.json
 __pycache__/
