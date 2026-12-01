@@ -80,6 +80,16 @@ struct Request {
     std::string content_type() const;
     bool is_json() const;
     bool is_form() const;
+
+    // Retrieve a value from the request body (JSON or form-encoded).
+    // Returns default_val when the key is absent.
+    std::string input(std::string_view key, std::string default_val = "") const;
+    std::optional<std::string> input_opt(std::string_view key) const;
+    // True if key exists in the body and its value is non-empty.
+    bool filled(std::string_view key) const;
+    // All top-level key/value pairs from the body (string values only for
+    // JSON objects; arrays and nested objects are skipped).
+    std::map<std::string, std::string, std::less<>> all_input() const;
 };
 
 struct Response {

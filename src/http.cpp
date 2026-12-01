@@ -3,6 +3,7 @@
 #include <caramel/config.hpp>
 #include <caramel/container.hpp>
 #include <caramel/http.hpp>
+#include <caramel/support/json.hpp>
 #include <charconv>
 #include <chrono>
 #include <csignal>
@@ -52,6 +53,90 @@ bool Request::is_json() const {
 }
 bool Request::is_form() const {
     return content_type().find("application/x-www-form-urlencoded") != std::string::npos;
+}
+
+// Percent-decode a URL-encoded string.
+static std::string url_decode(std::string_view s) {
+    std::string out;
+    out.reserve(s.size());
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '+') {
+            out += ' ';
+        } else if (s[i] == '%' && i + 2 < s.size()) {
+            char hex[3] = {s[i + 1], s[i + 2], '\0'};
+            char *end;
+            long val = std::strtol(hex, &end, 16);
+            if (end == hex + 2) { out += static_cast<char>(val); i += 2; }
+            else out += s[i];
+        } else {
+            out += s[i];
+        }
+    }
+    return out;
+}
+
+// Parse application/x-www-form-urlencoded body into a map.
+static std::map<std::string, std::string, std::less<>> parse_form(std::string_view body) {
+    std::map<std::string, std::string, std::less<>> result;
+    std::size_t pos = 0;
+    while (pos < body.size()) {
+        std::size_t amp = body.find('&', pos);
+        if (amp == std::string_view::npos) amp = body.size();
+        std::string_view pair = body.substr(pos, amp - pos);
+        std::size_t eq = pair.find('=');
+        if (eq != std::string_view::npos) {
+            result[url_decode(pair.substr(0, eq))] = url_decode(pair.substr(eq + 1));
+        } else if (!pair.empty()) {
+            result[url_decode(pair)] = "";
+        }
+        pos = amp + 1;
+    }
+    return result;
+}
+
+// Parse JSON object body into string map (top-level string/number/bool values).
+static std::map<std::string, std::string, std::less<>> parse_json_input(std::string_view body) {
+    std::map<std::string, std::string, std::less<>> result;
+    try {
+        auto val = caramel::json::parse(std::string(body));
+        if (!val.is_object()) return result;
+        for (const auto &[k, v] : val.as_object()) {
+            if (v.is_string()) result[k] = v.as_string();
+            else if (v.is_number()) {
+                double d = v.as_number();
+                if (d == static_cast<double>(static_cast<long long>(d)))
+                    result[k] = std::to_string(static_cast<long long>(d));
+                else result[k] = std::to_string(d);
+            } else if (v.is_bool()) {
+                result[k] = v.as_bool() ? "true" : "false";
+            } else if (v.is_null()) {
+                result[k] = "";
+            }
+        }
+    } catch (...) {}
+    return result;
+}
+
+std::map<std::string, std::string, std::less<>> Request::all_input() const {
+    if (is_json()) return parse_json_input(body);
+    if (is_form()) return parse_form(body);
+    return {};
+}
+
+std::optional<std::string> Request::input_opt(std::string_view key) const {
+    auto map = all_input();
+    auto it = map.find(key);
+    if (it != map.end()) return it->second;
+    return std::nullopt;
+}
+
+std::string Request::input(std::string_view key, std::string default_val) const {
+    return input_opt(key).value_or(std::move(default_val));
+}
+
+bool Request::filled(std::string_view key) const {
+    auto v = input_opt(key);
+    return v.has_value() && !v->empty();
 }
 
 namespace {

@@ -301,6 +301,9 @@ if(BUILD_TESTING)
   add_test(NAME routing_url_unit COMMAND routing_url_unit)
 
   add_executable(security_unit tests/security.cpp)
+  add_executable(request_input_unit tests/request_input.cpp)
+  target_link_libraries(request_input_unit PRIVATE caramel)
+  add_test(NAME request_input_unit COMMAND request_input_unit)
   target_link_libraries(security_unit PRIVATE caramel)
   add_test(NAME security_unit COMMAND security_unit)
 
