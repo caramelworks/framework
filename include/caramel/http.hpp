@@ -4,6 +4,8 @@
 #include <caramel/database/connection.hpp>
 #include <caramel/service_provider.hpp>
 #include <caramel/validation/validator.hpp>
+#include <caramel/http/signed_url.hpp>
+#include <chrono>
 #include <concepts>
 #include <filesystem>
 #include <fstream>
@@ -482,6 +484,22 @@ class Application {
     // Example: app.url("users.show", {{"id", "42"}}) → "/users/42"
     std::string url(const std::string &name,
                     const std::map<std::string, std::string> &params = {}) const;
+
+    // Generate a signed URL for a named route.
+    // Uses APP_KEY env var (or set_key()) as the HMAC-SHA256 key.
+    // Uses APP_URL env var (or set_base_url()) as scheme+host prefix.
+    std::string signed_route(const std::string &name,
+                             const std::map<std::string, std::string> &params = {}) const;
+    // Generate a signed URL that expires after ttl seconds.
+    std::string temporary_signed_route(const std::string &name,
+                                       std::chrono::seconds ttl,
+                                       const std::map<std::string, std::string> &params = {}) const;
+    // Verify URL has a valid, non-expired signature.
+    bool has_valid_signature(const std::string &full_url) const;
+    // Set the base URL for signed URL generation (default: APP_URL env or "http://localhost").
+    void set_base_url(std::string base_url);
+    // Set the application key (default: APP_KEY env var).
+    void set_key(std::string key);
 
     // ---- Environment -------------------------------------------------------
     // Returns the current application environment (APP_ENV env var, default "production").

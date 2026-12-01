@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -207,6 +208,302 @@ inline bool is_uuid(const std::string &s) {
             return false;
     }
     return true;
+}
+
+// Convert to URL-friendly slug: "Hello World!" → "hello-world"
+// Replaces spaces/non-alphanumeric with separator, trims separators.
+inline std::string slug(std::string_view s, std::string_view separator = "-") {
+    std::string result;
+    result.reserve(s.size());
+    bool last_was_sep = true; // trim leading
+    for (unsigned char c : s) {
+        if (std::isalnum(c)) {
+            result += static_cast<char>(std::tolower(c));
+            last_was_sep = false;
+        } else if (!last_was_sep) {
+            result += separator;
+            last_was_sep = true;
+        }
+    }
+    // trim trailing separator
+    while (!result.empty() && result.back() == separator.back())
+        result.pop_back();
+    return result;
+}
+
+// Convert "snake_case" to "kebab-case".
+inline std::string kebab(std::string_view s) {
+    std::string result(s);
+    std::replace(result.begin(), result.end(), '_', '-');
+    return result;
+}
+
+// Convert to Title Case: each word's first letter capitalized.
+inline std::string title(std::string_view s) {
+    std::string result(s);
+    bool next_upper = true;
+    for (char &c : result) {
+        if (std::isspace(static_cast<unsigned char>(c))) {
+            next_upper = true;
+        } else if (next_upper) {
+            c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            next_upper = false;
+        }
+    }
+    return result;
+}
+
+// Convert "snake_case_string" or "camelCaseString" to "Snake Case String".
+inline std::string headline(std::string_view s) {
+    // First convert to snake_case, then title-case words split by underscore.
+    std::string sn = snake_case(s);
+    std::string result;
+    bool capitalize = true;
+    for (char c : sn) {
+        if (c == '_') {
+            result += ' ';
+            capitalize = true;
+        } else if (capitalize) {
+            result += static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+            capitalize = false;
+        } else {
+            result += c;
+        }
+    }
+    return result;
+}
+
+// Limit `s` to `limit` characters; append `end` if truncated.
+inline std::string limit(std::string_view s, std::size_t lim = 100,
+                         std::string_view end = "...") {
+    if (s.size() <= lim) return std::string(s);
+    return std::string(s.substr(0, lim)) + std::string(end);
+}
+
+// Limit to `max_words` words; append `end` if truncated.
+inline std::string words(std::string_view s, std::size_t max_words = 100,
+                         std::string_view end = "...") {
+    std::size_t word_count = 0;
+    std::size_t i = 0;
+    while (i < s.size()) {
+        // Skip whitespace
+        while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) ++i;
+        if (i == s.size()) break;
+        // A word
+        ++word_count;
+        std::size_t word_start = i;
+        while (i < s.size() && !std::isspace(static_cast<unsigned char>(s[i]))) ++i;
+        if (word_count == max_words) {
+            // Check if there's more content
+            std::size_t rest = i;
+            while (rest < s.size() && std::isspace(static_cast<unsigned char>(s[rest]))) ++rest;
+            if (rest < s.size()) {
+                return std::string(s.substr(0, i)) + std::string(end);
+            }
+            break;
+        }
+    }
+    return std::string(s);
+}
+
+// Count words in a string.
+inline std::size_t word_count(std::string_view s) {
+    std::size_t count = 0;
+    bool in_word = false;
+    for (unsigned char c : s) {
+        if (std::isspace(c)) { in_word = false; }
+        else if (!in_word) { in_word = true; ++count; }
+    }
+    return count;
+}
+
+// Left-pad `s` to at least `length` characters using `pad`.
+inline std::string pad_left(std::string s, std::size_t length, char pad = ' ') {
+    while (s.size() < length) s.insert(s.begin(), pad);
+    return s;
+}
+
+// Right-pad `s` to at least `length` characters using `pad`.
+inline std::string pad_right(std::string s, std::size_t length, char pad = ' ') {
+    while (s.size() < length) s += pad;
+    return s;
+}
+
+// Pad both sides of `s` to `length`; left side gets the extra char if odd.
+inline std::string pad_both(std::string s, std::size_t length, char pad = ' ') {
+    while (s.size() < length) {
+        s.insert(s.begin(), pad);
+        if (s.size() < length) s += pad;
+    }
+    return s;
+}
+
+// Ensure `s` starts with `prefix` (prepend if not already present).
+inline std::string start(std::string s, std::string_view prefix) {
+    if (!s.starts_with(prefix)) s.insert(0, prefix);
+    return s;
+}
+
+// Ensure `s` ends with `suffix` (append if not already present).
+inline std::string finish(std::string s, std::string_view suffix) {
+    if (!s.ends_with(suffix)) s += suffix;
+    return s;
+}
+
+// Return the substring before the first occurrence of `search`.
+inline std::string before(std::string_view s, std::string_view search) {
+    auto pos = s.find(search);
+    return pos == std::string_view::npos ? std::string(s) : std::string(s.substr(0, pos));
+}
+
+// Return the substring after the first occurrence of `search`.
+inline std::string after(std::string_view s, std::string_view search) {
+    auto pos = s.find(search);
+    return pos == std::string_view::npos ? "" : std::string(s.substr(pos + search.size()));
+}
+
+// Return the substring before the last occurrence of `search`.
+inline std::string before_last(std::string_view s, std::string_view search) {
+    auto pos = s.rfind(search);
+    return pos == std::string_view::npos ? std::string(s) : std::string(s.substr(0, pos));
+}
+
+// Return the substring after the last occurrence of `search`.
+inline std::string after_last(std::string_view s, std::string_view search) {
+    auto pos = s.rfind(search);
+    return pos == std::string_view::npos ? "" : std::string(s.substr(pos + search.size()));
+}
+
+// Extract substring between `from` and `to` (first occurrence of each).
+inline std::string between(std::string_view s, std::string_view from, std::string_view to) {
+    auto start_pos = s.find(from);
+    if (start_pos == std::string_view::npos) return "";
+    start_pos += from.size();
+    auto end_pos = s.find(to, start_pos);
+    if (end_pos == std::string_view::npos) return std::string(s.substr(start_pos));
+    return std::string(s.substr(start_pos, end_pos - start_pos));
+}
+
+// Collapse multiple consecutive whitespace characters into a single space and trim.
+inline std::string squish(std::string_view s) {
+    std::string result;
+    result.reserve(s.size());
+    bool last_space = true; // trim leading
+    for (unsigned char c : s) {
+        if (std::isspace(c)) {
+            if (!last_space) { result += ' '; last_space = true; }
+        } else {
+            result += static_cast<char>(c);
+            last_space = false;
+        }
+    }
+    // trim trailing space
+    if (!result.empty() && result.back() == ' ') result.pop_back();
+    return result;
+}
+
+// Reverse a string.
+inline std::string reverse(std::string s) {
+    std::reverse(s.begin(), s.end());
+    return s;
+}
+
+// Swap uppercase and lowercase letters.
+inline std::string swap_case(std::string s) {
+    for (char &c : s) {
+        unsigned char uc = static_cast<unsigned char>(c);
+        if (std::isupper(uc)) c = static_cast<char>(std::tolower(uc));
+        else if (std::islower(uc)) c = static_cast<char>(std::toupper(uc));
+    }
+    return s;
+}
+
+// Mask part of a string with `mask_char`.
+// Positive `index` starts from left; negative starts from right.
+// `length` chars are masked; -1 means mask to end.
+inline std::string mask(std::string s, char mask_char = '*',
+                        std::ptrdiff_t index = 0, std::ptrdiff_t length = -1) {
+    std::ptrdiff_t sz = static_cast<std::ptrdiff_t>(s.size());
+    std::ptrdiff_t start = index < 0 ? std::max<std::ptrdiff_t>(0, sz + index) : index;
+    std::ptrdiff_t end = (length < 0) ? sz : std::min(sz, start + length);
+    for (std::ptrdiff_t i = start; i < end; ++i)
+        s[static_cast<std::size_t>(i)] = mask_char;
+    return s;
+}
+
+// Wrap `s` with `before` and `after`.
+inline std::string wrap(std::string_view s, std::string_view before, std::string_view after = "") {
+    return std::string(before) + std::string(s) + (after.empty() ? std::string(before) : std::string(after));
+}
+
+// Remove `before` prefix and `after` suffix if present.
+inline std::string unwrap(std::string s, std::string_view before, std::string_view after = "") {
+    if (after.empty()) after = before;
+    if (s.starts_with(before)) s.erase(0, before.size());
+    if (s.ends_with(after)) s.erase(s.size() - after.size());
+    return s;
+}
+
+// Replace first occurrence of `search` with `replace`.
+inline std::string replace_first(std::string_view search, std::string_view replace_with,
+                                  std::string s) {
+    auto pos = s.find(search);
+    if (pos != std::string::npos) s.replace(pos, search.size(), replace_with);
+    return s;
+}
+
+// Replace last occurrence of `search` with `replace`.
+inline std::string replace_last(std::string_view search, std::string_view replace_with,
+                                 std::string s) {
+    auto pos = s.rfind(search);
+    if (pos != std::string::npos) s.replace(pos, search.size(), replace_with);
+    return s;
+}
+
+// Remove all occurrences of `search` from `s`.
+inline std::string remove(std::string_view search, std::string s) {
+    std::size_t pos = 0;
+    while ((pos = s.find(search, pos)) != std::string::npos)
+        s.erase(pos, search.size());
+    return s;
+}
+
+// Return substring starting at `start`, optionally limited to `length` chars.
+inline std::string substr(std::string_view s, std::ptrdiff_t start,
+                           std::ptrdiff_t length = -1) {
+    std::ptrdiff_t sz = static_cast<std::ptrdiff_t>(s.size());
+    std::ptrdiff_t pos = start < 0 ? std::max<std::ptrdiff_t>(0, sz + start) : start;
+    if (pos >= sz) return "";
+    std::size_t len = (length < 0) ? std::string_view::npos
+                                   : static_cast<std::size_t>(length);
+    return std::string(s.substr(static_cast<std::size_t>(pos), len));
+}
+
+// Word-wrap: insert `brk` after at most `width` characters, breaking on spaces.
+inline std::string word_wrap(std::string_view s, std::size_t width = 75,
+                              std::string_view brk = "\n") {
+    std::string result;
+    result.reserve(s.size() + s.size() / width + 1);
+    std::size_t col = 0;
+    std::size_t i = 0;
+    while (i < s.size()) {
+        // Find next word
+        std::size_t word_start = i;
+        while (i < s.size() && !std::isspace(static_cast<unsigned char>(s[i]))) ++i;
+        std::size_t word_len = i - word_start;
+        if (!result.empty() && col + 1 + word_len > width) {
+            result += brk;
+            col = 0;
+        } else if (!result.empty()) {
+            result += ' ';
+            col += 1;
+        }
+        result += s.substr(word_start, word_len);
+        col += word_len;
+        // Skip whitespace
+        while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) ++i;
+    }
+    return result;
 }
 
 } // namespace caramel::str

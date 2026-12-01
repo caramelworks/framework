@@ -4,7 +4,7 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "blade_auth_validation_expansion",
+  "current_task": "str_signed_urls",
   "next_task": "complete",
   "blockers": [],
   "test_results": [
@@ -529,6 +529,15 @@
             "Application::route_name(name, method, path, handler) stores name in RouteInfo + named_routes map",
             "Application::url(name, params) substitutes :param placeholders, throws on unknown name",
             "tests/routing_url.cpp: 8 assertions; 69/69 ctest unit passing"
+          ]
+        },
+        {
+          "id": "routing.signed_urls",
+          "title": "Signed URL generation and verification (HMAC-SHA256, temporary with expiry)",
+          "weight": 3,
+          "status": "completed",
+          "evidence": [
+            "include/caramel/http/signed_url.hpp: SignedUrl::create/create_temporary/verify; Application::signed_route/temporary_signed_route/has_valid_signature/set_key/set_base_url; tests/routing_url.cpp: 60 assertions passing"
           ]
         }
       ]
@@ -1257,6 +1266,15 @@
             "include/caramel/support/arr.hpp: Arr class with StrMap helpers (get/has/set/forget with dot-key support; only/except; flatten; first/last with optional predicate; wrap; pluck; where; sort_by; unique; chunk)",
             "include/caramel/support/str.hpp: added str::uuid4() (UUID v4 via RAND_bytes, version/variant bits set) and str::is_uuid() validator",
             "tests/support_arr.cpp: 56 assertions across 12 test groups; 25/25 ctest passing"
+          ]
+        },
+        {
+          "id": "support.str_extended",
+          "title": "Str: slug/kebab/title/headline/limit/words/pad/start/finish/before/after/between/squish/reverse/swap_case/mask/wrap/replace_first/replace_last/remove/substr/word_wrap",
+          "weight": 2,
+          "status": "completed",
+          "evidence": [
+            "include/caramel/support/str.hpp: 20+ new helper functions; tests/support_str.cpp: all tests passing"
           ]
         }
       ]

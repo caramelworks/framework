@@ -163,6 +163,8 @@ struct Application::Impl {
     std::vector<Application::Middleware> global_middleware;
     std::unordered_map<std::string, std::vector<Application::Middleware>> middleware_groups;
     std::vector<std::unique_ptr<console::Command>> commands;
+    std::string base_url_; // for signed URL generation
+    std::string app_key_;  // for HMAC signing
     Impl() {
         services.scoped<Request>();
         server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 128); };
@@ -471,6 +473,44 @@ std::string Application::url(const std::string &name,
             path.replace(pos, placeholder.size(), val);
     }
     return path;
+}
+
+void Application::set_base_url(std::string base_url) {
+    impl_->base_url_ = std::move(base_url);
+}
+void Application::set_key(std::string key) {
+    impl_->app_key_ = std::move(key);
+}
+
+static std::string get_app_key_or_default(const std::string &stored) {
+    if (!stored.empty()) return stored;
+    const char *env = std::getenv("APP_KEY");
+    return env ? std::string(env) : "caramel-default-key";
+}
+
+static std::string get_base_url_or_default(const std::string &stored) {
+    if (!stored.empty()) return stored;
+    const char *env = std::getenv("APP_URL");
+    return env ? std::string(env) : "http://localhost";
+}
+
+std::string Application::signed_route(const std::string &name,
+                                       const std::map<std::string, std::string> &params) const {
+    std::string path = url(name, params);
+    std::string full = get_base_url_or_default(impl_->base_url_) + path;
+    return SignedUrl::create(full, get_app_key_or_default(impl_->app_key_));
+}
+
+std::string Application::temporary_signed_route(
+    const std::string &name, std::chrono::seconds ttl,
+    const std::map<std::string, std::string> &params) const {
+    std::string path = url(name, params);
+    std::string full = get_base_url_or_default(impl_->base_url_) + path;
+    return SignedUrl::create_temporary(full, ttl, get_app_key_or_default(impl_->app_key_));
+}
+
+bool Application::has_valid_signature(const std::string &full_url) const {
+    return SignedUrl::verify(full_url, get_app_key_or_default(impl_->app_key_));
 }
 
 void Application::add_command(std::unique_ptr<console::Command> cmd) {

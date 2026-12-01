@@ -320,6 +320,68 @@ static void test_middleware_group_unknown_name() {
 }
 
 // ---------------------------------------------------------------------------
+// Signed URL tests
+// ---------------------------------------------------------------------------
+static void test_signed_route_basic() {
+    Application app;
+    app.set_key("test-secret-key");
+    app.set_base_url("http://localhost");
+    app.route_name("profile", "GET", "/profile",
+                   [](const Request &) { return Response::text("ok"); });
+
+    std::string signed_url = app.signed_route("profile");
+    require(signed_url.find("signature=") != std::string::npos,
+            "signed_route: URL contains signature param");
+    require(app.has_valid_signature(signed_url),
+            "signed_route: signature is valid");
+
+    // Tamper with the URL
+    std::string tampered = signed_url;
+    tampered.back() = (tampered.back() == 'a') ? 'b' : 'a';
+    require(!app.has_valid_signature(tampered),
+            "signed_route: tampered URL fails verification");
+}
+
+static void test_signed_route_with_params() {
+    Application app;
+    app.set_key("secret");
+    app.set_base_url("http://example.com");
+    app.route_name("users.show", "GET", "/users/:id",
+                   [](const Request &) { return Response::text("ok"); });
+
+    auto su = app.signed_route("users.show", {{"id", "42"}});
+    require(su.find("/users/42") != std::string::npos, "signed_route: params substituted");
+    require(app.has_valid_signature(su), "signed_route with params: valid");
+}
+
+static void test_temporary_signed_route() {
+    Application app;
+    app.set_key("my-key");
+    app.set_base_url("http://app.local");
+    app.route_name("download", "GET", "/download",
+                   [](const Request &) { return Response::text("ok"); });
+
+    // Valid for 1 hour
+    auto tsu = app.temporary_signed_route("download", std::chrono::seconds{3600});
+    require(tsu.find("expires=") != std::string::npos, "temporary_signed_route: has expires");
+    require(tsu.find("signature=") != std::string::npos, "temporary_signed_route: has signature");
+    require(app.has_valid_signature(tsu), "temporary_signed_route: valid when not expired");
+}
+
+static void test_expired_signed_route_fails() {
+    Application app;
+    app.set_key("my-key");
+    app.set_base_url("http://app.local");
+    app.route_name("resource", "GET", "/resource",
+                   [](const Request &) { return Response::text("ok"); });
+
+    // Create a URL that expired 1 second ago
+    auto expired_url = app.temporary_signed_route("resource", std::chrono::seconds{-1});
+    require(!app.has_valid_signature(expired_url),
+            "temporary_signed_route: expired URL fails verification");
+}
+
+// ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
 int main() {
@@ -356,6 +418,12 @@ int main() {
     std::cout << "\n=== Named middleware groups ===\n";
     test_middleware_group_applied();
     test_middleware_group_unknown_name();
+
+    std::cout << "\n=== Signed URLs ===\n";
+    test_signed_route_basic();
+    test_signed_route_with_params();
+    test_temporary_signed_route();
+    test_expired_signed_route_fails();
 
     std::cout << "\nResult: " << passed << " passed, " << failed << " failed\n";
     return failed == 0 ? 0 : 1;
