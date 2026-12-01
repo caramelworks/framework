@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Support/Collections: strings, arrays, collection transforms and lazy iteration.",
-  "next_task": "Pipeline component: typed ordered middleware with short-circuit and exceptions.",
+  "current_task": "Pipeline component: typed ordered middleware with short-circuit and exceptions.",
+  "next_task": "Database connections: SQLite driver, connection manager and safe parameter binding.",
   "blockers": [],
   "test_results": [
     {
@@ -835,8 +835,19 @@
           "id": "support.strings",
           "title": "Unicode-aware string helpers and fluent string API",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/support/str.hpp; lower/upper/trim/ltrim/rtrim/starts_with/ends_with/contains/replace_all/split/join/snake_case/camel_case/lower_camel_case/count/repeat; tests/support_str.cpp 32 assertions"
+          ]
+        },
+        {
+          "id": "support.collections",
+          "title": "Typed collection transformations, keys and grouping",
+          "weight": 3,
+          "status": "completed",
+          "evidence": [
+            "include/caramel/support/collection.hpp; Collection<T> with map/filter/reject/reduce/sum/first/last/all/any/none/pluck/unique/sort/reverse/take/skip/chunk/group_by/concat/contains/push/prepend/merge; template callables for ergonomic lambda usage; tests/support_collection.cpp"
+          ]
         },
         {
           "id": "support.time",
