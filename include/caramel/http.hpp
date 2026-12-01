@@ -105,6 +105,50 @@ struct Request {
     }
 };
 
+// ---------------------------------------------------------------------------
+// HttpException — throw to abort with a specific HTTP status
+// ---------------------------------------------------------------------------
+class HttpException : public std::runtime_error {
+  public:
+    explicit HttpException(int status_code, std::string message = "")
+        : std::runtime_error(message.empty() ? default_message(status_code)
+                                              : message),
+          status_(status_code) {}
+    int status() const noexcept { return status_; }
+  private:
+    int status_;
+    static const char *default_message(int code) {
+        switch (code) {
+        case 400: return "Bad Request";
+        case 401: return "Unauthorized";
+        case 403: return "Forbidden";
+        case 404: return "Not Found";
+        case 405: return "Method Not Allowed";
+        case 408: return "Request Timeout";
+        case 409: return "Conflict";
+        case 410: return "Gone";
+        case 422: return "Unprocessable Entity";
+        case 429: return "Too Many Requests";
+        case 500: return "Internal Server Error";
+        case 503: return "Service Unavailable";
+        default:  return "HTTP Error";
+        }
+    }
+};
+
+// Throw HttpException with the given status.
+[[noreturn]] inline void abort(int status, std::string message = "") {
+    throw HttpException(status, std::move(message));
+}
+// Throw if condition is true.
+inline void abort_if(bool condition, int status, std::string message = "") {
+    if (condition) ::caramel::abort(status, std::move(message));
+}
+// Throw unless condition is true.
+inline void abort_unless(bool condition, int status, std::string message = "") {
+    if (!condition) ::caramel::abort(status, std::move(message));
+}
+
 struct Response {
     std::string body;
     int status = 200;
@@ -124,6 +168,21 @@ struct Response {
     }
     static Response ok(std::string body, int status = 200) {
         return text(std::move(body), status);
+    }
+    // 204 No Content
+    static Response no_content() {
+        return Response{"", 204, "text/plain", {}};
+    }
+    // 201 Created with optional Location header and optional body
+    static Response created(std::string location = "", std::string body = "") {
+        Response r{std::move(body), 201,
+                   body.empty() ? "text/plain" : "text/plain; charset=utf-8", {}};
+        if (!location.empty()) r.headers["Location"] = std::move(location);
+        return r;
+    }
+    // 202 Accepted
+    static Response accepted(std::string body = "") {
+        return Response{std::move(body), 202, "text/plain; charset=utf-8", {}};
     }
 
     // Serve a file inline with auto-detected Content-Type.

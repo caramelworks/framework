@@ -215,6 +215,70 @@ static void test_response_multiple_cookies() {
 }
 
 // ---------------------------------------------------------------------------
+// HttpException / abort helpers
+// ---------------------------------------------------------------------------
+
+static void test_abort_throws_http_exception() {
+    std::cout << "\n[abort() — throws HttpException]\n";
+    bool threw = false;
+    int code = 0;
+    try {
+        caramel::abort(404, "Not Found");
+    } catch (const caramel::HttpException &e) {
+        threw = true;
+        code = e.status();
+    }
+    require(threw, "abort() throws HttpException");
+    require(code == 404, "abort() sets status 404");
+}
+
+static void test_abort_if() {
+    std::cout << "\n[abort_if() — throws when condition true]\n";
+    bool threw = false;
+    try { caramel::abort_if(true, 403); } catch (const caramel::HttpException &e) {
+        threw = true;
+        require(e.status() == 403, "abort_if status 403");
+    }
+    require(threw, "abort_if(true) throws");
+    // abort_if(false) must NOT throw
+    bool no_throw = true;
+    try { caramel::abort_if(false, 403); } catch (...) { no_throw = false; }
+    require(no_throw, "abort_if(false) doesn't throw");
+}
+
+static void test_abort_unless() {
+    std::cout << "\n[abort_unless() — throws when condition false]\n";
+    bool threw = false;
+    try { caramel::abort_unless(false, 401); } catch (const caramel::HttpException &e) {
+        threw = true;
+        require(e.status() == 401, "abort_unless status 401");
+    }
+    require(threw, "abort_unless(false) throws");
+    bool no_throw = true;
+    try { caramel::abort_unless(true, 401); } catch (...) { no_throw = false; }
+    require(no_throw, "abort_unless(true) doesn't throw");
+}
+
+static void test_http_exception_default_message() {
+    std::cout << "\n[HttpException — default messages]\n";
+    caramel::HttpException e404(404);
+    caramel::HttpException e500(500);
+    require(std::string(e404.what()) == "Not Found", "404 default message");
+    require(std::string(e500.what()) == "Internal Server Error", "500 default message");
+}
+
+static void test_response_no_content() {
+    std::cout << "\n[Response::no_content / created / accepted]\n";
+    auto nc = Response::no_content();
+    require(nc.status == 204, "no_content() returns 204");
+    auto cr = Response::created("/users/1", "created");
+    require(cr.status == 201, "created() returns 201");
+    require(cr.headers.at("Location") == "/users/1", "created() sets Location");
+    auto ac = Response::accepted();
+    require(ac.status == 202, "accepted() returns 202");
+}
+
+// ---------------------------------------------------------------------------
 // Named middleware groups
 // ---------------------------------------------------------------------------
 
@@ -281,6 +345,13 @@ int main() {
     test_response_with_cookie_string();
     test_response_with_cookie_named();
     test_response_multiple_cookies();
+
+    std::cout << "\n=== HttpException / abort helpers ===\n";
+    test_abort_throws_http_exception();
+    test_abort_if();
+    test_abort_unless();
+    test_http_exception_default_message();
+    test_response_no_content();
 
     std::cout << "\n=== Named middleware groups ===\n";
     test_middleware_group_applied();

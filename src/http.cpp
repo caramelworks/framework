@@ -324,7 +324,12 @@ void Application::add_route(std::string method, std::string path, ScopedHandler 
         auto scope = impl_->services.scope();
         auto request = build_request(req);
         scope.instance(request);
-        apply_response(run_pipeline(impl_->global_middleware, rmw, h, *request, scope), res);
+        try {
+            apply_response(run_pipeline(impl_->global_middleware, rmw, h, *request, scope), res);
+        } catch (const HttpException &e) {
+            res.status = e.status();
+            res.set_content(e.what(), "text/plain; charset=utf-8");
+        }
     };
     if (method == "GET")
         impl_->server.Get(path, dispatch);
