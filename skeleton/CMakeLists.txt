@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.24)
+project(caramel_app LANGUAGES CXX)
+find_package(Caramel 0.1 CONFIG REQUIRED PATHS "@CARAMEL_PACKAGE_DIR@")
+file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS app/*.cpp bootstrap/*.cpp routes/*.cpp)
+add_executable(caramel-app ${APP_SOURCES})
+target_link_libraries(caramel-app PRIVATE Caramel::caramel)
+target_include_directories(caramel-app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")

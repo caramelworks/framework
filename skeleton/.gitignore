@@ -1,0 +1,5 @@
+/build/
+/.caramel/
+/storage/logs/*
+!.gitkeep
+.env
