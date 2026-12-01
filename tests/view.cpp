@@ -440,6 +440,42 @@ int main() {
             require(o2.empty(), "@unless skips when true");
         }
 
+        // --- @switch / @case / @default / @break / @endswitch ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+
+            // Matching first case
+            auto o1 = eng.render_string(
+                "@switch($color)\n"
+                "@case('red')\nred chosen\n@break\n"
+                "@case('blue')\nblue chosen\n@break\n"
+                "@default\nother\n@break\n"
+                "@endswitch",
+                {{"color", TemplateData("red")}});
+            require(o1.find("red chosen") != std::string::npos, "@switch matches first case");
+            require(o1.find("blue chosen") == std::string::npos, "@switch doesn't match other cases");
+
+            // Matching second case
+            auto o2 = eng.render_string(
+                "@switch($color)\n"
+                "@case('red')\nred\n@break\n"
+                "@case('blue')\nblue\n@break\n"
+                "@default\nother\n@break\n"
+                "@endswitch",
+                {{"color", TemplateData("blue")}});
+            require(o2.find("blue") != std::string::npos, "@switch matches second case");
+
+            // Default case
+            auto o3 = eng.render_string(
+                "@switch($color)\n"
+                "@case('red')\nred\n@break\n"
+                "@default\ndefault!\n@break\n"
+                "@endswitch",
+                {{"color", TemplateData("green")}});
+            require(o3.find("default!") != std::string::npos, "@switch falls through to @default");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {

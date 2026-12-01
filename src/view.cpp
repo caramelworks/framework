@@ -620,6 +620,128 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
                 if (cond_stack.empty())
                     throw ViewError("@endunless without @unless");
                 cond_stack.pop_back();
+            } else if (dir_name == "switch") {
+                // @switch($expr) @case(v1) ... @break @case(v2) ... @default ... @endswitch
+                // Strip $
+                std::string sw_expr = trim(args);
+                if (!sw_expr.empty() && sw_expr[0] == '$') sw_expr.erase(0, 1);
+
+                // Collect the entire switch body up to matching @endswitch
+                std::string_view sw_body;
+                {
+                    std::string_view scan = src;
+                    int nest = 1;
+                    while (!scan.empty() && nest > 0) {
+                        auto sw_pos  = scan.find("@switch");
+                        auto esw_pos = scan.find("@endswitch");
+                        if (esw_pos == std::string_view::npos)
+                            throw ViewError("@switch without @endswitch");
+                        if (sw_pos != std::string_view::npos && sw_pos < esw_pos) {
+                            scan.remove_prefix(sw_pos + 7); ++nest;
+                        } else {
+                            if (nest == 1)
+                                sw_body = src.substr(0, src.size() - scan.size() + esw_pos);
+                            scan.remove_prefix(esw_pos + 10); --nest;
+                        }
+                    }
+                    src = scan;
+                    if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
+                }
+
+                if (is_active()) {
+                    // Evaluate the switch expression to a string for comparison
+                    std::string sw_val;
+                    auto sv = lookup(sw_expr, vars);
+                    if (sv) sw_val = sv->to_string();
+
+                    // Parse cases: split on @case(...) and @default
+                    // Walk the body scanning for @case / @default / @break / @endswitch
+                    std::string_view body = sw_body;
+                    bool matched = false;
+                    bool in_case = false;
+                    std::string case_buf;
+
+                    while (!body.empty()) {
+                        auto at = body.find('@');
+                        if (at == std::string_view::npos) {
+                            if (in_case || matched) case_buf += body;
+                            break;
+                        }
+                        if (in_case || matched) case_buf += body.substr(0, at);
+                        body.remove_prefix(at + 1);
+                        // Read directive name
+                        std::size_t dend = 0;
+                        while (dend < body.size() && std::isalpha(static_cast<unsigned char>(body[dend])))
+                            ++dend;
+                        std::string_view dname = body.substr(0, dend);
+                        body.remove_prefix(dend);
+                        if (dname == "case") {
+                            // Extract argument
+                            std::string case_arg;
+                            if (!body.empty() && body[0] == '(') {
+                                body.remove_prefix(1);
+                                auto rp = body.find(')');
+                                if (rp != std::string_view::npos) {
+                                    case_arg = trim(body.substr(0, rp));
+                                    body.remove_prefix(rp + 1);
+                                }
+                            }
+                            // Strip surrounding quotes for string literals
+                            if (case_arg.size() >= 2 &&
+                                ((case_arg.front() == '\'' && case_arg.back() == '\'') ||
+                                 (case_arg.front() == '"' && case_arg.back() == '"')))
+                                case_arg = case_arg.substr(1, case_arg.size() - 2);
+                            if (!body.empty() && body[0] == '\n') body.remove_prefix(1);
+                            if (!matched && case_arg == sw_val) {
+                                matched = true;
+                                in_case = true;
+                                case_buf.clear();
+                            } else {
+                                // Flush current case_buf if we were in a case that matched
+                                if (in_case && matched) {
+                                    // Multiple cases before @break — keep accumulating
+                                }
+                                in_case = false;
+                            }
+                        } else if (dname == "default") {
+                            if (!body.empty() && body[0] == '\n') body.remove_prefix(1);
+                            if (!matched) {
+                                matched = true;
+                                in_case = true;
+                                case_buf.clear();
+                            }
+                        } else if (dname == "break") {
+                            if (!body.empty() && body[0] == '\n') body.remove_prefix(1);
+                            if (matched && in_case) {
+                                // Render the accumulated case body and stop
+                                std::map<std::string, std::string, std::less<>> cs;
+                                emit(compile(case_buf, vars, cs, depth + 1));
+                                matched = false; // prevent double emit after break
+                                in_case = false;
+                                break;
+                            }
+                            in_case = false;
+                        } else if (dname == "endswitch") {
+                            break;
+                        }
+                        // Other directives within case body: re-emit the @
+                        else {
+                            if (in_case || matched) {
+                                case_buf += '@';
+                                case_buf += dname;
+                            }
+                        }
+                    }
+                    // Render any remaining matched case body (no @break before @endswitch)
+                    if (matched && !case_buf.empty()) {
+                        std::map<std::string, std::string, std::less<>> cs;
+                        emit(compile(case_buf, vars, cs, depth + 1));
+                    }
+                }
+                continue;
+            } else if (dir_name == "case" || dir_name == "default" ||
+                       dir_name == "break" || dir_name == "endswitch") {
+                throw ViewError("@" + std::string(dir_name) + " without @switch");
             }
             // Unknown directives are silently skipped (forward compatibility).
             continue;
