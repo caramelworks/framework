@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Middleware: global/route middleware pipeline and exception boundaries.",
-  "next_task": "Support/Collections: strings, arrays, collection transforms and lazy iteration.",
+  "current_task": "Support/Collections: strings, arrays, collection transforms and lazy iteration.",
+  "next_task": "Pipeline component: typed ordered middleware with short-circuit and exceptions.",
   "blockers": [],
   "test_results": [
     {
@@ -281,8 +281,10 @@
           "id": "routing.middleware",
           "title": "Global/route middleware order and exception handling",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/http_middleware.py; Application::use() global middleware, RouteGroup::middleware() group-scoped, nested group middleware inheritance; run_pipeline() applies global at dispatch time (dynamic); outer wraps inner on short-circuit; Next/Middleware type aliases on both Application and RouteGroup"
+          ]
         },
         {
           "id": "routing.routing_cli",

@@ -64,6 +64,9 @@ class Application {
   public:
     using Handler = std::function<Response(const Request &)>;
     using ScopedHandler = std::function<Response(const Request &, Container &)>;
+    // A middleware receives the request and a `next` callable; it may call next() to continue.
+    using Next = std::function<Response()>;
+    using Middleware = std::function<Response(const Request &, Next)>;
     Application();
     ~Application();
     Application(const Application &) = delete;
@@ -79,6 +82,8 @@ class Application {
     void delete_(std::string path, Handler handler);
     void delete_(std::string path, ScopedHandler handler);
     void group(std::string prefix, std::function<void(RouteGroup &)> callback);
+    // Append a global middleware applied to every route (in registration order).
+    void use(Middleware middleware);
     // Typed controller member-function registration (GET only for now).
     template <class Controller>
     void get(std::string path, Response (Controller::*action)(const Request &)) {
@@ -114,7 +119,8 @@ class Application {
     friend class RouteGroup;
     bool needs_provider(const std::type_info &type) const;
     void add_provider(const std::type_info &type, std::unique_ptr<ServiceProvider> provider);
-    void add_route(std::string method, std::string path, ScopedHandler handler);
+    void add_route(std::string method, std::string path, ScopedHandler handler,
+                   std::vector<Middleware> route_mw = {});
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
@@ -124,6 +130,8 @@ class RouteGroup {
   public:
     using Handler = Application::Handler;
     using ScopedHandler = Application::ScopedHandler;
+    using Next = Application::Next;
+    using Middleware = Application::Middleware;
     void get(std::string path, Handler h);
     void get(std::string path, ScopedHandler h);
     void post(std::string path, Handler h);
@@ -135,12 +143,18 @@ class RouteGroup {
     void delete_(std::string path, Handler h);
     void delete_(std::string path, ScopedHandler h);
     void group(std::string sub_prefix, std::function<void(RouteGroup &)> callback);
+    // Append a middleware applied only to routes in this group (and nested groups).
+    void middleware(Middleware mw);
 
   private:
     friend class Application;
-    RouteGroup(Application &app, std::string prefix) : app_(app), prefix_(std::move(prefix)) {}
+    RouteGroup(Application &app, std::string prefix,
+               std::vector<Middleware> inherited_mw = {})
+        : app_(app), prefix_(std::move(prefix)), middleware_(std::move(inherited_mw)) {}
     std::string full_path(const std::string &sub) const;
+    ScopedHandler wrap_middleware(ScopedHandler h) const;
     Application &app_;
     std::string prefix_;
+    std::vector<Middleware> middleware_;
 };
 } // namespace caramel

@@ -68,6 +68,7 @@ struct Application::Impl {
     Phase phase = Phase::Configuring;
     httplib::Server server;
     std::vector<RouteInfo> routes;
+    std::vector<Application::Middleware> global_middleware;
     Impl() {
         services.scoped<Request>();
         server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 128); };
@@ -168,7 +169,27 @@ static std::shared_ptr<Request> build_request(const httplib::Request &req) {
         request->params[key] = value;
     return request;
 }
-void Application::add_route(std::string method, std::string path, ScopedHandler handler) {
+// Run a combined middleware stack then call the handler.
+// global_mw is read at dispatch time (dynamic), route_mw is captured at registration time.
+static Response run_pipeline(const std::vector<Application::Middleware> &global_mw,
+                              const std::vector<Application::Middleware> &route_mw,
+                              const Application::ScopedHandler &handler,
+                              const Request &req, Container &scope) {
+    std::function<Response(std::size_t, bool)> run = [&](std::size_t i, bool in_route) -> Response {
+        if (!in_route) {
+            if (i < global_mw.size())
+                return global_mw[i](req, [&]() { return run(i + 1, false); });
+            // Transition to route_mw
+            return run(0, true);
+        }
+        if (i < route_mw.size())
+            return route_mw[i](req, [&]() { return run(i + 1, true); });
+        return handler(req, scope);
+    };
+    return run(0, false);
+}
+void Application::add_route(std::string method, std::string path, ScopedHandler handler,
+                             std::vector<Middleware> route_mw) {
     if (impl_->phase != Impl::Phase::Configuring && impl_->phase != Impl::Phase::Booting)
         throw std::logic_error("Register routes before application boot completes");
     if (path.empty() || path.front() != '/' ||
@@ -178,12 +199,13 @@ void Application::add_route(std::string method, std::string path, ScopedHandler 
         if (route.method == method && route.path == path)
             throw std::invalid_argument("Duplicate " + method + " route: " + path);
     impl_->routes.push_back({method, path});
-    auto dispatch = [this, h = std::move(handler)](const httplib::Request &req,
-                                                   httplib::Response &res) {
+    auto dispatch = [this, h = std::move(handler),
+                     rmw = std::move(route_mw)](const httplib::Request &req,
+                                                httplib::Response &res) {
         auto scope = impl_->services.scope();
         auto request = build_request(req);
         scope.instance(request);
-        apply_response(h(*request, scope), res);
+        apply_response(run_pipeline(impl_->global_middleware, rmw, h, *request, scope), res);
     };
     if (method == "GET")
         impl_->server.Get(path, dispatch);
@@ -210,40 +232,58 @@ std::string RouteGroup::full_path(const std::string &sub) const {
     p += sub;
     return p;
 }
+void RouteGroup::middleware(Middleware mw) {
+    if (!mw)
+        throw std::invalid_argument("Middleware must not be null");
+    middleware_.push_back(std::move(mw));
+}
+RouteGroup::ScopedHandler RouteGroup::wrap_middleware(ScopedHandler h) const {
+    // Per-route middleware only; global is applied in add_route.
+    if (middleware_.empty())
+        return h;
+    return [mw = middleware_, h = std::move(h)](const Request &req, Container &scope) -> Response {
+        std::function<Response(std::size_t)> run = [&](std::size_t i) -> Response {
+            if (i >= mw.size())
+                return h(req, scope);
+            return mw[i](req, [&]() { return run(i + 1); });
+        };
+        return run(0);
+    };
+}
 void RouteGroup::get(std::string path, Handler h) {
-    app_.add_route("GET", full_path(path), wrap(std::move(h)));
+    app_.add_route("GET", full_path(path), wrap_middleware(wrap(std::move(h))), {});
 }
 void RouteGroup::get(std::string path, ScopedHandler h) {
-    app_.add_route("GET", full_path(path), std::move(h));
+    app_.add_route("GET", full_path(path), wrap_middleware(std::move(h)), {});
 }
 void RouteGroup::post(std::string path, Handler h) {
-    app_.add_route("POST", full_path(path), wrap(std::move(h)));
+    app_.add_route("POST", full_path(path), wrap_middleware(wrap(std::move(h))), {});
 }
 void RouteGroup::post(std::string path, ScopedHandler h) {
-    app_.add_route("POST", full_path(path), std::move(h));
+    app_.add_route("POST", full_path(path), wrap_middleware(std::move(h)), {});
 }
 void RouteGroup::put(std::string path, Handler h) {
-    app_.add_route("PUT", full_path(path), wrap(std::move(h)));
+    app_.add_route("PUT", full_path(path), wrap_middleware(wrap(std::move(h))), {});
 }
 void RouteGroup::put(std::string path, ScopedHandler h) {
-    app_.add_route("PUT", full_path(path), std::move(h));
+    app_.add_route("PUT", full_path(path), wrap_middleware(std::move(h)), {});
 }
 void RouteGroup::patch(std::string path, Handler h) {
-    app_.add_route("PATCH", full_path(path), wrap(std::move(h)));
+    app_.add_route("PATCH", full_path(path), wrap_middleware(wrap(std::move(h))), {});
 }
 void RouteGroup::patch(std::string path, ScopedHandler h) {
-    app_.add_route("PATCH", full_path(path), std::move(h));
+    app_.add_route("PATCH", full_path(path), wrap_middleware(std::move(h)), {});
 }
 void RouteGroup::delete_(std::string path, Handler h) {
-    app_.add_route("DELETE", full_path(path), wrap(std::move(h)));
+    app_.add_route("DELETE", full_path(path), wrap_middleware(wrap(std::move(h))), {});
 }
 void RouteGroup::delete_(std::string path, ScopedHandler h) {
-    app_.add_route("DELETE", full_path(path), std::move(h));
+    app_.add_route("DELETE", full_path(path), wrap_middleware(std::move(h)), {});
 }
 void RouteGroup::group(std::string sub_prefix, std::function<void(RouteGroup &)> callback) {
     if (!callback)
         throw std::invalid_argument("Route group callback must not be null");
-    RouteGroup nested(app_, full_path(sub_prefix));
+    RouteGroup nested(app_, full_path(sub_prefix), middleware_);
     callback(nested);
 }
 void Application::group(std::string prefix, std::function<void(RouteGroup &)> callback) {
@@ -251,6 +291,11 @@ void Application::group(std::string prefix, std::function<void(RouteGroup &)> ca
         throw std::invalid_argument("Route group callback must not be null");
     RouteGroup grp(*this, std::move(prefix));
     callback(grp);
+}
+void Application::use(Middleware middleware) {
+    if (!middleware)
+        throw std::invalid_argument("Global middleware must not be null");
+    impl_->global_middleware.push_back(std::move(middleware));
 }
 // ---------------------------------------------------------------------------
 void Application::get(std::string path, Handler h) { add_route("GET", std::move(path), wrap(std::move(h))); }
