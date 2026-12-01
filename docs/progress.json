@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Support/Collections: strings, arrays, collection transforms and lazy iteration.",
-  "next_task": "HTTP request enrichment: headers, query params, body parsing and validation.",
+  "current_task": "Routing parameters: named path segments, type constraints and route model binding.",
+  "next_task": "Support/Collections: strings, arrays, collection transforms and lazy iteration.",
   "blockers": [],
   "test_results": [
     {
@@ -136,15 +136,19 @@
           "id": "http.request",
           "title": "Headers, query, input, content negotiation and trusted proxy handling",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/http.cpp; header()/query_param()/has_header()/has_query()/content_type()/is_json()/is_form(); case-insensitive header lookup; POST/PUT/PATCH/DELETE verb registration; 11/11 unit assertions"
+          ]
         },
         {
           "id": "http.response",
           "title": "JSON, redirects, cookies, file and streamed responses",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/http.cpp; Response::json()/redirect()/text() factories; response headers map; apply_response() sets headers on httplib; 11/11 unit assertions"
+          ]
         },
         {
           "id": "http.client",

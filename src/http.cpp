@@ -8,10 +8,44 @@
 #include <httplib.h>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <thread>
 #include <typeindex>
 
 namespace caramel {
+
+// ---- Request accessors -----------------------------------------------------
+
+static std::string lower(std::string s) {
+    std::ranges::transform(s, s.begin(), [](unsigned char c) {
+        return static_cast<char>(std::tolower(c));
+    });
+    return s;
+}
+std::string Request::header(std::string_view name, std::string default_val) const {
+    auto it = headers.find(name);
+    if (it != headers.end())
+        return it->second;
+    // Try lowercase fallback
+    auto it2 = headers.find(lower(std::string(name)));
+    return it2 != headers.end() ? it2->second : default_val;
+}
+std::string Request::query_param(std::string_view name, std::string default_val) const {
+    auto it = query.find(name);
+    return it != query.end() ? it->second : default_val;
+}
+bool Request::has_header(std::string_view name) const {
+    return headers.contains(name) || headers.contains(lower(std::string(name)));
+}
+bool Request::has_query(std::string_view key) const { return query.contains(key); }
+std::string Request::content_type() const { return header("content-type"); }
+bool Request::is_json() const {
+    return content_type().find("application/json") != std::string::npos;
+}
+bool Request::is_form() const {
+    return content_type().find("application/x-www-form-urlencoded") != std::string::npos;
+}
+
 namespace {
 static_assert(std::atomic<bool>::is_always_lock_free);
 std::atomic<bool> stopping{false};
@@ -109,30 +143,65 @@ void Application::boot() {
         throw;
     }
 }
-void Application::get(std::string path, Handler handler) {
-    get(std::move(path), [handler = std::move(handler)](const Request &request, Container &) {
-        return handler(request);
-    });
+static void apply_response(const Response &result, httplib::Response &res) {
+    res.status = result.status;
+    for (const auto &[name, value] : result.headers)
+        res.set_header(name.c_str(), value.c_str());
+    res.set_content(result.body, result.content_type);
 }
-void Application::get(std::string path, ScopedHandler handler) {
+static std::shared_ptr<Request> build_request(const httplib::Request &req) {
+    auto request = std::make_shared<Request>();
+    request->method = req.method;
+    request->path = req.path;
+    request->body = req.body;
+    request->remote_addr = req.remote_addr;
+    for (const auto &[name, value] : req.headers)
+        request->headers[lower(name)] = value;
+    for (const auto &[key, value] : req.params)
+        request->query[key] = value;
+    return request;
+}
+void Application::add_route(std::string method, std::string path, ScopedHandler handler) {
     if (impl_->phase != Impl::Phase::Configuring && impl_->phase != Impl::Phase::Booting)
         throw std::logic_error("Register routes before application boot completes");
     if (path.empty() || path.front() != '/' ||
         path.find_first_of(".*+?()[]{}|^$\\") != std::string::npos)
-        throw std::invalid_argument("GET routes currently require literal absolute paths");
+        throw std::invalid_argument(method + " routes currently require literal absolute paths");
     for (const auto &route : impl_->routes)
-        if (route.method == "GET" && route.path == path)
-            throw std::invalid_argument("Duplicate GET route: " + path);
-    impl_->routes.push_back({"GET", path});
-    impl_->server.Get(path, [this, handler = std::move(handler)](const auto &req, auto &res) {
+        if (route.method == method && route.path == path)
+            throw std::invalid_argument("Duplicate " + method + " route: " + path);
+    impl_->routes.push_back({method, path});
+    auto dispatch = [this, h = std::move(handler)](const httplib::Request &req,
+                                                   httplib::Response &res) {
         auto scope = impl_->services.scope();
-        auto request = std::make_shared<Request>(Request{req.method, req.path, req.body});
+        auto request = build_request(req);
         scope.instance(request);
-        const auto result = handler(*request, scope);
-        res.status = result.status;
-        res.set_content(result.body, result.content_type);
-    });
+        apply_response(h(*request, scope), res);
+    };
+    if (method == "GET")
+        impl_->server.Get(path, dispatch);
+    else if (method == "POST")
+        impl_->server.Post(path, dispatch);
+    else if (method == "PUT")
+        impl_->server.Put(path, dispatch);
+    else if (method == "PATCH")
+        impl_->server.Patch(path, dispatch);
+    else if (method == "DELETE")
+        impl_->server.Delete(path, dispatch);
 }
+static Application::ScopedHandler wrap(Application::Handler handler) {
+    return [h = std::move(handler)](const Request &req, Container &) { return h(req); };
+}
+void Application::get(std::string path, Handler h) { add_route("GET", std::move(path), wrap(std::move(h))); }
+void Application::get(std::string path, ScopedHandler h) { add_route("GET", std::move(path), std::move(h)); }
+void Application::post(std::string path, Handler h) { add_route("POST", std::move(path), wrap(std::move(h))); }
+void Application::post(std::string path, ScopedHandler h) { add_route("POST", std::move(path), std::move(h)); }
+void Application::put(std::string path, Handler h) { add_route("PUT", std::move(path), wrap(std::move(h))); }
+void Application::put(std::string path, ScopedHandler h) { add_route("PUT", std::move(path), std::move(h)); }
+void Application::patch(std::string path, Handler h) { add_route("PATCH", std::move(path), wrap(std::move(h))); }
+void Application::patch(std::string path, ScopedHandler h) { add_route("PATCH", std::move(path), std::move(h)); }
+void Application::delete_(std::string path, Handler h) { add_route("DELETE", std::move(path), wrap(std::move(h))); }
+void Application::delete_(std::string path, ScopedHandler h) { add_route("DELETE", std::move(path), std::move(h)); }
 std::vector<RouteInfo> Application::routes() const { return impl_->routes; }
 int Application::run(int argc, char **argv) {
     boot();

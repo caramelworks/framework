@@ -3,23 +3,54 @@
 #include <caramel/service_provider.hpp>
 #include <concepts>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <typeinfo>
 #include <utility>
 #include <vector>
 
 namespace caramel {
+
 struct Request {
     std::string method;
     std::string path;
     std::string body;
+    std::string remote_addr;
+    // Headers stored with lowercase names for case-insensitive lookup.
+    std::map<std::string, std::string, std::less<>> headers;
+    // Parsed URL query parameters (?key=value).
+    std::map<std::string, std::string, std::less<>> query;
+
+    std::string header(std::string_view name, std::string default_val = "") const;
+    std::string query_param(std::string_view name, std::string default_val = "") const;
+    bool has_header(std::string_view name) const;
+    bool has_query(std::string_view key) const;
+    std::string content_type() const;
+    bool is_json() const;
+    bool is_form() const;
 };
+
 struct Response {
     std::string body;
     int status = 200;
     std::string content_type = "text/plain; charset=utf-8";
+    std::map<std::string, std::string> headers;
+
+    static Response json(std::string json_body, int status = 200) {
+        return Response{std::move(json_body), status, "application/json", {}};
+    }
+    static Response redirect(std::string url, int status = 302) {
+        Response r{"", status, "text/plain", {}};
+        r.headers["Location"] = std::move(url);
+        return r;
+    }
+    static Response text(std::string body, int status = 200) {
+        return Response{std::move(body), status, "text/plain; charset=utf-8", {}};
+    }
 };
+
 struct RouteInfo {
     std::string method;
     std::string path;
@@ -34,6 +65,15 @@ class Application {
     Application &operator=(const Application &) = delete;
     void get(std::string path, Handler handler);
     void get(std::string path, ScopedHandler handler);
+    void post(std::string path, Handler handler);
+    void post(std::string path, ScopedHandler handler);
+    void put(std::string path, Handler handler);
+    void put(std::string path, ScopedHandler handler);
+    void patch(std::string path, Handler handler);
+    void patch(std::string path, ScopedHandler handler);
+    void delete_(std::string path, Handler handler);
+    void delete_(std::string path, ScopedHandler handler);
+    // Typed controller member-function registration (GET only for now).
     template <class Controller>
     void get(std::string path, Response (Controller::*action)(const Request &)) {
         if (!action)
@@ -67,6 +107,7 @@ class Application {
   private:
     bool needs_provider(const std::type_info &type) const;
     void add_provider(const std::type_info &type, std::unique_ptr<ServiceProvider> provider);
+    void add_route(std::string method, std::string path, ScopedHandler handler);
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
