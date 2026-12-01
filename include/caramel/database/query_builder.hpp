@@ -1,4 +1,5 @@
 #pragma once
+#include <caramel/database/abstract_connection.hpp>
 #include <caramel/database/connection.hpp>
 #include <caramel/database/row.hpp>
 #include <optional>
@@ -7,11 +8,11 @@
 
 namespace caramel::db {
 
-// A fluent SQL query builder backed by a Connection.
-// Supports SELECT, INSERT, UPDATE, DELETE with parameter binding.
+// A fluent SQL query builder backed by any AbstractConnection.
+// Adapts placeholder syntax to the driver (? for SQLite/MySQL, $N for PostgreSQL).
 class QueryBuilder {
   public:
-    explicit QueryBuilder(Connection &conn, std::string table)
+    explicit QueryBuilder(AbstractConnection &conn, std::string table)
         : conn_(conn), table_(std::move(table)) {}
 
     // --- SELECT ---
@@ -135,7 +136,7 @@ class QueryBuilder {
         return sql;
     }
 
-    Connection &conn_;
+    AbstractConnection &conn_;
     std::string table_;
     std::vector<std::string> columns_;
     std::vector<std::string> wheres_;
@@ -145,9 +146,13 @@ class QueryBuilder {
     std::optional<int64_t> offset_;
 };
 
-// Factory: create a QueryBuilder for the given table.
-inline QueryBuilder table(Connection &conn, const std::string &table_name) {
+// Factory: create a QueryBuilder for the given table on any connection.
+inline QueryBuilder table(AbstractConnection &conn, const std::string &table_name) {
     return QueryBuilder(conn, table_name);
+}
+// Overload for the concrete SQLite Connection (backward compatibility).
+inline QueryBuilder table(Connection &conn, const std::string &table_name) {
+    return QueryBuilder(static_cast<AbstractConnection &>(conn), table_name);
 }
 
 } // namespace caramel::db

@@ -1,4 +1,5 @@
 #pragma once
+#include <caramel/database/abstract_connection.hpp>
 #include <caramel/database/row.hpp>
 #include <functional>
 #include <memory>
@@ -10,13 +11,10 @@ struct sqlite3; // forward declare; consumer need not include sqlite3.h
 
 namespace caramel::db {
 
-class DatabaseError : public std::runtime_error {
-  public:
-    using std::runtime_error::runtime_error;
-};
+// DatabaseError is defined in abstract_connection.hpp (included above).
 
 // A RAII SQLite connection supporting prepared statements and transactions.
-class Connection {
+class Connection : public AbstractConnection {
   public:
     // Open an SQLite database. Use ":memory:" for in-memory database.
     explicit Connection(const std::string &path);
@@ -47,7 +45,10 @@ class Connection {
                 const std::vector<Value> &bindings = {});
 
     // Run `fn` inside a transaction; rolls back automatically on exception.
-    void transaction(std::function<void()> fn);
+    void transaction(std::function<void()> fn) override;
+
+    // AbstractConnection overrides
+    std::string driver_name() const noexcept override { return "sqlite"; }
 
     // Returns the underlying sqlite3 handle (use with care).
     sqlite3 *handle() const noexcept;
