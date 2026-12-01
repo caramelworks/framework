@@ -21,6 +21,7 @@ with tempfile.TemporaryDirectory(prefix="caramel app ", dir=fixture_root) as roo
     subprocess.run(["cmake", "--build", app / "build", "--parallel", "2"], check=True)
     binary = app / "build/caramel-app"
     assert "GET  /" in subprocess.check_output([binary, "route:list"], text=True)
+    assert "GET  /" in subprocess.check_output([cli, "--app", app, "route:list"], text=True, timeout=30)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]

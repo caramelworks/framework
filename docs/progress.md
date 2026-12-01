@@ -45,3 +45,32 @@ working-tree CTest suite passed 3/3 after fixing an inherited test metrics error
 (`pop` inside a list comprehension). Supervisor work remains uncommitted and
 in_progress for further review, child cleanup checks and sanitizer verification.
 Next: finish mandatory hot-reload slice, then typed container bindings.
+
+## Slice 2 complete — automatic rebuild/reload
+Preserved and finished the inherited libuv supervisor. Repaired metrics collection,
+added initial compile/CMake failure recovery and live-descendant cleanup tests,
+pruned failed executable generations and used a lock-free atomic for the HTTP
+signal-to-shutdown-thread flag. Source and runtime asset reloads use the same URL.
+
+Verification: release CTest 4/4 (30.53 s); Debug ASan/UBSan CTest 4/4 (38.67 s);
+clang-format and diff checks passed. libuv retains the previously recorded GCC
+format-truncation warning; no Caramel warnings. Sanitizer reproduction:
+`cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCARAMEL_SANITIZE=ON` then
+`cmake --build build-asan --parallel 2` and
+`ctest --test-dir build-asan --output-on-failure`. This session reused pinned
+source directories with FETCHCONTENT_SOURCE_DIR_{HTTPLIB,CLI11,LIBUV} to avoid
+redundant downloads. TSan and non-Linux platforms remain unverified.
+
+Recorded release observations: cold generated-app start 1537.43 ms, incremental
+source edit 1334.55 ms, runtime asset restart 263.13 ms; sampled interruptions
+10.37–10.46 ms. See benchmarks/hot-reload.md for shared-machine limitations and
+raw results. No Laravel runtime comparison or zero-downtime claim.
+Progress: 6/94 features, weight 12/314 = 3.82% estimated.
+
+## Slice 3 acceptance and plan
+Inspect pinned Container.php and ContainerTest.php, then implement typed
+transient and singleton bindings, interface factories, explicit make and cycle
+diagnostics. Verify pointer identity, factory failure recovery, rebinding, null
+factory rejection and actionable missing-binding errors. Keep application
+bootstrap registration single-threaded until concurrent scope semantics exist.
+Next: isolated request scopes and lifetime checks, then application providers.

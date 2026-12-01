@@ -1,0 +1,24 @@
+{
+  "clock": "monotonic",
+  "poll_interval_ms": 10,
+  "latencies_ms": {
+    "cold_app_build_and_ready": 1537.43,
+    "incremental_source": 1334.55,
+    "compile_error_recovery": 1335.25,
+    "atomic_save": 1355.2,
+    "new_translation_unit": 1335.66,
+    "runtime_asset": 263.13,
+    "extra_watch_header": 1294.23,
+    "startup_failure_recovery": 1297.83
+  },
+  "reload_outages_ms": [
+    10.37,
+    10.39,
+    10.41,
+    10.44,
+    10.37,
+    10.37,
+    10.46
+  ],
+  "outage_note": "10ms HTTP sampling; excludes intentional startup failure and worker crash tests; not a zero-downtime guarantee"
+}

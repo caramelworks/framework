@@ -1,20 +1,24 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T11:07:06+00:00",
+  "updated_at": "2026-12-01T11:10:11+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Finish and verify inherited hot-reload implementation; commit after acceptance and review.",
-  "next_task": "Typed container bindings and explicit construction; then request scope isolation and providers.",
+  "current_task": "Mandatory hot reload verified; beginning typed container bindings.",
+  "next_task": "Implement typed bind/singleton/make, explicit factories, interface binding and cycle diagnostics.",
   "blockers": [],
   "test_results": [
     {
-      "command": "python3 framework/tests/progress.py",
-      "result": "passed 3 tests: weighted calculation, malformed inventory, actual read-only viewer"
+      "command": "cmake --build framework/build --parallel 2 && ctest --test-dir framework/build --output-on-failure",
+      "result": "passed 4/4 (30.53 s); includes actual HTTP edit/failure/recovery and /proc child cleanup assertions"
     },
     {
-      "command": "cmake --build framework/build --parallel 2 && ctest --test-dir framework/build --output-on-failure",
-      "result": "passed 3/3; hot reload remains uncommitted pending review and expanded cleanup checks"
+      "command": "ctest --test-dir framework/build-asan --output-on-failure",
+      "result": "passed 4/4 (38.67 s); AddressSanitizer and UndefinedBehaviorSanitizer enabled"
+    },
+    {
+      "command": "clang-format --dry-run --Werror on changed C++ files; git diff --check",
+      "result": "passed"
     }
   ],
   "components": [
@@ -43,8 +47,10 @@
           "id": "infrastructure.hot_reload",
           "title": "Persistent serve supervisor with edit/failure/recovery and bounded child cleanup",
           "weight": 4,
-          "status": "in_progress",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/hot_reload.py; release and ASan/UBSan CTest 4/4; docs/development.md; benchmarks/hot-reload-linux-release.json"
+          ]
         },
         {
           "id": "infrastructure.portability_ci",

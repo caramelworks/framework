@@ -1,3 +1,4 @@
+#include "serve.hpp"
 #include <CLI/CLI.hpp>
 #include <filesystem>
 #include <fstream>
@@ -59,10 +60,28 @@ int main(int argc, char **argv) {
     std::string destination;
     auto *create = cli.add_subcommand("new", "Create an application");
     create->add_option("path", destination)->required();
+    caramel::console::ServeOptions options;
+    std::string app_path = ".";
+    cli.add_option("--app", app_path, "Application directory");
+    auto *serve = cli.add_subcommand("serve", "Build and serve with automatic reload");
+    serve->add_option("--host", options.host)->default_val("127.0.0.1");
+    serve->add_option("--port", options.port)->check(CLI::Range(1, 65535))->default_val(8000);
+    serve->add_flag("--no-watch", options.no_watch, "Build once; disable watching");
+    serve->add_option("--debounce", options.debounce_ms, "Settle time in milliseconds")
+        ->check(CLI::Range(20, 5000));
+    serve->add_option("--watch", options.watch, "Additional relative watch root (repeatable)");
+    serve->add_option("--exclude", options.exclude, "Relative subtree to ignore (repeatable)");
+    auto *routes =
+        cli.add_subcommand("route-list", "Build and list application routes")->alias("route:list");
     try {
         cli.parse(argc, argv);
         if (*create)
             create_app(fs::absolute(destination));
+        options.root = fs::absolute(app_path).lexically_normal();
+        if (*serve)
+            return caramel::console::serve(options);
+        if (*routes)
+            return caramel::console::app_command(options.root, "route:list");
         return 0;
     } catch (const CLI::ParseError &error) {
         return cli.exit(error);

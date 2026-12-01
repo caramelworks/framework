@@ -10,8 +10,9 @@
 
 namespace caramel {
 namespace {
-volatile std::sig_atomic_t stopping = 0;
-void on_signal(int) { stopping = 1; }
+static_assert(std::atomic<bool>::is_always_lock_free);
+std::atomic<bool> stopping{false};
+void on_signal(int) { stopping.store(true, std::memory_order_relaxed); }
 } // namespace
 struct Application::Impl {
     httplib::Server server;
@@ -101,3 +102,15 @@ int Application::run(int argc, char **argv) {
     return success ? 0 : 1;
 }
 } // namespace caramel
+
+// Internal development-supervisor probe; vendor transport stays out of app headers.
+namespace caramel::console {
+bool ready(const std::string &host, int port, const std::string &token) {
+    httplib::Client client(host, port);
+    client.set_connection_timeout(0, 100000);
+    client.set_read_timeout(0, 100000);
+    client.set_write_timeout(0, 100000);
+    auto response = client.Get("/__caramel/ready");
+    return response && response->status == 200 && response->body == token;
+}
+} // namespace caramel::console

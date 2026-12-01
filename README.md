@@ -11,15 +11,18 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 cmake --install build --prefix "$PWD/build/install"
 build/install/bin/caramel new ../sandbox/blog
-cmake -S ../sandbox/blog -B ../sandbox/blog/build
-cmake --build ../sandbox/blog/build --parallel 2
-../sandbox/blog/build/caramel-app --host 127.0.0.1 --port 8000
+build/install/bin/caramel --app ../sandbox/blog serve
 ```
 
 Edit `routes/web.cpp` to register literal GET routes returning `caramel::Response`.
 The generated application links the installed or build-tree `Caramel::caramel`
-package. `caramel-app route:list` lists its routes. New `.cpp` files under app/,
+package. `caramel --app ../sandbox/blog route:list` builds and lists its routes. New `.cpp` files under app/,
 bootstrap/ and routes/ are discovered automatically by CMake.
 
 See [progress](docs/progress.md), [parity](docs/parity.md),
 [baseline](docs/upstream.md) and [dependency decisions](docs/decisions/001-native-foundation.md).
+
+`caramel serve` automatically rebuilds on edits, retains the working server on
+compiler errors and recovers after the next edit. See [development options and
+limitations](docs/development.md). Run `./scripts/progress.sh` for the offline,
+weighted progress tracker (estimated inventory).
