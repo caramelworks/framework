@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Validation rules: declarative rules, nested data, error messages, validated output.",
-  "next_task": "Logging: structured log channels, levels, context and stderr/file sinks.",
+  "current_task": "Logging: structured log channels, levels, context and stderr/file sinks.",
+  "next_task": "Support/Time utilities: dates, clocks, durations, deterministic testing.",
   "blockers": [],
   "test_results": [
     {
@@ -948,8 +948,13 @@
           "id": "validation.rules",
           "title": "Declarative rules, nested data, errors and validated output",
           "weight": 5,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/validation/validator.hpp: Validator::make(input, rules, messages); 26 built-in rules: required, nullable, string, numeric, integer, boolean, min/max/between/size, min_digits/max_digits, email, url, alpha/alpha_num/alpha_dash, starts_with/ends_with, in/not_in, confirmed, same/different, regex, present, filled",
+            "ValidationErrors bag: has/get/first/empty/any/count/all; custom messages keyed by field.rule",
+            "ValidationException thrown by validated(); Result::passes/errors from validate()",
+            "tests/validation.cpp: 94 assertions across 22 rule groups"
+          ]
         },
         {
           "id": "validation.form_requests",
