@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T20:01:57Z",
+  "updated_at": "2026-12-01T20:07:27Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "http.worker_lifecycle",
-  "next_task": "database.mysql or image.images",
+  "current_task": "database.mysql or image.images",
+  "next_task": "infrastructure.portability_ci or infrastructure.benchmarks",
   "blockers": [],
   "test_results": [
     {
@@ -119,6 +119,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 60/60 (http_upload_unit added)"
+    },
+    {
+      "command": "http_worker_unit",
+      "result": "passed 70/70"
     }
   ],
   "components": [
@@ -291,8 +295,8 @@
           "id": "http.worker_lifecycle",
           "title": "Request scopes, bounded concurrency, cancellation and graceful drain",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": "include/caramel/http/worker.hpp; tests/http_worker.cpp 70/70"
         }
       ]
     },
