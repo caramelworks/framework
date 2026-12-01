@@ -16,6 +16,9 @@
 //   @endforelse           End forelse
 //   @unless(expr)         Renders block when expr is falsy (inverse @if)
 //   @endunless            End unless
+//   @json($var)           JSON-encode a variable (safe for embedding in JS)
+//   @verbatim             Pass content through without Blade processing
+//   @endverbatim          End verbatim block
 //   @checked(expr)        Emit ' checked' attribute when expr is truthy
 //   @selected(expr)       Emit ' selected' attribute when expr is truthy
 //   @disabled(expr)       Emit ' disabled' attribute when expr is truthy
