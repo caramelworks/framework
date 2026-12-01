@@ -4,8 +4,8 @@
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Cache stores (file + array drivers), TTL, remember, atomic locks.",
-  "next_task": "Validation rules: declarative rules, nested data, error messages, validated output.",
+  "current_task": "Validation rules: declarative rules, nested data, error messages, validated output.",
+  "next_task": "Logging: structured log channels, levels, context and stderr/file sinks.",
   "blockers": [],
   "test_results": [
     {
@@ -279,7 +279,7 @@
             "include/caramel/http.hpp: all-verb controller member-function overloads (mutable + const) on Application and RouteGroup via CARAMEL_APP_CTRL_VERB_ / CARAMEL_GRP_CTRL_VERB_ macros",
             "resource<C>(name): auto-detects index/create/store/show/edit/update/destroy via if constexpr requires; registers GET+GET+POST+GET+GET+PUT+PATCH+DELETE; path normalisation to leading /",
             "DatabaseModel concept: M::find(Connection&, int64_t) -> optional<M>; model-binding overloads for all verbs on Application and RouteGroup; last_route_param extracts :param name from path",
-            "detail::route_singular() helper: plurals → singular (ies→y, es stripping, trailing s)",
+            "detail::route_singular() helper: plurals \u2192 singular (ies\u2192y, es stripping, trailing s)",
             "tests/controllers.cpp: 30 assertions covering route_singular, last_route_param, all verb registration, full/partial resource, group resource, param naming, model-binding compile + dispatch"
           ]
         },
@@ -388,15 +388,23 @@
           "id": "cache.stores",
           "title": "TTL cache stores with get/put/add/remember and prefixes",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/cache/cache.hpp: Cache facade wrapping CacheDriver; put/get/has/forget/flush/forever; remember(key,ttl,fn) get-or-compute; remember_forever; increment/decrement; lock(name,ttl) -> AtomicLock",
+            "ArrayCacheDriver: thread-safe in-memory; inject_expired() for test; expiry lazily checked on get/has",
+            "FileCacheDriver: atomic rename write; format <expires_at>\n<value>; path validation; mutex for increment RMW",
+            "tests/cache.cpp: 62 assertions across basic ops, forget/flush, forever, TTL, remember, remember_forever, increment/decrement, lock acquire/release, owner isolation, expired-entry aging; both drivers"
+          ]
         },
         {
           "id": "cache.locks",
           "title": "Atomic locks, owner tokens and timeout behavior",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "AtomicLock: acquire()/release() with owner token (RAND_bytes); force_release(); block(timeout, poll) with bounded retry; is_locked()",
+            "Owner tokens generated via RAND_bytes (OpenSSL) for security; release verifies owner to prevent cross-lock release"
+          ]
         },
         {
           "id": "cache.tags",
