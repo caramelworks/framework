@@ -362,4 +362,41 @@ std::optional<Final> has_one_through(Connection &conn,
     return many.front();
 }
 
+// ---------------------------------------------------------------------------
+// count_related<Related>
+// Batch COUNT(*) query: returns a map from owner.id() → number of Related
+// rows with foreign_key matching. One SQL query for all owners.
+// Example:
+//   auto counts = rel::count_related<Comment>(conn, posts, "post_id");
+//   int64_t n = counts.count(post.id()) ? counts.at(post.id()) : 0;
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+std::unordered_map<int64_t, int64_t>
+count_related(Connection &conn,
+              const std::vector<Owner> &owners,
+              const std::string &foreign_key = "") {
+    if (owners.empty()) return {};
+    std::string fk = foreign_key.empty()
+        ? (owners.front().table_name() + "_id")
+        : foreign_key;
+
+    std::string in_clause;
+    std::vector<Value> ids;
+    for (const auto &o : owners) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        ids.push_back(Value{o.id()});
+    }
+
+    auto rows = conn.select(
+        "SELECT " + fk + ", COUNT(*) AS cnt FROM " + Related::table() +
+        " WHERE " + fk + " IN (" + in_clause + ") GROUP BY " + fk,
+        ids);
+
+    std::unordered_map<int64_t, int64_t> result;
+    for (const auto &row : rows)
+        result[as_int(row[fk])] = as_int(row["cnt"]);
+    return result;
+}
+
 } // namespace caramel::db::relations

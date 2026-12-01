@@ -2,6 +2,7 @@
 #include <caramel/database/connection.hpp>
 #include <caramel/database/query_builder.hpp>
 #include <caramel/database/row.hpp>
+#include <caramel/support/json.hpp>
 #include <caramel/support/meta.hpp>
 #include <functional>
 #include <optional>
@@ -203,6 +204,44 @@ class ModelBuilder {
         return when(!condition, std::forward<Fn>(fn));
     }
 
+    // with_count<Related>(alias, fk):
+    // After get(), runs one batch COUNT(*) query grouped by fk and injects
+    // the alias + "_count" attribute into each returned model.
+    // Example: Post::query(conn).with_count<Comment>("comments","post_id").get()
+    //          → each Post has integer("comments_count")
+    template<typename Related>
+    ModelBuilder &with_count(const std::string &alias,
+                              const std::string &foreign_key = "") {
+        std::string fk = foreign_key.empty()
+            ? (M::table() + "_id")
+            : foreign_key;
+        std::string attr = alias + "_count";
+        post_processors_.push_back(
+            [fk, attr](Connection &conn, std::vector<M> &models) {
+                if (models.empty()) return;
+                std::string in_clause;
+                std::vector<Value> ids;
+                for (const auto &m : models) {
+                    if (!in_clause.empty()) in_clause += ",";
+                    in_clause += "?";
+                    ids.push_back(Value{m.id()});
+                }
+                auto rows = conn.select(
+                    "SELECT " + fk + ", COUNT(*) AS cnt FROM " +
+                    Related::table() + " WHERE " + fk +
+                    " IN (" + in_clause + ") GROUP BY " + fk,
+                    ids);
+                std::unordered_map<int64_t, int64_t> counts;
+                for (const auto &row : rows)
+                    counts[as_int(row[fk])] = as_int(row["cnt"]);
+                for (auto &m : models) {
+                    int64_t cnt = counts.count(m.id()) ? counts.at(m.id()) : 0;
+                    m.fill(attr, Value{cnt});
+                }
+            });
+        return *this;
+    }
+
     std::vector<M> get() {
         auto rows = qb_.get();
         std::vector<M> result;
@@ -211,6 +250,8 @@ class ModelBuilder {
             m.load_from_row(row);
             result.push_back(std::move(m));
         }
+        for (auto &proc : post_processors_)
+            proc(conn_, result);
         return result;
     }
 
@@ -233,9 +274,12 @@ class ModelBuilder {
     void delete_all() { qb_.delete_(); }
 
   private:
+    using PostProcessor = std::function<void(Connection &, std::vector<M> &)>;
+
     QueryBuilder qb_;
     std::string pk_;
     Connection &conn_;
+    std::vector<PostProcessor> post_processors_;
 };
 
 // ---------------------------------------------------------------------------
@@ -393,6 +437,28 @@ class Model : public ModelBase {
     // Reload from DB
     std::optional<Derived> fresh(Connection &conn) const {
         return Derived::find(conn, id());
+    }
+
+    // Serialize all attributes to a caramel::json::JsonValue object.
+    // Integer, real, string and boolean (stored as int) attributes are included;
+    // binary blobs are skipped. Null values appear as JSON null.
+    // Extra attributes injected by with_count() are included automatically.
+    // Note: use to_json() (inherited from ModelBase) to get the JSON string.
+    json::JsonValue to_json_value() const {
+        json::JsonObject obj;
+        for (const auto &[k, v] : attrs_.all()) {
+            if (std::holds_alternative<std::nullptr_t>(v)) {
+                obj[k] = json::JsonValue{};
+            } else if (auto *i = std::get_if<int64_t>(&v)) {
+                obj[k] = json::JsonValue{*i};
+            } else if (auto *d = std::get_if<double>(&v)) {
+                obj[k] = json::JsonValue{*d};
+            } else if (auto *s = std::get_if<std::string>(&v)) {
+                obj[k] = json::JsonValue{*s};
+            }
+            // std::vector<uint8_t> (blobs) are skipped
+        }
+        return json::JsonValue{std::move(obj)};
     }
 
   private:

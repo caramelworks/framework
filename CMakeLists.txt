@@ -172,6 +172,10 @@ if(BUILD_TESTING)
   target_link_libraries(query_builder_unit PRIVATE caramel)
   add_test(NAME query_builder_unit COMMAND query_builder_unit)
 
+  add_executable(with_count_unit tests/with_count_unit.cpp)
+  target_link_libraries(with_count_unit PRIVATE caramel)
+  add_test(NAME with_count_unit COMMAND with_count_unit)
+
   add_executable(model_scopes_unit tests/model_scopes.cpp)
   add_executable(console_commands_unit tests/console_commands.cpp)
   target_link_libraries(console_commands_unit PRIVATE caramel)
