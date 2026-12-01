@@ -268,6 +268,10 @@ if(BUILD_TESTING)
   target_link_libraries(reflection_unit PRIVATE caramel)
   add_test(NAME reflection_unit COMMAND reflection_unit)
 
+  add_executable(jsonschema_unit tests/jsonschema.cpp)
+  target_link_libraries(jsonschema_unit PRIVATE caramel)
+  add_test(NAME jsonschema_unit COMMAND jsonschema_unit)
+
   add_executable(broadcasting_unit tests/broadcasting.cpp)
   target_link_libraries(broadcasting_unit PRIVATE caramel)
   add_test(NAME broadcasting_unit COMMAND broadcasting_unit)

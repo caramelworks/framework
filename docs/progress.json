@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T20:21:14Z",
+  "updated_at": "2026-12-01T20:24:16Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "database.mysql or jsonschema.schema",
-  "next_task": "infrastructure.benchmarks or filesystem.remote",
+  "current_task": "infrastructure.benchmarks or database.mysql",
+  "next_task": "filesystem.remote or redis.redis",
   "blockers": [],
   "test_results": [
     {
@@ -892,8 +892,10 @@
           "id": "jsonschema.schema",
           "title": "Core JSON schema builders and serialization",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "include/caramel/support/json.hpp; JsonValue (null/bool/number/string/array/object), json::parse, json::serialize, JsonSchema fluent builder + draft-07 subset validator; tests/jsonschema.cpp 73/73"
+          ]
         }
       ]
     },
