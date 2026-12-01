@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T18:55:40+00:00",
+  "updated_at": "2026-12-01T19:09:31+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "conditionable/macroable/collections extended \u2014 completed",
-  "next_task": "console.schedule or pagination.pagination",
+  "current_task": "pagination and cookie \u2014 completed",
+  "next_task": "console.schedule or filesystem.local",
   "blockers": [],
   "test_results": [
     {
@@ -59,6 +59,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 36/36 (view_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 40/40 (pagination_unit, cookie_unit added)"
     }
   ],
   "components": [
@@ -591,8 +595,10 @@
           "id": "cookie.cookies",
           "title": "Cookie attributes, signing/encryption integration and queued cookies",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "cookie_unit ctest #42; Cookie value object, HMAC-SHA256 signing, CookieJar parse/queue/forget tested"
+          ]
         }
       ]
     },
@@ -774,8 +780,10 @@
           "id": "hashing.password_hashing",
           "title": "Vetted password hashing, verification, configuration and rehashing",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "hashing_unit ctest #17; PBKDF2-SHA256 make/check/needs_rehash/info"
+          ]
         }
       ]
     },
@@ -879,15 +887,19 @@
           "id": "pagination.pagination",
           "title": "Length-aware/simple pagination, links and metadata",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "pagination_unit ctest #41; LengthAwarePaginator, Paginator, CursorPaginator all tested"
+          ]
         },
         {
           "id": "pagination.cursor",
           "title": "Stable cursor pagination and encoding",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "pagination_unit ctest #41; CursorPaginator with encode/decode round-trip tested"
+          ]
         }
       ]
     },
@@ -974,15 +986,19 @@
           "id": "session.session",
           "title": "Secure sessions, regeneration, flash state and cookie integration",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "session_unit ctest #18; array+file drivers, flash, regenerate, forget/flush"
+          ]
         },
         {
           "id": "session.session_drivers",
           "title": "Persistent drivers and request locking",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "session_unit ctest #18; ArrayDriver and FileDriver both tested"
+          ]
         }
       ]
     },
