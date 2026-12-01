@@ -1,85 +1,85 @@
-Start testing: Dec 01 20:00 CET
+Start testing: Dec 01 20:04 CET
 ----------------------------------------------------------
-3/45 Testing: container_unit
-3/45 Test: container_unit
+3/47 Testing: container_unit
+3/47 Test: container_unit
 Command: "/home/khalil/caramel-lab/framework/container_unit"
 Directory: /home/khalil/caramel-lab/framework
-"container_unit" start time: Dec 01 20:00 CET
+"container_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"container_unit" end time: Dec 01 20:00 CET
+"container_unit" end time: Dec 01 20:04 CET
 "container_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-4/45 Testing: scopes_unit
-4/45 Test: scopes_unit
+4/47 Testing: scopes_unit
+4/47 Test: scopes_unit
 Command: "/home/khalil/caramel-lab/framework/scopes_unit"
 Directory: /home/khalil/caramel-lab/framework
-"scopes_unit" start time: Dec 01 20:00 CET
+"scopes_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"scopes_unit" end time: Dec 01 20:00 CET
+"scopes_unit" end time: Dec 01 20:04 CET
 "scopes_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-5/45 Testing: providers_unit
-5/45 Test: providers_unit
+5/47 Testing: providers_unit
+5/47 Test: providers_unit
 Command: "/home/khalil/caramel-lab/framework/providers_unit"
 Directory: /home/khalil/caramel-lab/framework
-"providers_unit" start time: Dec 01 20:00 CET
+"providers_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"providers_unit" end time: Dec 01 20:00 CET
+"providers_unit" end time: Dec 01 20:04 CET
 "providers_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-6/45 Testing: contextual_unit
-6/45 Test: contextual_unit
+6/47 Testing: contextual_unit
+6/47 Test: contextual_unit
 Command: "/home/khalil/caramel-lab/framework/contextual_unit"
 Directory: /home/khalil/caramel-lab/framework
-"contextual_unit" start time: Dec 01 20:00 CET
+"contextual_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"contextual_unit" end time: Dec 01 20:00 CET
+"contextual_unit" end time: Dec 01 20:04 CET
 "contextual_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-7/45 Testing: hooks_unit
-7/45 Test: hooks_unit
+7/47 Testing: hooks_unit
+7/47 Test: hooks_unit
 Command: "/home/khalil/caramel-lab/framework/hooks_unit"
 Directory: /home/khalil/caramel-lab/framework
-"hooks_unit" start time: Dec 01 20:00 CET
+"hooks_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 <end of output>
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"hooks_unit" end time: Dec 01 20:00 CET
+"hooks_unit" end time: Dec 01 20:04 CET
 "hooks_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-8/45 Testing: config_unit
-8/45 Test: config_unit
+8/47 Testing: config_unit
+8/47 Test: config_unit
 Command: "/home/khalil/caramel-lab/framework/config_unit"
 Directory: /home/khalil/caramel-lab/framework
-"config_unit" start time: Dec 01 20:00 CET
+"config_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 config: all tests passed
@@ -87,15 +87,15 @@ config: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"config_unit" end time: Dec 01 20:00 CET
+"config_unit" end time: Dec 01 20:04 CET
 "config_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-9/45 Testing: events_unit
-9/45 Test: events_unit
+9/47 Testing: events_unit
+9/47 Test: events_unit
 Command: "/home/khalil/caramel-lab/framework/events_unit"
 Directory: /home/khalil/caramel-lab/framework
-"events_unit" start time: Dec 01 20:00 CET
+"events_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 events: all tests passed
@@ -103,15 +103,15 @@ events: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"events_unit" end time: Dec 01 20:00 CET
+"events_unit" end time: Dec 01 20:04 CET
 "events_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-10/45 Testing: http_unit
-10/45 Test: http_unit
+10/47 Testing: http_unit
+10/47 Test: http_unit
 Command: "/home/khalil/caramel-lab/framework/http_unit"
 Directory: /home/khalil/caramel-lab/framework
-"http_unit" start time: Dec 01 20:00 CET
+"http_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 http: all tests passed
@@ -119,15 +119,15 @@ http: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"http_unit" end time: Dec 01 20:00 CET
+"http_unit" end time: Dec 01 20:04 CET
 "http_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-11/45 Testing: support_str_unit
-11/45 Test: support_str_unit
+11/47 Testing: support_str_unit
+11/47 Test: support_str_unit
 Command: "/home/khalil/caramel-lab/framework/support_str_unit"
 Directory: /home/khalil/caramel-lab/framework
-"support_str_unit" start time: Dec 01 20:00 CET
+"support_str_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 support.str: all tests passed
@@ -135,15 +135,15 @@ support.str: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"support_str_unit" end time: Dec 01 20:00 CET
+"support_str_unit" end time: Dec 01 20:04 CET
 "support_str_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-12/45 Testing: support_collection_unit
-12/45 Test: support_collection_unit
+12/47 Testing: support_collection_unit
+12/47 Test: support_collection_unit
 Command: "/home/khalil/caramel-lab/framework/support_collection_unit"
 Directory: /home/khalil/caramel-lab/framework
-"support_collection_unit" start time: Dec 01 20:00 CET
+"support_collection_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 support.collection: all tests passed
@@ -151,15 +151,15 @@ support.collection: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"support_collection_unit" end time: Dec 01 20:00 CET
+"support_collection_unit" end time: Dec 01 20:04 CET
 "support_collection_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-13/45 Testing: pipeline_unit
-13/45 Test: pipeline_unit
+13/47 Testing: pipeline_unit
+13/47 Test: pipeline_unit
 Command: "/home/khalil/caramel-lab/framework/pipeline_unit"
 Directory: /home/khalil/caramel-lab/framework
-"pipeline_unit" start time: Dec 01 20:00 CET
+"pipeline_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 pipeline: all tests passed
@@ -167,15 +167,15 @@ pipeline: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"pipeline_unit" end time: Dec 01 20:00 CET
+"pipeline_unit" end time: Dec 01 20:04 CET
 "pipeline_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-14/45 Testing: database_unit
-14/45 Test: database_unit
+14/47 Testing: database_unit
+14/47 Test: database_unit
 Command: "/home/khalil/caramel-lab/framework/database_unit"
 Directory: /home/khalil/caramel-lab/framework
-"database_unit" start time: Dec 01 20:00 CET
+"database_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 database: all tests passed
@@ -183,31 +183,31 @@ database: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"database_unit" end time: Dec 01 20:00 CET
+"database_unit" end time: Dec 01 20:04 CET
 "database_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-15/45 Testing: schema_unit
-15/45 Test: schema_unit
+15/47 Testing: schema_unit
+15/47 Test: schema_unit
 Command: "/home/khalil/caramel-lab/framework/schema_unit"
 Directory: /home/khalil/caramel-lab/framework
-"schema_unit" start time: Dec 01 20:00 CET
+"schema_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 schema: all tests passed
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"schema_unit" end time: Dec 01 20:00 CET
+"schema_unit" end time: Dec 01 20:04 CET
 "schema_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-16/45 Testing: model_unit
-16/45 Test: model_unit
+16/47 Testing: model_unit
+16/47 Test: model_unit
 Command: "/home/khalil/caramel-lab/framework/model_unit"
 Directory: /home/khalil/caramel-lab/framework
-"model_unit" start time: Dec 01 20:00 CET
+"model_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- exists flag ---
@@ -265,15 +265,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"model_unit" end time: Dec 01 20:00 CET
+"model_unit" end time: Dec 01 20:04 CET
 "model_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-17/45 Testing: hashing_unit
-17/45 Test: hashing_unit
+17/47 Testing: hashing_unit
+17/47 Test: hashing_unit
 Command: "/home/khalil/caramel-lab/framework/hashing_unit"
 Directory: /home/khalil/caramel-lab/framework
-"hashing_unit" start time: Dec 01 20:00 CET
+"hashing_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- make format ---
@@ -305,18 +305,18 @@ Output:
 
 15 passed, 0 failed
 <end of output>
-Test time =   0.09 sec
+Test time =   0.10 sec
 ----------------------------------------------------------
 Test Passed.
-"hashing_unit" end time: Dec 01 20:00 CET
+"hashing_unit" end time: Dec 01 20:04 CET
 "hashing_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-18/45 Testing: session_unit
-18/45 Test: session_unit
+18/47 Testing: session_unit
+18/47 Test: session_unit
 Command: "/home/khalil/caramel-lab/framework/session_unit"
 Directory: /home/khalil/caramel-lab/framework
-"session_unit" start time: Dec 01 20:00 CET
+"session_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- basic ops [array] ---
@@ -373,15 +373,15 @@ Output:
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"session_unit" end time: Dec 01 20:00 CET
+"session_unit" end time: Dec 01 20:04 CET
 "session_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-19/45 Testing: auth_unit
-19/45 Test: auth_unit
+19/47 Testing: auth_unit
+19/47 Test: auth_unit
 Command: "/home/khalil/caramel-lab/framework/auth_unit"
 Directory: /home/khalil/caramel-lab/framework
-"auth_unit" start time: Dec 01 20:00 CET
+"auth_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- guest by default ---
@@ -425,15 +425,15 @@ Output:
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"auth_unit" end time: Dec 01 20:00 CET
+"auth_unit" end time: Dec 01 20:04 CET
 "auth_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-20/45 Testing: controllers_unit
-20/45 Test: controllers_unit
+20/47 Testing: controllers_unit
+20/47 Test: controllers_unit
 Command: "/home/khalil/caramel-lab/framework/controllers_unit"
 Directory: /home/khalil/caramel-lab/framework
-"controllers_unit" start time: Dec 01 20:00 CET
+"controllers_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- detail::route_singular ---
@@ -482,15 +482,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"controllers_unit" end time: Dec 01 20:00 CET
+"controllers_unit" end time: Dec 01 20:04 CET
 "controllers_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-21/45 Testing: cache_unit
-21/45 Test: cache_unit
+21/47 Testing: cache_unit
+21/47 Test: cache_unit
 Command: "/home/khalil/caramel-lab/framework/cache_unit"
 Directory: /home/khalil/caramel-lab/framework
-"cache_unit" start time: Dec 01 20:00 CET
+"cache_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- basic ops [array] ---
@@ -580,15 +580,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"cache_unit" end time: Dec 01 20:00 CET
+"cache_unit" end time: Dec 01 20:04 CET
 "cache_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-22/45 Testing: validation_unit
-22/45 Test: validation_unit
+22/47 Testing: validation_unit
+22/47 Test: validation_unit
 Command: "/home/khalil/caramel-lab/framework/validation_unit"
 Directory: /home/khalil/caramel-lab/framework
-"validation_unit" start time: Dec 01 20:00 CET
+"validation_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- required ---
@@ -713,15 +713,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"validation_unit" end time: Dec 01 20:00 CET
+"validation_unit" end time: Dec 01 20:04 CET
 "validation_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-23/45 Testing: log_unit
-23/45 Test: log_unit
+23/47 Testing: log_unit
+23/47 Test: log_unit
 Command: "/home/khalil/caramel-lab/framework/log_unit"
 Directory: /home/khalil/caramel-lab/framework
-"log_unit" start time: Dec 01 20:00 CET
+"log_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- level ordering ---
@@ -799,15 +799,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"log_unit" end time: Dec 01 20:00 CET
+"log_unit" end time: Dec 01 20:04 CET
 "log_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-24/45 Testing: support_time_unit
-24/45 Test: support_time_unit
+24/47 Testing: support_time_unit
+24/47 Test: support_time_unit
 Command: "/home/khalil/caramel-lab/framework/support_time_unit"
 Directory: /home/khalil/caramel-lab/framework
-"support_time_unit" start time: Dec 01 20:00 CET
+"support_time_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- CarbonTime::create ---
@@ -898,15 +898,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"support_time_unit" end time: Dec 01 20:00 CET
+"support_time_unit" end time: Dec 01 20:04 CET
 "support_time_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-25/45 Testing: encryption_unit
-25/45 Test: encryption_unit
+25/47 Testing: encryption_unit
+25/47 Test: encryption_unit
 Command: "/home/khalil/caramel-lab/framework/encryption_unit"
 Directory: /home/khalil/caramel-lab/framework
-"encryption_unit" start time: Dec 01 20:00 CET
+"encryption_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- Encrypter::generate_key ---
@@ -955,15 +955,15 @@ Output:
 Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"encryption_unit" end time: Dec 01 20:00 CET
+"encryption_unit" end time: Dec 01 20:04 CET
 "encryption_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-26/45 Testing: support_arr_unit
-26/45 Test: support_arr_unit
+26/47 Testing: support_arr_unit
+26/47 Test: support_arr_unit
 Command: "/home/khalil/caramel-lab/framework/support_arr_unit"
 Directory: /home/khalil/caramel-lab/framework
-"support_arr_unit" start time: Dec 01 20:00 CET
+"support_arr_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- Arr get/has/set/forget ---
@@ -1040,15 +1040,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"support_arr_unit" end time: Dec 01 20:00 CET
+"support_arr_unit" end time: Dec 01 20:04 CET
 "support_arr_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-27/45 Testing: relations_unit
-27/45 Test: relations_unit
+27/47 Testing: relations_unit
+27/47 Test: relations_unit
 Command: "/home/khalil/caramel-lab/framework/relations_unit"
 Directory: /home/khalil/caramel-lab/framework
-"relations_unit" start time: Dec 01 20:00 CET
+"relations_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- has_many ---
@@ -1084,15 +1084,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"relations_unit" end time: Dec 01 20:00 CET
+"relations_unit" end time: Dec 01 20:04 CET
 "relations_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-28/45 Testing: console_commands_unit
-28/45 Test: console_commands_unit
+28/47 Testing: console_commands_unit
+28/47 Test: console_commands_unit
 Command: "/home/khalil/caramel-lab/framework/console_commands_unit"
 Directory: /home/khalil/caramel-lab/framework
-"console_commands_unit" start time: Dec 01 20:00 CET
+"console_commands_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 All console_commands tests passed.
@@ -1100,15 +1100,15 @@ All console_commands tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"console_commands_unit" end time: Dec 01 20:00 CET
+"console_commands_unit" end time: Dec 01 20:04 CET
 "console_commands_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-29/45 Testing: model_scopes_unit
-29/45 Test: model_scopes_unit
+29/47 Testing: model_scopes_unit
+29/47 Test: model_scopes_unit
 Command: "/home/khalil/caramel-lab/framework/model_scopes_unit"
 Directory: /home/khalil/caramel-lab/framework
-"model_scopes_unit" start time: Dec 01 20:00 CET
+"model_scopes_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- SoftDeletes: soft_delete / is_trashed ---
@@ -1153,15 +1153,15 @@ Output:
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"model_scopes_unit" end time: Dec 01 20:00 CET
+"model_scopes_unit" end time: Dec 01 20:04 CET
 "model_scopes_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-30/45 Testing: console_io_unit
-30/45 Test: console_io_unit
+30/47 Testing: console_io_unit
+30/47 Test: console_io_unit
 Command: "/home/khalil/caramel-lab/framework/console_io_unit"
 Directory: /home/khalil/caramel-lab/framework
-"console_io_unit" start time: Dec 01 20:00 CET
+"console_io_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 All console_io tests passed.
@@ -1169,15 +1169,15 @@ All console_io tests passed.
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"console_io_unit" end time: Dec 01 20:00 CET
+"console_io_unit" end time: Dec 01 20:04 CET
 "console_io_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-31/45 Testing: authorization_unit
-31/45 Test: authorization_unit
+31/47 Testing: authorization_unit
+31/47 Test: authorization_unit
 Command: "/home/khalil/caramel-lab/framework/authorization_unit"
 Directory: /home/khalil/caramel-lab/framework
-"authorization_unit" start time: Dec 01 20:00 CET
+"authorization_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
   basic: 9 assertions passed
@@ -1195,15 +1195,15 @@ authorization: all 55 assertions passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"authorization_unit" end time: Dec 01 20:00 CET
+"authorization_unit" end time: Dec 01 20:04 CET
 "authorization_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-32/45 Testing: bootstrap_unit
-32/45 Test: bootstrap_unit
+32/47 Testing: bootstrap_unit
+32/47 Test: bootstrap_unit
 Command: "/home/khalil/caramel-lab/framework/bootstrap_unit"
 Directory: /home/khalil/caramel-lab/framework
-"bootstrap_unit" start time: Dec 01 20:00 CET
+"bootstrap_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
   environment: 9 assertions passed
@@ -1215,15 +1215,15 @@ bootstrap: all 40 assertions passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"bootstrap_unit" end time: Dec 01 20:00 CET
+"bootstrap_unit" end time: Dec 01 20:04 CET
 "bootstrap_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-33/45 Testing: factory_unit
-33/45 Test: factory_unit
+33/47 Testing: factory_unit
+33/47 Test: factory_unit
 Command: "/home/khalil/caramel-lab/framework/factory_unit"
 Directory: /home/khalil/caramel-lab/framework
-"factory_unit" start time: Dec 01 20:00 CET
+"factory_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 --- make single (unsaved) ---
@@ -1284,18 +1284,18 @@ Output:
 
 40 passed, 0 failed.
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"factory_unit" end time: Dec 01 20:00 CET
+"factory_unit" end time: Dec 01 20:04 CET
 "factory_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-34/45 Testing: routing_cli_unit
-34/45 Test: routing_cli_unit
+34/47 Testing: routing_cli_unit
+34/47 Test: routing_cli_unit
 Command: "/home/khalil/caramel-lab/framework/routing_cli_unit"
 Directory: /home/khalil/caramel-lab/framework
-"routing_cli_unit" start time: Dec 01 20:00 CET
+"routing_cli_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 routing_cli: all tests passed
@@ -1303,15 +1303,15 @@ routing_cli: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"routing_cli_unit" end time: Dec 01 20:00 CET
+"routing_cli_unit" end time: Dec 01 20:04 CET
 "routing_cli_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-35/45 Testing: deferred_providers_unit
-35/45 Test: deferred_providers_unit
+35/47 Testing: deferred_providers_unit
+35/47 Test: deferred_providers_unit
 Command: "/home/khalil/caramel-lab/framework/deferred_providers_unit"
 Directory: /home/khalil/caramel-lab/framework
-"deferred_providers_unit" start time: Dec 01 20:00 CET
+"deferred_providers_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 deferred_providers: all tests passed
@@ -1319,15 +1319,15 @@ deferred_providers: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"deferred_providers_unit" end time: Dec 01 20:00 CET
+"deferred_providers_unit" end time: Dec 01 20:04 CET
 "deferred_providers_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-36/45 Testing: config_cache_unit
-36/45 Test: config_cache_unit
+36/47 Testing: config_cache_unit
+36/47 Test: config_cache_unit
 Command: "/home/khalil/caramel-lab/framework/config_cache_unit"
 Directory: /home/khalil/caramel-lab/framework
-"config_cache_unit" start time: Dec 01 20:00 CET
+"config_cache_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 config_cache: all tests passed
@@ -1335,15 +1335,15 @@ config_cache: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"config_cache_unit" end time: Dec 01 20:00 CET
+"config_cache_unit" end time: Dec 01 20:04 CET
 "config_cache_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-37/45 Testing: http_client_unit
-37/45 Test: http_client_unit
+37/47 Testing: http_client_unit
+37/47 Test: http_client_unit
 Command: "/home/khalil/caramel-lab/framework/http_client_unit"
 Directory: /home/khalil/caramel-lab/framework
-"http_client_unit" start time: Dec 01 20:00 CET
+"http_client_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 http_client: all tests passed
@@ -1351,24 +1351,56 @@ http_client: all tests passed
 Test time =   0.00 sec
 ----------------------------------------------------------
 Test Passed.
-"http_client_unit" end time: Dec 01 20:00 CET
+"http_client_unit" end time: Dec 01 20:04 CET
 "http_client_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-38/45 Testing: view_unit
-38/45 Test: view_unit
+38/47 Testing: view_unit
+38/47 Test: view_unit
 Command: "/home/khalil/caramel-lab/framework/view_unit"
 Directory: /home/khalil/caramel-lab/framework
-"view_unit" start time: Dec 01 20:00 CET
+"view_unit" start time: Dec 01 20:04 CET
 Output:
 ----------------------------------------------------------
 view: all tests passed
 <end of output>
-Test time =   0.00 sec
+Test time =   0.01 sec
 ----------------------------------------------------------
 Test Passed.
-"view_unit" end time: Dec 01 20:00 CET
+"view_unit" end time: Dec 01 20:04 CET
 "view_unit" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 01 20:00 CET
+39/47 Testing: support_conditionable_unit
+39/47 Test: support_conditionable_unit
+Command: "/home/khalil/caramel-lab/framework/support_conditionable_unit"
+Directory: /home/khalil/caramel-lab/framework
+"support_conditionable_unit" start time: Dec 01 20:04 CET
+Output:
+----------------------------------------------------------
+support.conditionable+macroable: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"support_conditionable_unit" end time: Dec 01 20:04 CET
+"support_conditionable_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+40/47 Testing: support_collection2_unit
+40/47 Test: support_collection2_unit
+Command: "/home/khalil/caramel-lab/framework/support_collection2_unit"
+Directory: /home/khalil/caramel-lab/framework
+"support_collection2_unit" start time: Dec 01 20:04 CET
+Output:
+----------------------------------------------------------
+support.collection2: all tests passed
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"support_collection2_unit" end time: Dec 01 20:04 CET
+"support_collection2_unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 01 20:04 CET

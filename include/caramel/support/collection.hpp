@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <functional>
 #include <initializer_list>
+#include <numeric>
 #include <optional>
 #include <stdexcept>
 #include <unordered_map>
@@ -263,6 +264,162 @@ class Collection {
         return std::find(items_.begin(), items_.end(), value) != items_.end();
     }
 
+    // ---- Set operations ----------------------------------------------------
+
+    // Elements in this collection not present in other (order preserved).
+    Collection diff(const Collection &other) const {
+        Collection result;
+        for (const auto &item : items_)
+            if (!other.contains(item))
+                result.items_.push_back(item);
+        return result;
+    }
+
+    // Elements present in both collections (order from this).
+    Collection intersect(const Collection &other) const {
+        Collection result;
+        for (const auto &item : items_)
+            if (other.contains(item))
+                result.items_.push_back(item);
+        return result;
+    }
+
+    // ---- Indexing ----------------------------------------------------------
+
+    // Build an unordered_map<K, T> indexed by key_fn; last value wins on duplicate keys.
+    template <class Fn>
+    auto key_by(Fn key_fn) const
+        -> std::unordered_map<decltype(key_fn(std::declval<const T &>())), T> {
+        using K = decltype(key_fn(std::declval<const T &>()));
+        std::unordered_map<K, T> result;
+        for (const auto &item : items_)
+            result[key_fn(item)] = item;
+        return result;
+    }
+
+    // Count occurrences by key; returns unordered_map<K, std::size_t>.
+    template <class Fn>
+    auto count_by(Fn key_fn) const
+        -> std::unordered_map<decltype(key_fn(std::declval<const T &>())), std::size_t> {
+        using K = decltype(key_fn(std::declval<const T &>()));
+        std::unordered_map<K, std::size_t> result;
+        for (const auto &item : items_)
+            ++result[key_fn(item)];
+        return result;
+    }
+
+    // ---- Flat-map ----------------------------------------------------------
+
+    // Apply fn to each element; fn returns a Collection.  Concatenate results.
+    template <class Fn>
+    auto flat_map(Fn fn) const
+        -> Collection<typename decltype(fn(std::declval<const T &>()))::value_type> {
+        using U = typename decltype(fn(std::declval<const T &>()))::value_type;
+        std::vector<U> result;
+        for (const auto &item : items_) {
+            auto sub = fn(item);
+            result.insert(result.end(), sub.begin(), sub.end());
+        }
+        return Collection<U>(std::move(result));
+    }
+
+    // ---- Zip ---------------------------------------------------------------
+
+    // Zip with another collection producing Collection<std::pair<T,U>>.
+    // Stops at the shorter length.
+    template <class U>
+    Collection<std::pair<T, U>> zip(const Collection<U> &other) const {
+        std::vector<std::pair<T, U>> result;
+        const auto sz = std::min(items_.size(), other.count());
+        result.reserve(sz);
+        for (std::size_t i = 0; i < sz; ++i)
+            result.emplace_back(items_[i], other[i]);
+        return Collection<std::pair<T, U>>(std::move(result));
+    }
+
+    // ---- Statistics (require numeric T) ------------------------------------
+
+    // Average of elements (requires T to support +, division by double).
+    double avg() const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::avg(): empty collection");
+        double sum = 0.0;
+        for (const auto &x : items_) sum += static_cast<double>(x);
+        return sum / static_cast<double>(items_.size());
+    }
+
+    // Minimum element (requires operator<).
+    T min() const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::min(): empty collection");
+        return *std::min_element(items_.begin(), items_.end());
+    }
+
+    // Maximum element (requires operator<).
+    T max() const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::max(): empty collection");
+        return *std::max_element(items_.begin(), items_.end());
+    }
+
+    // ---- Sole --------------------------------------------------------------
+
+    // Return the single element; throws if count != 1.
+    T sole() const {
+        if (items_.size() != 1)
+            throw std::runtime_error("Collection::sole(): expected exactly one element, got " +
+                                     std::to_string(items_.size()));
+        return items_[0];
+    }
+
+    // Return the single element matching predicate; throws if 0 or >1 matches.
+    template <class Fn>
+    T sole(Fn fn) const {
+        return filter(std::move(fn)).sole();
+    }
+
+    // ---- Static factory ----------------------------------------------------
+
+    // Generate a collection of n elements by calling fn(i) for i in [0, n).
+    template <class Fn>
+    static Collection times(std::size_t n, Fn fn) {
+        std::vector<T> result;
+        result.reserve(n);
+        for (std::size_t i = 0; i < n; ++i)
+            result.push_back(fn(i));
+        return Collection(std::move(result));
+    }
+
+    // ---- Tap / pipe --------------------------------------------------------
+
+    // Call fn(*this) for side-effects; return *this for chaining.
+    template <class Fn>
+    const Collection &tap(Fn fn) const {
+        fn(*this);
+        return *this;
+    }
+
+    // Pass *this to fn and return fn's result (may be any type).
+    template <class Fn>
+    auto pipe(Fn fn) const -> decltype(fn(*this)) {
+        return fn(*this);
+    }
+
+    // ---- Conditional fluent ------------------------------------------------
+
+    // Call fn(*this) only if condition is true; return *this for chaining.
+    template <class Fn>
+    Collection &when(bool condition, Fn fn) {
+        if (condition) fn(*this);
+        return *this;
+    }
+
+    // Call fn(*this) only if condition is false; return *this for chaining.
+    template <class Fn>
+    Collection &unless(bool condition, Fn fn) {
+        return when(!condition, std::move(fn));
+    }
+
   private:
     std::vector<T> items_;
 };
@@ -276,6 +433,15 @@ Collection<T> collect(std::vector<T> items) {
 template <class T>
 Collection<T> collect(std::initializer_list<T> items) {
     return Collection<T>(items);
+}
+
+// Flatten a Collection<Collection<T>> into a Collection<T>.
+template <class T>
+Collection<T> flatten(const Collection<Collection<T>> &nested) {
+    std::vector<T> result;
+    for (const auto &inner : nested)
+        result.insert(result.end(), inner.begin(), inner.end());
+    return Collection<T>(std::move(result));
 }
 
 } // namespace caramel
