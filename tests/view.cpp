@@ -548,6 +548,34 @@ int main() {
             require(o1 == "{{ $var }}", "@verbatim emits raw content");
         }
 
+        // --- @error / @enderror ---
+        {
+            using namespace caramel::view;
+            Engine eng;
+
+            // Build $errors map: field → array of messages
+            TemplateMap errors_map;
+            TemplateArray name_errors;
+            name_errors.push_back(TemplateData("Name is required."));
+            errors_map["name"] = TemplateData(name_errors);
+            TemplateMap vars{{"errors", TemplateData(errors_map)}};
+
+            // Field with errors renders block and exposes $message
+            auto o1 = eng.render_string(
+                "@error('name'){{ $message }}@enderror", vars);
+            require(o1 == "Name is required.", "@error renders for field with error");
+
+            // Field without errors skips block
+            auto o2 = eng.render_string(
+                "@error('email')Error!@enderror", vars);
+            require(o2.empty(), "@error skips when field has no error");
+
+            // No $errors at all — block skipped
+            auto o3 = eng.render_string(
+                "@error('name')Error!@enderror", {});
+            require(o3.empty(), "@error skips when no errors variable");
+        }
+
         std::cout << "view: all tests passed\n";
         return 0;
     } catch (const std::exception &e) {

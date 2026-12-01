@@ -808,6 +808,49 @@ std::string Engine::compile(std::string_view tmpl, const TemplateMap &vars,
                 if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
             } else if (dir_name == "endverbatim") {
                 throw ViewError("@endverbatim without @verbatim");
+            } else if (dir_name == "error") {
+                // @error('field') ... @enderror
+                // Shows block when $errors map has the named field.
+                // Inside the block, $message holds the first error string.
+                std::string field = trim(args);
+                // Strip surrounding quotes
+                if (field.size() >= 2 &&
+                    ((field.front() == '\'' && field.back() == '\'') ||
+                     (field.front() == '"'  && field.back() == '"')))
+                    field = field.substr(1, field.size() - 2);
+
+                // Collect the @error body up to @enderror
+                auto ee_pos = src.find("@enderror");
+                if (ee_pos == std::string_view::npos)
+                    throw ViewError("@error without @enderror");
+                std::string_view err_body = src.substr(0, ee_pos);
+                src.remove_prefix(ee_pos + 9);
+                if (!src.empty() && src[0] == '\n') src.remove_prefix(1);
+
+                if (is_active()) {
+                    // Check $errors variable for the field
+                    auto errors_val = lookup("errors", vars);
+                    std::string first_msg;
+                    if (errors_val && errors_val->is_map()) {
+                        const auto &em = errors_val->as_map();
+                        auto it = em.find(field);
+                        if (it != em.end()) {
+                            if (it->second.is_array() && !it->second.as_array().empty())
+                                first_msg = it->second.as_array().front().to_string();
+                            else if (it->second.is_string())
+                                first_msg = it->second.to_string();
+                        }
+                    }
+                    if (!first_msg.empty()) {
+                        TemplateMap child_vars = vars;
+                        child_vars["message"] = first_msg;
+                        std::map<std::string, std::string, std::less<>> cs;
+                        emit(compile(err_body, child_vars, cs, depth + 1));
+                    }
+                }
+                continue;
+            } else if (dir_name == "enderror") {
+                throw ViewError("@enderror without @error");
             } else if (dir_name == "checked") {
                 // @checked(expr) → emits ' checked' when truthy
                 if (is_active() && eval_expr(args, vars)) emit(" checked");
