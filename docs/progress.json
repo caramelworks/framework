@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:18:42+00:00",
+  "updated_at": "2026-12-01T19:21:53+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "lazy collection + bus dispatch \u2014 completed",
-  "next_task": "cache.tags or concurrency.tasks",
+  "current_task": "cache.tags + concurrency.tasks \u2014 completed",
+  "next_task": "queue.drivers or testing.http_testing",
   "blockers": [],
   "test_results": [
     {
@@ -79,6 +79,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 46/46 (lazy_collection_unit, bus_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 48/48 (cache_tags_unit, concurrency_unit added)"
     }
   ],
   "components": [
@@ -521,8 +525,10 @@
           "id": "cache.tags",
           "title": "Tagged cache invalidation and events",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "cache_tags_unit ctest #49; TagSet version-based namespace, flush invalidation, multi-tag, independent instances tested"
+          ]
         }
       ]
     },
@@ -556,8 +562,10 @@
           "id": "concurrency.tasks",
           "title": "Concurrent tasks, result/error propagation and driver behavior",
           "weight": 4,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "concurrency_unit ctest #50; ThreadPool submit/wait/shutdown, Concurrency::run/run_void/defer/map/each, exception propagation tested"
+          ]
         }
       ]
     },
