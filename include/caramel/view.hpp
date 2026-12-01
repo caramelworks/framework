@@ -16,6 +16,12 @@
 //   @endforelse           End forelse
 //   @unless(expr)         Renders block when expr is falsy (inverse @if)
 //   @endunless            End unless
+//   @checked(expr)        Emit ' checked' attribute when expr is truthy
+//   @selected(expr)       Emit ' selected' attribute when expr is truthy
+//   @disabled(expr)       Emit ' disabled' attribute when expr is truthy
+//   @readonly(expr)       Emit ' readonly' attribute when expr is truthy
+//   @required(expr)       Emit ' required' attribute when expr is truthy
+//   @class(['cls'=>cond]) Emit class="..." with conditional entries
 //   @switch($var)         Switch on variable value
 //   @case('value')        Case arm (string comparison)
 //   @default              Default case arm
