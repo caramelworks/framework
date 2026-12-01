@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T19:52:33Z",
+  "updated_at": "2026-12-01T19:54:39Z",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "testing.console_testing",
-  "next_task": "auth.verification or http.uploads",
+  "current_task": "testing.test_cli or auth.verification",
+  "next_task": "http.uploads or http.worker_lifecycle",
   "blockers": [],
   "test_results": [
     {
@@ -103,6 +103,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 57/57 (contracts_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 58/58 (console_testing_unit added)"
     }
   ],
   "components": [
@@ -1139,8 +1143,10 @@
           "id": "testing.console_testing",
           "title": "CLI test assertions and isolated application lifecycle",
           "weight": 3,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "console_testing_unit ctest; CommandTester::run<Cmd>/call/run_with_args/with_stdin; CommandResult assertions: assert_ok/assert_failed/assert_exit_code/assert_output_contains/assert_output_missing/assert_stdout_contains/assert_stderr_contains; PendingCommand fluent builder (with_argument/with_option/with_flag/with_input); exception handling in commands; stdout/stderr separation; 23 assertions passing"
+          ]
         },
         {
           "id": "testing.test_cli",
