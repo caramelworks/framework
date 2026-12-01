@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T20:00:00+00:00",
+  "updated_at": "2026-12-01T21:00:00+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Auth: authorization gates, policies and abilities.",
-  "next_task": "Foundation: deferred providers or bootstrap lifecycle completions; console interactive IO.",
+  "current_task": "Foundation: deferred providers or bootstrap lifecycle completions.",
+  "next_task": "Routing: route listing CLI (route:list).",
   "blockers": [],
   "test_results": [
     {
@@ -39,6 +39,10 @@
     {
       "command": "ctest --test-dir framework --output-on-failure -R unit",
       "result": "passed 30/30 (bootstrap_unit, authorization_unit added)"
+    },
+    {
+      "command": "ctest --test-dir framework --output-on-failure -R unit",
+      "result": "passed 31/31 (console_io_unit added)"
     }
   ],
   "components": [
@@ -219,8 +223,17 @@
           "id": "console.io",
           "title": "Interactive input, output, tables and progress",
           "weight": 2,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "Command::ask(question, default): readline with default fallback; set_input(istream) for testability",
+            "Command::confirm(question, default): y/n prompt with Y/n or y/N hint based on default",
+            "Command::choice(question, choices, default_index): numbered list; numeric/string match; 3-retry fallback",
+            "Command::choice_index(): same as choice() but returns index",
+            "Command::table(headers, rows): ASCII bordered table with auto-sized columns via setw",
+            "Command::create_progress(total): returns ProgressBar bound to output stream",
+            "ProgressBar: advance(n)/finish()/current()/total(); renders [===>  ] current/total on \\r",
+            "tests/console_io.cpp: 35 assertions across ask/confirm/choice/table/progress_bar groups; 31/31 ctest unit passing"
+          ]
         },
         {
           "id": "console.schedule",

@@ -1,4 +1,7 @@
 #pragma once
+#include <algorithm>
+#include <cctype>
+#include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -198,11 +201,50 @@ class CommandDef {
 };
 
 // ---------------------------------------------------------------------------
+// ProgressBar — simple terminal progress indicator.
+// Renders [====>     ] current/total on a single line using \r.
+// ---------------------------------------------------------------------------
+class ProgressBar {
+    size_t total_;
+    size_t current_ = 0;
+    std::ostream *out_;
+    static constexpr int kBarWidth = 30;
+
+    void render() {
+        double frac = total_ > 0 ? static_cast<double>(current_) / total_ : 1.0;
+        int filled = static_cast<int>(frac * kBarWidth);
+        *out_ << '\r' << '[';
+        for (int i = 0; i < kBarWidth; ++i)
+            *out_ << (i < filled ? '=' : (i == filled && current_ < total_ ? '>' : ' '));
+        *out_ << "] " << current_ << '/' << total_;
+        out_->flush();
+    }
+
+  public:
+    ProgressBar(size_t total, std::ostream &out) : total_(total), out_(&out) { render(); }
+
+    void advance(size_t n = 1) {
+        current_ = std::min(current_ + n, total_);
+        render();
+    }
+
+    void finish() {
+        current_ = total_;
+        render();
+        *out_ << '\n';
+    }
+
+    size_t current() const { return current_; }
+    size_t total() const { return total_; }
+};
+
+// ---------------------------------------------------------------------------
 // Command — base class for all application console commands.
 // ---------------------------------------------------------------------------
 class Command {
     std::ostream *out_ = &std::cout;
     std::ostream *err_ = &std::cerr;
+    std::istream *in_ = &std::cin;
 
   public:
     // The command name as it appears on the CLI, e.g. "greet" or "app:inspire".
@@ -226,11 +268,116 @@ class Command {
     void newline() { *out_ << '\n'; }
 
     // ---------------------------------------------------------------------------
-    // Internal: redirect output (called by Application::run before handle()).
+    // Interactive input helpers.
+
+    // Prompt the user and return their input; returns default_val on empty input.
+    std::string ask(std::string_view question, std::string_view default_val = "") {
+        *out_ << question;
+        if (!default_val.empty())
+            *out_ << " [" << default_val << "]";
+        *out_ << ": ";
+        out_->flush();
+        std::string answer;
+        if (!std::getline(*in_, answer) || answer.empty())
+            return std::string(default_val);
+        return answer;
+    }
+
+    // Ask a yes/no question; returns default_val when input is empty.
+    bool confirm(std::string_view question, bool default_val = false) {
+        *out_ << question << " (" << (default_val ? "Y/n" : "y/N") << "): ";
+        out_->flush();
+        std::string answer;
+        if (!std::getline(*in_, answer) || answer.empty())
+            return default_val;
+        return std::tolower(static_cast<unsigned char>(answer[0])) == 'y';
+    }
+
+    // Present a numbered list and return the index of the chosen item.
+    // On invalid input retries up to 3 times; falls back to default_index.
+    int choice_index(std::string_view question, const std::vector<std::string> &choices,
+                     int default_index = 0) {
+        *out_ << question;
+        if (default_index >= 0 && default_index < static_cast<int>(choices.size()))
+            *out_ << " [" << choices[default_index] << "]";
+        *out_ << ":\n";
+        for (int i = 0; i < static_cast<int>(choices.size()); ++i)
+            *out_ << "  " << i << ") " << choices[i] << '\n';
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            *out_ << "> ";
+            out_->flush();
+            std::string answer;
+            if (!std::getline(*in_, answer) || answer.empty())
+                return default_index;
+            // Numeric index
+            bool all_dig = !answer.empty() &&
+                           std::all_of(answer.begin(), answer.end(),
+                                       [](unsigned char c) { return std::isdigit(c); });
+            if (all_dig) {
+                int idx = std::stoi(answer);
+                if (idx >= 0 && idx < static_cast<int>(choices.size()))
+                    return idx;
+            }
+            // String match
+            for (int i = 0; i < static_cast<int>(choices.size()); ++i)
+                if (choices[i] == answer)
+                    return i;
+            *out_ << "Invalid choice. Please enter 0-" << (choices.size() - 1) << ".\n";
+        }
+        return default_index;
+    }
+
+    // Present a numbered list and return the chosen string value.
+    std::string choice(std::string_view question, const std::vector<std::string> &choices,
+                       int default_index = 0) {
+        return choices[choice_index(question, choices, default_index)];
+    }
+
+    // ---------------------------------------------------------------------------
+    // Table output — ASCII bordered table with auto-sized columns.
+    void table(const std::vector<std::string> &headers,
+               const std::vector<std::vector<std::string>> &rows) {
+        std::vector<size_t> widths(headers.size(), 0);
+        for (size_t c = 0; c < headers.size(); ++c)
+            widths[c] = headers[c].size();
+        for (const auto &row : rows)
+            for (size_t c = 0; c < row.size() && c < widths.size(); ++c)
+                widths[c] = std::max(widths[c], row[c].size());
+
+        auto sep = [&] {
+            *out_ << '+';
+            for (size_t w : widths)
+                *out_ << std::string(w + 2, '-') << '+';
+            *out_ << '\n';
+        };
+        auto print_row = [&](const std::vector<std::string> &cells) {
+            *out_ << '|';
+            for (size_t c = 0; c < widths.size(); ++c) {
+                const std::string &cell = c < cells.size() ? cells[c] : "";
+                *out_ << ' ' << std::left << std::setw(static_cast<int>(widths[c])) << cell
+                      << " |";
+            }
+            *out_ << '\n';
+        };
+        sep();
+        print_row(headers);
+        sep();
+        for (const auto &row : rows)
+            print_row(row);
+        sep();
+    }
+
+    // ---------------------------------------------------------------------------
+    // Progress bar — returns a ProgressBar bound to this command's output stream.
+    ProgressBar create_progress(size_t total) { return ProgressBar(total, *out_); }
+
+    // ---------------------------------------------------------------------------
+    // Internal: redirect streams (called by Application::run before handle()).
     void set_output(std::ostream &out, std::ostream &err) {
         out_ = &out;
         err_ = &err;
     }
+    void set_input(std::istream &in) { in_ = &in; }
 
     virtual ~Command() = default;
 };
