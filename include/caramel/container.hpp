@@ -3,10 +3,12 @@
 #include <functional>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <tuple>
 #include <type_traits>
 #include <typeinfo>
 #include <utility>
+#include <vector>
 
 namespace caramel {
 class ContainerError : public std::runtime_error {
@@ -81,6 +83,49 @@ class Container {
         return std::static_pointer_cast<T>(resolve(typeid(T), std::move(fallback)));
     }
 
+    // Alias: resolving Abstract delegates to Concrete.
+    template <class Abstract, class Concrete> void alias() {
+        static_assert(std::convertible_to<std::shared_ptr<Concrete>, std::shared_ptr<Abstract>>,
+                      "Concrete must implement Abstract");
+        register_alias(typeid(Abstract), typeid(Concrete));
+    }
+
+    // Tags: group service types under a string label; tagged() resolves all of them.
+    template <class... Services> void tag(std::string label) {
+        register_tag(std::move(label), {&typeid(Services)...});
+    }
+    // Returns resolved instances for all services tagged with the given label.
+    std::vector<std::shared_ptr<void>> tagged(const std::string &label);
+
+    // Resolving callback: called after each instance of T is constructed.
+    template <class T, class Callback>
+        requires std::invocable<Callback &, T &, Container &>
+    void resolving(Callback callback) {
+        register_resolving(&typeid(T), [cb = std::move(callback)](std::shared_ptr<void> &value,
+                                                                  Container &container) mutable {
+            cb(*std::static_pointer_cast<T>(value), container);
+        });
+    }
+    // Global resolving callback: called after any instance is constructed.
+    template <class Callback>
+        requires std::invocable<Callback &, std::shared_ptr<void> &, Container &>
+    void resolving(Callback callback) {
+        register_resolving({}, [cb = std::move(callback)](std::shared_ptr<void> &value,
+                                                          Container &container) mutable {
+            cb(value, container);
+        });
+    }
+
+    // Rebinding callback: called when an already-registered abstract is rebound.
+    template <class T, class Callback>
+        requires std::invocable<Callback &, std::shared_ptr<T>, Container &>
+    void rebinding(Callback callback) {
+        register_rebinding(typeid(T), [cb = std::move(callback)](std::shared_ptr<void> value,
+                                                                  Container &container) mutable {
+            cb(std::static_pointer_cast<T>(value), container);
+        });
+    }
+
   private:
     enum class Lifetime { Transient, Singleton, Scoped };
     using ErasedFactory = std::function<std::shared_ptr<void>(Container &)>;
@@ -109,10 +154,16 @@ class Container {
     template <class T, class Factory> void register_factory(Factory factory, Lifetime lifetime) {
         register_binding(typeid(T), erase<T>(std::move(factory)), lifetime);
     }
+    using ResolvingCallback =
+        std::function<void(std::shared_ptr<void> &value, Container &container)>;
     void register_contextual(const std::type_info &consumer, const std::type_info &dependency,
                              ErasedFactory factory);
     void register_binding(const std::type_info &type, ErasedFactory factory, Lifetime lifetime);
     void register_instance(const std::type_info &type, std::shared_ptr<void> value);
+    void register_alias(const std::type_info &abstract, const std::type_info &concrete);
+    void register_tag(std::string label, std::vector<const std::type_info *> types);
+    void register_resolving(const std::type_info *type, ResolvingCallback callback);
+    void register_rebinding(const std::type_info &type, ResolvingCallback callback);
     bool contains(const std::type_info &type) const;
     std::shared_ptr<void> resolve(const std::type_info &type, ErasedFactory fallback);
     struct Impl;

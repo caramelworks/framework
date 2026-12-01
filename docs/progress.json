@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-01T13:00:00+00:00",
+  "updated_at": "2026-12-01T14:00:00+00:00",
   "baseline": "Laravel v13.44.1 (8a8c4a84852869e13190d89f9da873cd9a70f14c)",
   "inventory_comprehensive": false,
   "inventory_note": "All 38 Illuminate component directories represented. Behavior-level audit is incomplete; weights and scope are estimates and will expand. Never remove unfinished features to improve the percentage.",
-  "current_task": "Container hooks: resolving callbacks, rebinding, tags and aliases.",
-  "next_task": "Config component: nested config repository, env loading and cached config.",
+  "current_task": "Config component: nested config repository, env loading and cached config.",
+  "next_task": "Events: sync dispatch, listeners, wildcards and queued event support.",
   "blockers": [],
   "test_results": [
     {
@@ -238,8 +238,10 @@
           "id": "container.hooks",
           "title": "Resolving callbacks, rebinding, tags and aliases",
           "weight": 2,
-          "status": "pending",
-          "evidence": []
+          "status": "completed",
+          "evidence": [
+            "tests/hooks.cpp; alias/tag/resolving/rebinding; 7/7 unit tests pass in framework root build"
+          ]
         }
       ]
     },
