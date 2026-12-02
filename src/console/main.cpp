@@ -291,7 +291,7 @@ int main(int argc, char **argv) {
         if (*db_seed_cmd)
             return caramel::console::app_command(options.root, "db:seed");
         if (*tinker_cmd)
-            return caramel::console::app_command(options.root, "tinker");
+            return caramel::console::app_interactive(options.root, "tinker");
         return 0;
     } catch (const CLI::ParseError &error) {
         return cli.exit(error);

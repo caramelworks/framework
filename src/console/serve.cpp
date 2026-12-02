@@ -337,6 +337,19 @@ int app_command(const fs::path &root, const std::string &command) {
     return execute({(root / "build/caramel-app").string(), command}, root);
 }
 
+int app_interactive(const fs::path &root, const std::string &command) {
+    AppLock lock(root);
+    Signals signals;
+    if (!build(root))
+        return 1;
+    // Replace this process with the app binary so stdin is fully inherited.
+    auto binary = (root / "build/caramel-app").string();
+    ::execlp(binary.c_str(), binary.c_str(), command.c_str(), nullptr);
+    // execlp only returns on failure.
+    std::cerr << caramel::term::cyan("[caramel]") << " " << "Cannot exec " << binary << '\n';
+    return 1;
+}
+
 int run_tests(const fs::path &root, const std::string &filter) {
     AppLock lock(root);
     Signals signals;

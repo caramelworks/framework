@@ -14,5 +14,6 @@ struct ServeOptions {
 };
 int serve(const ServeOptions &options);
 int app_command(const std::filesystem::path &root, const std::string &command);
+int app_interactive(const std::filesystem::path &root, const std::string &command);
 int run_tests(const std::filesystem::path &root, const std::string &filter);
 } // namespace caramel::console
