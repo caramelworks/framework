@@ -104,19 +104,29 @@ void print_help(const CLI::App & /*cli*/) {
     // Group subcommands by category
     struct CmdInfo { std::string name; std::string desc; };
     std::vector<std::pair<std::string, std::vector<CmdInfo>>> groups = {
-        {"Available commands", {{"new", "Create an application"}, {"serve", "Build and serve with automatic reload"}, {"tinker", "Interactive application shell"}}},
-        {"make", {{"make:provider", "Create a service provider"}, {"make:command", "Create a console command"},
-                  {"make:controller", "Create an HTTP controller"}, {"make:model", "Create an Eloquent model"},
-                  {"make:middleware", "Create a middleware"}, {"make:test", "Create a test file stub"},
-                  {"make:job", "Create a queued job"}, {"make:migration", "Create a database migration"},
-                  {"make:policy", "Create an authorization policy"}, {"make:seeder", "Create a database seeder"}}},
-        {"db", {{"migrate", "Run pending database migrations"}, {"migrate:rollback", "Roll back the last migration batch"},
+        {"Available commands", {{"new", "Create an application"}, {"serve", "Build and serve with automatic reload"},
+                                {"tinker", "Interactive application shell"}, {"env", "Display the current environment"},
+                                {"inspire", "Display an inspiring quote"}}},
+        {"make", {{"make:channel", "Create a broadcast channel"}, {"make:command", "Create a console command"},
+                  {"make:controller", "Create an HTTP controller"}, {"make:event", "Create an event class"},
+                  {"make:exception", "Create an exception class"}, {"make:factory", "Create a model factory"},
+                  {"make:job", "Create a queued job"}, {"make:listener", "Create an event listener"},
+                  {"make:mail", "Create a mailable class"}, {"make:middleware", "Create a middleware"},
+                  {"make:migration", "Create a database migration"}, {"make:model", "Create an Eloquent model"},
+                  {"make:notification", "Create a notification"}, {"make:policy", "Create an authorization policy"},
+                  {"make:provider", "Create a service provider"}, {"make:request", "Create a form request"},
+                  {"make:rule", "Create a validation rule"}, {"make:seeder", "Create a database seeder"},
+                  {"make:test", "Create a test file"}}},
+        {"db", {{"migrate", "Run pending database migrations"}, {"migrate:fresh", "Drop all tables and re-migrate"},
+                {"migrate:rollback", "Roll back the last migration batch"}, {"migrate:status", "Show migration status"},
                 {"db:seed", "Seed the database with records"}}},
-        {"config", {{"config:cache", "Serialize configuration"}, {"config:clear", "Remove the configuration cache"},
-                    {"optimize", "Cache configuration and framework resources"}, {"optimize:clear", "Remove all optimization caches"}}},
-        {"route", {{"route:list", "List application routes"}, {"test", "Build and run application tests"}}},
+        {"cache & config", {{"cache:clear", "Flush the application cache"}, {"config:cache", "Serialize configuration"},
+                    {"config:clear", "Remove the configuration cache"}, {"optimize", "Cache framework resources"},
+                    {"optimize:clear", "Remove all optimization caches"}, {"view:clear", "Clear compiled views"}}},
+        {"route & test", {{"route:list", "List application routes"}, {"test", "Build and run application tests"}}},
         {"operations", {{"down", "Put the application into maintenance mode"}, {"up", "Bring the application out of maintenance mode"},
-                        {"queue:work", "Process jobs on a queue"}, {"schedule:run", "Run scheduled commands"}}},
+                        {"queue:work", "Process jobs on a queue"}, {"schedule:run", "Run scheduled commands"},
+                        {"storage:link", "Create public/storage symlink"}}},
     };
     for (const auto &[header, cmds] : groups) {
         std::cout << "  " << term::yellow(header) << "\n";
@@ -238,6 +248,73 @@ int main(int argc, char **argv) {
     // --- tinker ---
     auto *tinker_cmd =
         cli.add_subcommand("tinker", "Interactive application shell");
+    // --- make:event ---
+    std::string event_name;
+    auto *make_event_cmd =
+        cli.add_subcommand("make-event", "Create an event class")->alias("make:event");
+    make_event_cmd->add_option("name", event_name)->required();
+    // --- make:listener ---
+    std::string listener_name;
+    auto *make_listener_cmd =
+        cli.add_subcommand("make-listener", "Create an event listener")->alias("make:listener");
+    make_listener_cmd->add_option("name", listener_name)->required();
+    // --- make:mail ---
+    std::string mail_name;
+    auto *make_mail_cmd =
+        cli.add_subcommand("make-mail", "Create a mailable class")->alias("make:mail");
+    make_mail_cmd->add_option("name", mail_name)->required();
+    // --- make:notification ---
+    std::string notification_name;
+    auto *make_notification_cmd =
+        cli.add_subcommand("make-notification", "Create a notification")->alias("make:notification");
+    make_notification_cmd->add_option("name", notification_name)->required();
+    // --- make:rule ---
+    std::string rule_name;
+    auto *make_rule_cmd =
+        cli.add_subcommand("make-rule", "Create a validation rule")->alias("make:rule");
+    make_rule_cmd->add_option("name", rule_name)->required();
+    // --- make:exception ---
+    std::string exception_name;
+    auto *make_exception_cmd =
+        cli.add_subcommand("make-exception", "Create an exception class")->alias("make:exception");
+    make_exception_cmd->add_option("name", exception_name)->required();
+    // --- make:channel ---
+    std::string channel_name;
+    auto *make_channel_cmd =
+        cli.add_subcommand("make-channel", "Create a broadcast channel")->alias("make:channel");
+    make_channel_cmd->add_option("name", channel_name)->required();
+    // --- make:factory ---
+    std::string factory_name;
+    auto *make_factory_cmd =
+        cli.add_subcommand("make-factory", "Create a model factory")->alias("make:factory");
+    make_factory_cmd->add_option("name", factory_name)->required();
+    // --- make:request ---
+    std::string request_name;
+    auto *make_request_cmd =
+        cli.add_subcommand("make-request", "Create a form request")->alias("make:request");
+    make_request_cmd->add_option("name", request_name)->required();
+    // --- env ---
+    auto *env_cmd = cli.add_subcommand("env", "Display the current environment");
+    // --- inspire ---
+    auto *inspire_cmd = cli.add_subcommand("inspire", "Display an inspiring quote");
+    // --- storage:link ---
+    auto *storage_link_cmd =
+        cli.add_subcommand("storage-link", "Create the public/storage symlink")->alias("storage:link");
+    // --- migrate:status ---
+    auto *migrate_status_cmd =
+        cli.add_subcommand("migrate-status", "Show the status of each migration")->alias("migrate:status");
+    // --- migrate:fresh ---
+    auto *migrate_fresh_cmd =
+        cli.add_subcommand("migrate-fresh", "Drop all tables and re-run all migrations")->alias("migrate:fresh");
+    // --- cache:clear ---
+    auto *cache_clear_cmd =
+        cli.add_subcommand("cache-clear", "Flush the application cache")->alias("cache:clear");
+    // --- view:clear ---
+    auto *view_clear_cmd =
+        cli.add_subcommand("view-clear", "Clear all compiled view files")->alias("view:clear");
+    // Re-enable help on each subcommand (parent help was disabled for custom global help).
+    for (auto *sub : cli.get_subcommands({}))
+        sub->set_help_flag("-h,--help", "Show help");
     try {
         cli.parse(argc, argv);
         if (show_help) { print_help(cli); return 0; }
@@ -309,6 +386,78 @@ int main(int argc, char **argv) {
             caramel::console::make_policy(options.root, policy_name);
         if (*make_seeder_cmd)
             caramel::console::make_seeder(options.root, seeder_name);
+        if (*make_event_cmd)
+            caramel::console::make_event(options.root, event_name);
+        if (*make_listener_cmd)
+            caramel::console::make_listener(options.root, listener_name);
+        if (*make_mail_cmd)
+            caramel::console::make_mail(options.root, mail_name);
+        if (*make_notification_cmd)
+            caramel::console::make_notification(options.root, notification_name);
+        if (*make_rule_cmd)
+            caramel::console::make_rule(options.root, rule_name);
+        if (*make_exception_cmd)
+            caramel::console::make_exception(options.root, exception_name);
+        if (*make_channel_cmd)
+            caramel::console::make_channel(options.root, channel_name);
+        if (*make_factory_cmd)
+            caramel::console::make_factory(options.root, factory_name);
+        if (*make_request_cmd)
+            caramel::console::make_request(options.root, request_name);
+        if (*env_cmd) {
+            const char *env = std::getenv("APP_ENV");
+            std::cout << '\n' << caramel::term::bg_green("  INFO  ")
+                      << " The application environment is " << caramel::term::green(env ? env : "production") << "\n";
+            return 0;
+        }
+        if (*inspire_cmd) {
+            static const char *quotes[] = {
+                "The best time to plant a tree was 20 years ago. The second best time is now.",
+                "Simplicity is the ultimate sophistication. — Leonardo da Vinci",
+                "Act only according to that maxim whereby you can, at the same time, will that it should become a universal law. — Immanuel Kant",
+                "It is not the man who has too little, but the man who craves more, that is poor. — Seneca",
+                "Well begun is half done. — Aristotle",
+                "An unexamined life is not worth living. — Socrates",
+                "I think, therefore I am. — Descartes",
+                "The only way to do great work is to love what you do. — Steve Jobs",
+            };
+            std::srand(static_cast<unsigned>(std::time(nullptr)));
+            std::cout << '\n' << "  " << caramel::term::dim("\"")
+                      << caramel::term::green(quotes[std::rand() % 8])
+                      << caramel::term::dim("\"") << "\n\n";
+            return 0;
+        }
+        if (*storage_link_cmd) {
+            const auto link = options.root / "public" / "storage";
+            const auto target = options.root / "storage" / "app" / "public";
+            fs::create_directories(target);
+            if (fs::exists(link)) {
+                std::cout << '\n' << caramel::term::bg_yellow("  WARN  ") << " The [public/storage] link already exists.\n";
+            } else {
+                fs::create_directory_symlink(fs::absolute(target), link);
+                std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " The [public/storage] link has been connected to [storage/app/public].\n";
+            }
+            return 0;
+        }
+        if (*migrate_status_cmd)
+            return caramel::console::app_command(options.root, "migrate:status");
+        if (*migrate_fresh_cmd)
+            return caramel::console::app_command(options.root, "migrate:fresh");
+        if (*cache_clear_cmd)
+            return caramel::console::app_command(options.root, "cache:clear");
+        if (*view_clear_cmd) {
+            const auto cache_dir = options.root / "storage" / "framework" / "views";
+            std::error_code ec;
+            int count = 0;
+            if (fs::is_directory(cache_dir)) {
+                for (const auto &entry : fs::directory_iterator(cache_dir)) {
+                    fs::remove(entry.path(), ec);
+                    if (!ec) ++count;
+                }
+            }
+            std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Compiled views cleared (" << count << " files).\n";
+            return 0;
+        }
         if (*config_cache_cmd) {
             run_config_cache(options.root);
             return 0;

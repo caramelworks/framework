@@ -184,8 +184,8 @@ void make_model(const std::filesystem::path &root, const std::string &name, bool
     validate_class_name(name);
     check_app_root(root);
     const auto base = fs::canonical(root);
-    // Model goes in app/<Name>.hpp
-    const auto directory = fs::weakly_canonical(base / "app");
+    // Model goes in app/Models/<Name>.hpp
+    const auto directory = fs::weakly_canonical(base / "app/Models");
     const auto relative = directory.lexically_relative(base);
     if (relative.empty() || *relative.begin() == "..")
         throw std::runtime_error("Target directory must stay inside the application");
@@ -203,7 +203,7 @@ void make_model(const std::filesystem::path &root, const std::string &name, bool
                           "    //   void set_title(std::string v) { set(\"title\", std::move(v)); }\n"
                           "};\n");
     std::cout << '\n' << term::bg_green("  INFO  ") << " Model created successfully.\n\n"
-              << "  " << term::green("Created") << "  app/" << name << ".hpp\n";
+              << "  " << term::green("Created") << "  app/Models/" << name << ".hpp\n";
 
     if (migration) {
         // Generate a timestamped migration file.
@@ -439,6 +439,161 @@ void make_seeder(const std::filesystem::path &root, const std::string &name) {
         "};\n");
     std::cout << '\n' << term::bg_green("  INFO  ") << " Seeder created successfully.\n\n"
               << "  " << term::green("Created") << "  database/seeders/" << name << ".hpp\n";
+}
+
+// ---------------------------------------------------------------------------
+// Generic stub generator for simple class files.
+static void make_stub(const std::filesystem::path &root, const std::string &name,
+                      const std::string &rel_dir, const std::string &kind,
+                      const std::string &contents, const std::string &hint = "") {
+    namespace fs = std::filesystem;
+    validate_class_name(name);
+    check_app_root(root);
+    const auto base = fs::canonical(root);
+    const auto directory = fs::weakly_canonical(base / rel_dir);
+    const auto relative = directory.lexically_relative(base);
+    if (relative.empty() || *relative.begin() == "..")
+        throw std::runtime_error("Target directory must stay inside the application");
+    const auto path = directory / (name + ".hpp");
+    write_exclusive(path, contents);
+    std::cout << '\n' << term::bg_green("  INFO  ") << " " << kind << " created successfully.\n\n"
+              << "  " << term::green("Created") << "  " << rel_dir << "/" << name << ".hpp\n";
+    if (!hint.empty())
+        std::cout << '\n' << term::dim("  " + hint) << '\n';
+}
+
+void make_event(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Events", "Event",
+        "#pragma once\n"
+        "#include <string>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    // Add event data members here.\n"
+        "    // std::string message;\n"
+        "};\n");
+}
+
+void make_listener(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Listeners", "Listener",
+        "#pragma once\n"
+        "#include <caramel/events.hpp>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    void handle(const auto &event) {\n"
+        "        (void)event;\n"
+        "        // Handle the event.\n"
+        "    }\n"
+        "};\n",
+        "Register with: dispatcher.listen<EventName>(" + name + "{});");
+}
+
+void make_mail(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Mail", "Mailable",
+        "#pragma once\n"
+        "#include <caramel/mail/mail.hpp>\n\n"
+        "class " + name + " : public caramel::Mailable {\n"
+        "  public:\n"
+        "    caramel::mail::Envelope envelope() const override {\n"
+        "        return {.subject = \"" + name + "\"};\n"
+        "    }\n"
+        "    caramel::mail::Content content() const override {\n"
+        "        return {.view = \"emails." + name + "\"};\n"
+        "    }\n"
+        "};\n");
+}
+
+void make_notification(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Notifications", "Notification",
+        "#pragma once\n"
+        "#include <caramel/notifications/notification.hpp>\n\n"
+        "class " + name + " : public caramel::Notification {\n"
+        "  public:\n"
+        "    std::vector<std::string> via() const override {\n"
+        "        return {\"mail\"};\n"
+        "    }\n"
+        "    caramel::mail::Envelope to_mail() const override {\n"
+        "        return {.subject = \"" + name + "\"};\n"
+        "    }\n"
+        "};\n");
+}
+
+void make_rule(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Rules", "Rule",
+        "#pragma once\n"
+        "#include <caramel/validation/validator.hpp>\n"
+        "#include <string>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    bool passes(const std::string &attribute, const std::string &value) const {\n"
+        "        (void)attribute;\n"
+        "        (void)value;\n"
+        "        return true; // Validation logic here.\n"
+        "    }\n"
+        "    std::string message() const {\n"
+        "        return \"The :attribute is invalid.\";\n"
+        "    }\n"
+        "};\n");
+}
+
+void make_exception(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Exceptions", "Exception",
+        "#pragma once\n"
+        "#include <stdexcept>\n"
+        "#include <string>\n\n"
+        "class " + name + " : public std::runtime_error {\n"
+        "  public:\n"
+        "    using std::runtime_error::runtime_error;\n"
+        "};\n");
+}
+
+void make_channel(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Broadcasting", "Channel",
+        "#pragma once\n"
+        "#include <caramel/broadcasting/channel.hpp>\n"
+        "#include <string>\n\n"
+        "class " + name + " : public caramel::Channel {\n"
+        "  public:\n"
+        "    std::string name() const override { return \"" + name + "\"; }\n"
+        "    bool join(const caramel::auth::Authenticatable &user) override {\n"
+        "        (void)user;\n"
+        "        return true;\n"
+        "    }\n"
+        "};\n");
+}
+
+void make_factory(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "database/factories", "Factory",
+        "#pragma once\n"
+        "#include <caramel/database/factory.hpp>\n"
+        "#include <string>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    auto definition() {\n"
+        "        return std::map<std::string, std::string>{\n"
+        "            // {\"name\", \"Example\"},\n"
+        "        };\n"
+        "    }\n"
+        "};\n");
+}
+
+void make_request(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Http/Requests", "Form request",
+        "#pragma once\n"
+        "#include <caramel/http.hpp>\n"
+        "#include <map>\n"
+        "#include <string>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    bool authorize(const caramel::Request &request) const {\n"
+        "        (void)request;\n"
+        "        return true;\n"
+        "    }\n"
+        "    std::map<std::string, std::string> rules() const {\n"
+        "        return {\n"
+        "            // {\"title\", \"required|string|max:255\"},\n"
+        "        };\n"
+        "    }\n"
+        "};\n");
 }
 
 } // namespace caramel::console
