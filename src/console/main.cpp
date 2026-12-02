@@ -2,6 +2,7 @@
 #include "serve.hpp"
 #include <CLI/CLI.hpp>
 #include <caramel/config.hpp>
+#include <caramel/support/terminal.hpp>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -53,7 +54,9 @@ void create_app(const fs::path &destination) {
         fs::remove_all(destination); // Only the directory created exclusively above.
         throw;
     }
-    std::cout << "Application created at " << destination.string() << '\n';
+    std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Application created successfully.\n\n"
+              << "  " << caramel::term::green("Created") << "  " << destination.string() << "\n\n"
+              << caramel::term::dim("  cd " + destination.string() + " && caramel serve") << '\n';
 }
 
 // Scan app_root/config/ for *.json files, merge into Config, write bootstrap/cache/config.json.
@@ -76,16 +79,16 @@ void run_config_cache(const fs::path &root) {
     const auto cache_dir = root / "bootstrap" / "cache";
     fs::create_directories(cache_dir);
     cfg.save_cache(cache_dir / "config.json");
-    std::cout << "Configuration cached from " << loaded << " file(s).\n";
+    std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Configuration cached from " << loaded << " file(s).\n";
 }
 
 void run_config_clear(const fs::path &root) {
     const auto cache_file = root / "bootstrap" / "cache" / "config.json";
     std::error_code ec;
     if (fs::remove(cache_file, ec))
-        std::cout << "Configuration cache cleared.\n";
+        std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Configuration cache cleared.\n";
     else
-        std::cout << "No configuration cache to clear.\n";
+        std::cout << '\n' << caramel::term::bg_yellow("  WARN  ") << " No configuration cache to clear.\n";
 }
 } // namespace
 int main(int argc, char **argv) {
@@ -239,16 +242,16 @@ int main(int argc, char **argv) {
                   << "\"refresh\":" << down_refresh << ","
                   << "\"time\":" << ts << "}";
             }
-            std::cout << "Application is now in maintenance mode.\n";
+            std::cout << '\n' << caramel::term::bg_yellow("  WARN  ") << " Application is now in maintenance mode.\n";
             return 0;
         }
         if (*up_cmd) {
             const auto down_path = options.root / "storage" / "framework" / "down";
             if (fs::exists(down_path)) {
                 fs::remove(down_path);
-                std::cout << "Application is now live.\n";
+                std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Application is now live.\n";
             } else {
-                std::cout << "Application is already live.\n";
+                std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Application is already live.\n";
             }
             return 0;
         }
@@ -270,12 +273,12 @@ int main(int argc, char **argv) {
         }
         if (*optimize_cmd) {
             run_config_cache(options.root);
-            std::cout << "Framework optimized.\n";
+            std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Framework optimized.\n";
             return 0;
         }
         if (*optimize_clear_cmd) {
             run_config_clear(options.root);
-            std::cout << "Optimization caches cleared.\n";
+            std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Optimization caches cleared.\n";
             return 0;
         }
         if (*queue_work_cmd)
@@ -288,7 +291,7 @@ int main(int argc, char **argv) {
     } catch (const CLI::ParseError &error) {
         return cli.exit(error);
     } catch (const std::exception &error) {
-        std::cerr << "Error: " << error.what() << '\n';
+        std::cerr << '\n' << caramel::term::bg_red("  ERROR ") << ' ' << error.what() << '\n';
         return 1;
     }
 }

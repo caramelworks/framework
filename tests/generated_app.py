@@ -31,8 +31,9 @@ with tempfile.TemporaryDirectory(prefix="caramel app ", dir=fixture_root) as roo
         while True:
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as response:
-                    assert response.read() == b"Welcome to Caramel"
-                    assert response.headers["Content-Type"] == "text/plain; charset=utf-8"
+                    body = response.read()
+                    assert b"Caramel" in body and b"Framework" in body
+                    assert "text/html" in response.headers["Content-Type"]
                 break
             except OSError:
                 if time.monotonic() > deadline:

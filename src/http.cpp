@@ -4,6 +4,7 @@
 #include <caramel/container.hpp>
 #include <caramel/http.hpp>
 #include <caramel/support/json.hpp>
+#include <caramel/support/terminal.hpp>
 #include <charconv>
 #include <chrono>
 #include <csignal>
@@ -560,9 +561,17 @@ int Application::run(int argc, char **argv) {
                 visible.push_back(r);
             }
             if (visible.empty()) {
-                std::cout << "No routes found.\n";
+                std::cout << '\n' << term::bg_yellow("  WARN  ") << " No routes found.\n";
                 return 0;
             }
+            std::cout << '\n';
+            auto color_method = [](const std::string &m) -> std::string {
+                if (m == "GET")    return term::green(m);
+                if (m == "POST")   return term::yellow(m);
+                if (m == "PUT" || m == "PATCH") return term::cyan(m);
+                if (m == "DELETE") return term::red(m);
+                return m;
+            };
             // Auto-size columns: Method | Path | Middleware
             std::size_t w_method = 6, w_path = 4, w_mw = 10;
             for (const auto &r : visible) {
@@ -570,22 +579,26 @@ int Application::run(int argc, char **argv) {
                 w_path   = std::max(w_path,   r.path.size());
             }
             auto hline = [&]() {
-                std::cout << '+' << std::string(w_method + 2, '-') << '+'
+                std::cout << "  +" << std::string(w_method + 2, '-') << '+'
                           << std::string(w_path + 2, '-') << '+'
                           << std::string(w_mw + 2, '-') << "+\n";
             };
-            auto row = [&](std::string_view m, std::string_view p, std::string_view mw) {
-                std::cout << "| " << std::left << std::setw(static_cast<int>(w_method)) << m
-                          << " | " << std::setw(static_cast<int>(w_path)) << p
+            auto row = [&](const std::string &m, std::string_view p, std::string_view mw, bool is_header = false) {
+                // For colored method, we need to pad the visible width
+                std::string method_str = is_header ? std::string(m) : color_method(m);
+                int pad = static_cast<int>(w_method) - static_cast<int>(m.size());
+                std::string padding(pad > 0 ? pad : 0, ' ');
+                std::cout << "  | " << method_str << padding
+                          << " | " << std::left << std::setw(static_cast<int>(w_path)) << p
                           << " | " << std::setw(static_cast<int>(w_mw)) << mw << " |\n";
             };
             hline();
-            row("Method", "Path", "Middleware");
+            row("Method", "Path", "Middleware", true);
             hline();
             for (const auto &r : visible)
                 row(r.method, r.path, std::to_string(r.middleware_count));
             hline();
-            std::cout << visible.size() << " route(s)\n";
+            std::cout << "\n  " << term::dim(std::to_string(visible.size()) + " route(s)") << '\n';
             return 0;
         }
         // ---- config:cache ----
@@ -601,7 +614,7 @@ int Application::run(int argc, char **argv) {
             }
             const fs::path cache_file = fs::path(impl_->optimize_path) / "config.json";
             cfg.save_cache(cache_file);
-            std::cout << "Configuration cached to " << cache_file.string() << '\n';
+            std::cout << '\n' << term::bg_green("  INFO  ") << " Configuration cached to " << cache_file.string() << '\n';
             return 0;
         }
         // ---- config:clear ----
@@ -610,9 +623,9 @@ int Application::run(int argc, char **argv) {
             const fs::path cache_file = fs::path(impl_->optimize_path) / "config.json";
             if (fs::exists(cache_file)) {
                 fs::remove(cache_file);
-                std::cout << "Configuration cache cleared.\n";
+                std::cout << '\n' << term::bg_green("  INFO  ") << " Configuration cache cleared.\n";
             } else {
-                std::cout << "No configuration cache found.\n";
+                std::cout << '\n' << term::bg_yellow("  WARN  ") << " No configuration cache found.\n";
             }
             return 0;
         }
@@ -630,8 +643,8 @@ int Application::run(int argc, char **argv) {
             }
             const fs::path cache_file = fs::path(impl_->optimize_path) / "config.json";
             cfg.save_cache(cache_file);
-            std::cout << "INFO  Caching configuration\n";
-            std::cout << "INFO  Configuration cached successfully.\n";
+            std::cout << '\n' << term::bg_green("  INFO  ") << " Caching configuration.\n";
+            std::cout << term::bg_green("  INFO  ") << " Configuration cached successfully.\n";
             // Also cache views.
             const fs::path views_dir("resources/views");
             if (fs::exists(views_dir)) {
@@ -644,7 +657,7 @@ int Application::run(int argc, char **argv) {
                     fs::create_directories(dest.parent_path());
                     fs::copy_file(entry.path(), dest, fs::copy_options::overwrite_existing);
                 }
-                std::cout << "INFO  Views cached.\n";
+                std::cout << term::bg_green("  INFO  ") << " Views cached.\n";
             }
             return 0;
         }
@@ -659,7 +672,8 @@ int Application::run(int argc, char **argv) {
             }
             auto view_cache = cache_dir / "views";
             if (fs::exists(view_cache)) { fs::remove_all(view_cache); any = true; }
-            std::cout << (any ? "Optimization caches cleared.\n" : "No optimization caches found.\n");
+            std::cout << '\n' << (any ? term::bg_green("  INFO  ") + " Optimization caches cleared.\n"
+                                     : term::bg_yellow("  WARN  ") + " No optimization caches found.\n");
             return 0;
         }
         // ---- view:cache ----
@@ -668,7 +682,7 @@ int Application::run(int argc, char **argv) {
             const fs::path views_dir("resources/views");
             const fs::path cache_dir = fs::path(impl_->optimize_path) / "views";
             if (!fs::exists(views_dir)) {
-                std::cout << "No views directory found at " << views_dir << '\n';
+                std::cout << '\n' << term::bg_yellow("  WARN  ") << " No views directory found at " << views_dir << '\n';
                 return 0;
             }
             fs::create_directories(cache_dir);
@@ -681,7 +695,7 @@ int Application::run(int argc, char **argv) {
                 fs::copy_file(entry.path(), dest, fs::copy_options::overwrite_existing);
                 ++count;
             }
-            std::cout << count << " view(s) cached to " << cache_dir.string() << '\n';
+            std::cout << '\n' << term::bg_green("  INFO  ") << ' ' << count << " view(s) cached to " << cache_dir.string() << '\n';
             return 0;
         }
         // ---- view:clear ----
@@ -690,9 +704,9 @@ int Application::run(int argc, char **argv) {
             const fs::path cache_dir = fs::path(impl_->optimize_path) / "views";
             if (fs::exists(cache_dir)) {
                 fs::remove_all(cache_dir);
-                std::cout << "View cache cleared.\n";
+                std::cout << '\n' << term::bg_green("  INFO  ") << " View cache cleared.\n";
             } else {
-                std::cout << "No view cache found.\n";
+                std::cout << '\n' << term::bg_yellow("  WARN  ") << " No view cache found.\n";
             }
             return 0;
         }
@@ -705,8 +719,8 @@ int Application::run(int argc, char **argv) {
                 try {
                     def.parse(argc, argv, 2);
                 } catch (const std::invalid_argument &e) {
-                    std::cerr << "Usage: " << def.usage(cmd_name) << "\n"
-                              << "Error: " << e.what() << '\n';
+                    std::cerr << "\n  " << term::dim("Usage: " + def.usage(std::string(cmd_name))) << "\n\n"
+                              << term::bg_red("  ERROR ") << ' ' << e.what() << '\n';
                     return 2;
                 }
                 return cmd->handle();
@@ -714,7 +728,7 @@ int Application::run(int argc, char **argv) {
         }
         // Unknown first arg that looks like a command (no leading '--')
         if (!cmd_name.starts_with("--") && cmd_name != "serve") {
-            std::cerr << "Unknown command: " << cmd_name << '\n';
+            std::cerr << '\n' << term::bg_red("  ERROR ") << " Unknown command: " << cmd_name << '\n';
             return 1;
         }
     }

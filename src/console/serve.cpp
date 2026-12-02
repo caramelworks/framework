@@ -1,6 +1,7 @@
 #include "serve.hpp"
 #include "process.hpp"
 #include <algorithm>
+#include <caramel/support/terminal.hpp>
 #include <chrono>
 #include <csignal>
 #include <fcntl.h>
@@ -163,7 +164,7 @@ int execute(const std::vector<std::string> &args, const fs::path &root) {
     return 130;
 }
 bool build(const fs::path &root) {
-    std::cout << "[caramel] Building application...\n" << std::flush;
+    std::cout << caramel::term::cyan("[caramel]") << " " << "Building application...\n" << std::flush;
     return execute({"cmake", "-S", root.string(), "-B", (root / "build").string(),
                     "-DCMAKE_BUILD_TYPE=Release"},
                    root) == 0 &&
@@ -218,7 +219,8 @@ int serve(const ServeOptions &options) {
             if (worker->poll())
                 return false;
             if (ready(probe_host, options.port, token)) {
-                std::cout << "[caramel] Ready http://" << options.host << ':' << options.port
+                std::cout << caramel::term::cyan("[caramel]") << " " << "Ready "
+                          << caramel::term::green("http://" + options.host + ":" + std::to_string(options.port))
                           << " pid=" << worker->pid() << '\n'
                           << std::flush;
                 return true;
@@ -232,7 +234,7 @@ int serve(const ServeOptions &options) {
     auto changed_at = Clock::now() - std::chrono::milliseconds(options.debounce_ms);
     bool pending = true;
     bool initial = true;
-    std::cout << "[caramel] "
+    std::cout << caramel::term::cyan("[caramel]") << " "
               << (options.no_watch ? "Watch disabled" : "Watching application; Ctrl+C to stop")
               << '\n'
               << std::flush;
@@ -245,7 +247,7 @@ int serve(const ServeOptions &options) {
                 pending = true;
                 changed_at = now;
                 restarts = 0;
-                std::cout << "[caramel] Change detected\n" << std::flush;
+                std::cout << caramel::term::cyan("[caramel]") << " " << "Change detected\n" << std::flush;
             }
         }
         if (pending && now - changed_at >= std::chrono::milliseconds(options.debounce_ms)) {
@@ -258,7 +260,7 @@ int serve(const ServeOptions &options) {
                 if (stopping)
                     break;
                 std::cout
-                    << "[caramel] Build failed; last working server retained. Edit to retry.\n"
+                    << caramel::term::cyan("[caramel]") << " " << "Build failed; last working server retained. Edit to retry.\n"
                     << std::flush;
                 if (options.no_watch)
                     return 1;
@@ -267,14 +269,14 @@ int serve(const ServeOptions &options) {
             if (stopping)
                 break;
             if (!options.no_watch && watcher.scan() != building) {
-                std::cout << "[caramel] Changes during build; queuing latest sources\n"
+                std::cout << caramel::term::cyan("[caramel]") << " " << "Changes during build; queuing latest sources\n"
                           << std::flush;
                 pending = true;
                 continue;
             }
             const auto candidate = needs_build ? generations.copy(options.root) : good;
             if (!needs_build)
-                std::cout << "[caramel] Runtime assets changed; restarting without compilation\n"
+                std::cout << caramel::term::cyan("[caramel]") << " " << "Runtime assets changed; restarting without compilation\n"
                           << std::flush;
             worker.reset();
             bool success = false;
@@ -289,7 +291,7 @@ int serve(const ServeOptions &options) {
                 good = candidate;
                 applied = building;
                 restarts = 0;
-                std::cout << "[caramel] Reload complete in "
+                std::cout << caramel::term::cyan("[caramel]") << " " << "Reload complete in "
                           << std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() -
                                                                                    started)
                                  .count()
@@ -300,7 +302,7 @@ int serve(const ServeOptions &options) {
                 if (candidate != good)
                     generations.discard(candidate);
                 std::cerr
-                    << "[caramel] Worker failed readiness; restoring last working generation\n";
+                    << caramel::term::cyan("[caramel]") << " " << "Worker failed readiness; restoring last working generation\n";
                 if (!good.empty() && !stopping)
                     launch(good);
                 if (options.no_watch)
@@ -313,18 +315,18 @@ int serve(const ServeOptions &options) {
                 return 1;
             if (!good.empty() && restarts < 3) {
                 ++restarts;
-                std::cout << "[caramel] Worker exited; restart " << restarts << "/3\n"
+                std::cout << caramel::term::cyan("[caramel]") << " " << "Worker exited; restart " << restarts << "/3\n"
                           << std::flush;
                 std::this_thread::sleep_for(100ms * restarts);
                 if (!stopping)
                     launch(good);
             } else {
-                std::cerr << "[caramel] Restart limit reached; edit to retry\n";
+                std::cerr << caramel::term::cyan("[caramel]") << " " << "Restart limit reached; edit to retry\n";
             }
         }
         std::this_thread::sleep_for(50ms);
     }
-    std::cout << "[caramel] Stopping\n" << std::flush;
+    std::cout << caramel::term::cyan("[caramel]") << " " << "Stopping\n" << std::flush;
     return 0;
 }
 int app_command(const fs::path &root, const std::string &command) {
@@ -338,14 +340,14 @@ int app_command(const fs::path &root, const std::string &command) {
 int run_tests(const fs::path &root, const std::string &filter) {
     AppLock lock(root);
     Signals signals;
-    std::cout << "[caramel] Building application with tests...\n" << std::flush;
+    std::cout << caramel::term::cyan("[caramel]") << " " << "Building application with tests...\n" << std::flush;
     const auto build_dir = (root / "build").string();
     if (execute({"cmake", "-S", root.string(), "-B", build_dir,
                  "-DCMAKE_BUILD_TYPE=Debug", "-DBUILD_TESTING=ON"}, root) != 0)
         return 1;
     if (execute({"cmake", "--build", build_dir, "--parallel", "2"}, root) != 0)
         return 1;
-    std::cout << "[caramel] Running tests...\n" << std::flush;
+    std::cout << caramel::term::cyan("[caramel]") << " " << "Running tests...\n" << std::flush;
     std::vector<std::string> ctest_args = {"ctest", "--test-dir", build_dir,
                                            "--output-on-failure"};
     if (!filter.empty()) {

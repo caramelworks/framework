@@ -1,5 +1,6 @@
 #include "generate.hpp"
 #include <algorithm>
+#include <caramel/support/terminal.hpp>
 #include <ctime>
 #include <fstream>
 #include <iostream>
@@ -46,8 +47,9 @@ void make_provider(const std::filesystem::path &root, const std::string &name) {
         fs::remove(path, error); // Only the file exclusively created by this command.
         throw;
     }
-    std::cout << "Created app/Providers/" << name << ".hpp\n"
-              << "Include it in bootstrap/providers.cpp and add app.provider<" << name << ">();\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Provider created successfully.\n\n"
+              << "  " << term::green("Created") << "  app/Providers/" << name << ".hpp\n\n"
+              << term::dim("  Include it in bootstrap/providers.cpp and add app.provider<" + name + ">();") << '\n';
 }
 
 // ---------------------------------------------------------------------------
@@ -148,8 +150,9 @@ void make_command(const std::filesystem::path &root, const std::string &name) {
                           "        return 0;\n"
                           "    }\n"
                           "};\n");
-    std::cout << "Created app/Console/Commands/" << name << ".hpp\n"
-              << "Register it in bootstrap/console.cpp: app.command<" << name << ">();\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Command created successfully.\n\n"
+              << "  " << term::green("Created") << "  app/Console/Commands/" << name << ".hpp\n\n"
+              << term::dim("  Register it in bootstrap/console.cpp: app.command<" + name + ">();") << '\n';
 }
 
 void make_controller(const std::filesystem::path &root, const std::string &name) {
@@ -171,8 +174,9 @@ void make_controller(const std::filesystem::path &root, const std::string &name)
                           "        return caramel::Response::text(\"" + name + "@index\");\n"
                           "    }\n"
                           "};\n");
-    std::cout << "Created app/Http/Controllers/" << name << ".hpp\n"
-              << "Register routes in routes/web.cpp: app.get(\"/path\", &" << name << "::index);\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Controller created successfully.\n\n"
+              << "  " << term::green("Created") << "  app/Http/Controllers/" << name << ".hpp\n\n"
+              << term::dim("  Register routes in routes/web.cpp: app.get(\"/path\", &" + name + "::index);") << '\n';
 }
 
 void make_model(const std::filesystem::path &root, const std::string &name, bool migration) {
@@ -198,7 +202,8 @@ void make_model(const std::filesystem::path &root, const std::string &name, bool
                           "    //   std::string title() const { return get<std::string>(\"title\"); }\n"
                           "    //   void set_title(std::string v) { set(\"title\", std::move(v)); }\n"
                           "};\n");
-    std::cout << "Created app/" << name << ".hpp\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Model created successfully.\n\n"
+              << "  " << term::green("Created") << "  app/" << name << ".hpp\n";
 
     if (migration) {
         // Generate a timestamped migration file.
@@ -225,7 +230,7 @@ void make_model(const std::filesystem::path &root, const std::string &name, bool
                                   "        caramel::db::Schema::drop_if_exists(conn, \"" + table + "\");\n"
                                   "    }\n"
                                   "};\n");
-        std::cout << "Created database/migrations/" << mig_name << ".hpp\n";
+        std::cout << "  " << term::green("Created") << "  database/migrations/" << mig_name << ".hpp\n";
     }
 }
 
@@ -252,8 +257,9 @@ void make_middleware(const std::filesystem::path &root, const std::string &name)
                           "        return next();\n"
                           "    }\n"
                           "};\n");
-    std::cout << "Created app/Http/Middleware/" << name << ".hpp\n"
-              << "Register it in bootstrap/app.cpp: app.use(" << name << "::handle);\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Middleware created successfully.\n\n"
+              << "  " << term::green("Created") << "  app/Http/Middleware/" << name << ".hpp\n\n"
+              << term::dim("  Register it in bootstrap/app.cpp: app.use(" + name + "::handle);") << '\n';
 }
 
 void make_test(const std::filesystem::path &root, const std::string &name) {
@@ -289,11 +295,8 @@ void make_test(const std::filesystem::path &root, const std::string &name) {
         "    std::cout << \"\\nResult: \" << passed << \" passed, \" << failed << \" failed\\n\";\n"
         "    return failed == 0 ? 0 : 1;\n"
         "}\n");
-    std::cout << "Created tests/" << name << ".cpp\n"
-              << "Add to CMakeLists.txt:\n"
-              << "  add_executable(" << name << " tests/" << name << ".cpp)\n"
-              << "  target_link_libraries(" << name << " PRIVATE Caramel::caramel)\n"
-              << "  add_test(NAME " << name << " COMMAND " << name << ")\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Test created successfully.\n\n"
+              << "  " << term::green("Created") << "  tests/" << name << ".cpp\n";
 }
 
 void make_job(const std::filesystem::path &root, const std::string &name) {
@@ -316,8 +319,9 @@ void make_job(const std::filesystem::path &root, const std::string &name) {
         "        // Execute the job logic here.\n"
         "    }\n"
         "};\n");
-    std::cout << "Created app/Jobs/" << name << ".hpp\n"
-              << "Dispatch with: app.make<caramel::Queue>().push(" << name << "{});\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Job created successfully.\n\n"
+              << "  " << term::green("Created") << "  app/Jobs/" << name << ".hpp\n\n"
+              << term::dim("  Dispatch with: app.make<caramel::Queue>().push(" + name + "{});") << '\n';
 }
 
 void make_migration(const std::filesystem::path &root, const std::string &name) {
@@ -363,7 +367,8 @@ void make_migration(const std::filesystem::path &root, const std::string &name) 
         "        // Reverse schema changes here.\n"
         "    }\n"
         "};\n");
-    std::cout << "Created database/migrations/" << file_name << ".hpp\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Migration created successfully.\n\n"
+              << "  " << term::green("Created") << "  database/migrations/" << file_name << ".hpp\n";
 }
 
 void make_policy(const std::filesystem::path &root, const std::string &name) {
@@ -407,8 +412,9 @@ void make_policy(const std::filesystem::path &root, const std::string &name) {
         "        return false;\n"
         "    }\n"
         "};\n");
-    std::cout << "Created app/Policies/" << name << ".hpp\n"
-              << "Register with Gate: gate.policy<" << model << ", " << name << ">();\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Policy created successfully.\n\n"
+              << "  " << term::green("Created") << "  app/Policies/" << name << ".hpp\n\n"
+              << term::dim("  Register with Gate: gate.policy<" + model + ", " + name + ">();") << '\n';
 }
 
 void make_seeder(const std::filesystem::path &root, const std::string &name) {
@@ -431,8 +437,8 @@ void make_seeder(const std::filesystem::path &root, const std::string &name) {
         "        // Insert seed data here.\n"
         "    }\n"
         "};\n");
-    std::cout << "Created database/seeders/" << name << ".hpp\n"
-              << "Register with DatabaseSeeder or run directly in db:seed.\n";
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Seeder created successfully.\n\n"
+              << "  " << term::green("Created") << "  database/seeders/" << name << ".hpp\n";
 }
 
 } // namespace caramel::console

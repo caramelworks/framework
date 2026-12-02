@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <caramel/support/terminal.hpp>
 #include <cctype>
 #include <iomanip>
 #include <iostream>
@@ -262,9 +263,21 @@ class Command {
     // ---------------------------------------------------------------------------
     // Output helpers — available inside handle().
     void line(std::string_view text) { *out_ << text << '\n'; }
-    void info(std::string_view text) { *out_ << "INFO  " << text << '\n'; }
-    void error(std::string_view text) { *err_ << "ERROR " << text << '\n'; }
-    void warn(std::string_view text) { *out_ << "WARN  " << text << '\n'; }
+    void info(std::string_view text) {
+        *out_ << term::bg_green("  INFO  ") << ' ' << text << '\n';
+    }
+    void error(std::string_view text) {
+        *err_ << term::bg_red("  ERROR ") << ' ' << text << '\n';
+    }
+    void warn(std::string_view text) {
+        *out_ << term::bg_yellow("  WARN  ") << ' ' << text << '\n';
+    }
+    void success(std::string_view text) {
+        *out_ << term::green("  ✓ ") << text << '\n';
+    }
+    void comment(std::string_view text) {
+        *out_ << term::dim(text) << '\n';
+    }
     void newline() { *out_ << '\n'; }
 
     // ---------------------------------------------------------------------------

@@ -103,6 +103,10 @@ class Server:
         until(lambda: self.body() == message, description=f"response {message!r}")
         assert self.process.poll() is None, self.text()
 
+    def response_contains(self, substring):
+        until(lambda: (b := self.body()) is not None and substring in b, description=f"response contains {substring!r}")
+        assert self.process.poll() is None, self.text()
+
     def edit(self, path, text, response=None, name=None, atomic=False):
         ready_count = self.count("Reload complete")
         started = time.monotonic()
@@ -156,7 +160,7 @@ with tempfile.TemporaryDirectory(prefix="reload ", dir=FIXTURES) as fixture:
     started = time.monotonic()
     server = Server(app, ["--watch", "extra", "--exclude", "resources/ignored"])
     try:
-        server.response("Welcome to Caramel")
+        server.response_contains("Caramel")
         server.wait_log("Reload complete")
         metrics["latencies_ms"]["cold_app_build_and_ready"] = round((time.monotonic() - started) * 1000, 2)
         # Exclusive lock prevents races from a second builder/supervisor.
