@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ $title }}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0f0f0f;
+            color: #e5e5e5;
+        }
+        .container {
+            text-align: center;
+            padding: 2rem;
+            max-width: 640px;
+        }
+        .logo {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 2rem;
+        }
+        .logo svg {
+            width: 100%;
+            height: 100%;
+        }
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+        h1 span {
+            color: #D97732;
+            font-weight: 600;
+        }
+        .version {
+            color: #666;
+            font-size: 0.875rem;
+            margin-bottom: 2.5rem;
+        }
+        .tagline {
+            font-size: 1.125rem;
+            color: #999;
+            line-height: 1.6;
+            margin-bottom: 3rem;
+        }
+        .links {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .links a {
+            color: #D97732;
+            text-decoration: none;
+            font-size: 0.9rem;
+            padding: 0.5rem 1.25rem;
+            border: 1px solid #333;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .links a:hover {
+            border-color: #D97732;
+            background: rgba(217, 119, 50, 0.08);
+        }
+        .footer {
+            margin-top: 4rem;
+            color: #444;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 0 210 250">
+                <g fill="none" stroke="#D97732" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 58 100 12 180 58 180 82 135 108 135 84 100 64 65 84 65 152 100 172 145 146 180 166 180 190 110 230 20 178Z"/>
+                    <path d="M20 58 65 84 M135 84 180 58 M20 178 65 152 135 192 180 166 M135 192V216"/>
+                </g>
+            </svg>
+        </div>
+        <h1><span>Caramel</span> Framework</h1>
+        <p class="version">v{{ $version }} &middot; C++23</p>
+        <p class="tagline">
+            The elegance of Laravel, the performance of C++<br>
+            Build modern web applications with style
+        </p>
+        <div class="links">
+            <a href="https://khalil.github.io/caramel-lab/">Documentation</a>
+            <a href="https://github.com/khalil/caramel-lab">GitHub</a>
+            <a href="https://khalil.github.io/caramel-lab/getting-started/installation/">Get Started</a>
+        </div>
+        <p class="footer">Caramel &mdash; a Laravel-like C++ web framework</p>
+    </div>
+</body>
+</html>
