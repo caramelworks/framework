@@ -193,6 +193,9 @@ int main(int argc, char **argv) {
     // --- db:seed ---
     auto *db_seed_cmd =
         cli.add_subcommand("db-seed", "Seed the database with records")->alias("db:seed");
+    // --- tinker ---
+    auto *tinker_cmd =
+        cli.add_subcommand("tinker", "Interactive application shell");
     try {
         cli.parse(argc, argv);
         if (*create)
@@ -287,6 +290,8 @@ int main(int argc, char **argv) {
             return caramel::console::app_command(options.root, "schedule:run");
         if (*db_seed_cmd)
             return caramel::console::app_command(options.root, "db:seed");
+        if (*tinker_cmd)
+            return caramel::console::app_command(options.root, "tinker");
         return 0;
     } catch (const CLI::ParseError &error) {
         return cli.exit(error);

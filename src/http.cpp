@@ -2,6 +2,8 @@
 #include <atomic>
 #include <caramel/config.hpp>
 #include <caramel/container.hpp>
+#include <caramel/database/connection.hpp>
+#include <caramel/database/row.hpp>
 #include <caramel/http.hpp>
 #include <caramel/support/json.hpp>
 #include <caramel/support/terminal.hpp>
@@ -725,6 +727,84 @@ int Application::run(int argc, char **argv) {
                 }
                 return cmd->handle();
             }
+        }
+        // ---- tinker (interactive REPL) ----
+        if (cmd_name == "tinker") {
+            std::cout << '\n' << term::bold("Caramel Framework") << " "
+                      << term::dim("v0.1.0") << " — Interactive Shell\n"
+                      << term::dim("Type \"help\" for commands, \"exit\" to quit.\n") << '\n';
+            auto &svc = impl_->services;
+            std::string input;
+            while (true) {
+                std::cout << term::green(">>> ") << std::flush;
+                if (!std::getline(std::cin, input)) break;
+                // Trim whitespace
+                while (!input.empty() && input.back() == ' ') input.pop_back();
+                while (!input.empty() && input.front() == ' ') input.erase(0, 1);
+                if (input.empty()) continue;
+                if (input == "exit" || input == "quit") break;
+                if (input == "help") {
+                    std::cout << "\n  " << term::yellow("Available commands:") << "\n\n"
+                              << "  " << term::green("route:list") << "          List registered routes\n"
+                              << "  " << term::green("config.get") << " <key>   Read a config value\n"
+                              << "  " << term::green("db") << " <sql>           Execute raw SQL query\n"
+                              << "  " << term::green("env") << "                Show environment\n"
+                              << "  " << term::green("exit") << "               Exit the shell\n\n";
+                    continue;
+                }
+                if (input == "route:list") {
+                    auto all = routes();
+                    for (const auto &r : all)
+                        std::cout << "  " << term::green(r.method) << "\t" << r.path << '\n';
+                    continue;
+                }
+                if (input == "env") {
+                    std::cout << "  " << term::cyan("APP_ENV") << "  = " << environment() << '\n';
+                    const char *url = std::getenv("APP_URL");
+                    std::cout << "  " << term::cyan("APP_URL") << "  = " << (url ? url : "(not set)") << '\n';
+                    const char *debug = std::getenv("APP_DEBUG");
+                    std::cout << "  " << term::cyan("APP_DEBUG") << " = " << (debug ? debug : "(not set)") << '\n';
+                    continue;
+                }
+                if (input.starts_with("config.get ")) {
+                    auto key = input.substr(11);
+                    try {
+                        auto val = svc.make<Config>()->get(key);
+                        std::cout << "  " << term::green(key) << " = " << val.as_string() << '\n';
+                    } catch (...) {
+                        std::cout << "  " << term::dim("(not found)") << '\n';
+                    }
+                    continue;
+                }
+                if (input.starts_with("db ")) {
+                    auto sql = input.substr(3);
+                    try {
+                        auto conn = svc.make<db::Connection>();
+                        auto rows = conn->select(sql, {});
+                        if (rows.empty()) {
+                            std::cout << "  " << term::dim("(empty result set)") << '\n';
+                        } else {
+                            // Print column names from first row
+                            const auto &first = rows.front();
+                            const auto &cols = first.column_names();
+                            for (const auto &c : cols)
+                                std::cout << "  " << term::cyan(c);
+                            std::cout << '\n';
+                            for (const auto &row : rows) {
+                                for (const auto &c : cols)
+                                    std::cout << "  " << db::as_text(row[c]);
+                                std::cout << '\n';
+                            }
+                        }
+                    } catch (const std::exception &e) {
+                        std::cout << "  " << term::red(e.what()) << '\n';
+                    }
+                    continue;
+                }
+                std::cout << "  " << term::yellow("Unknown command.") << " Type " << term::green("help") << " for available commands.\n";
+            }
+            std::cout << term::dim("\nGoodbye.") << '\n';
+            return 0;
         }
         // Unknown first arg that looks like a command (no leading '--')
         if (!cmd_name.starts_with("--") && cmd_name != "serve") {
