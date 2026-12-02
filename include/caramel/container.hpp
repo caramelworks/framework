@@ -76,6 +76,8 @@ class Container {
         register_instance(typeid(T), std::move(value));
     }
     template <class T> bool bound() const { return contains(typeid(T)); }
+    std::vector<std::string> binding_names() const { return binding_names_impl(); }
+    bool bound_name(const std::string &name) const { return bound_name_impl(name); }
     template <class T> std::shared_ptr<T> make() {
         ErasedFactory fallback;
         if constexpr (std::default_initializable<T>)
@@ -165,6 +167,8 @@ class Container {
     void register_resolving(const std::type_info *type, ResolvingCallback callback);
     void register_rebinding(const std::type_info &type, ResolvingCallback callback);
     bool contains(const std::type_info &type) const;
+    std::vector<std::string> binding_names_impl() const;
+    bool bound_name_impl(const std::string &name) const;
     std::shared_ptr<void> resolve(const std::type_info &type, ErasedFactory fallback);
     struct Impl;
     explicit Container(std::unique_ptr<Impl> implementation);

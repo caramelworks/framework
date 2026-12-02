@@ -182,6 +182,24 @@ bool Container::contains(const std::type_info &type) const {
     std::lock_guard lock(registry.mutex);
     return registry.bindings.contains(type);
 }
+std::vector<std::string> Container::binding_names_impl() const {
+    auto &registry = *impl_->registry;
+    std::lock_guard lock(registry.mutex);
+    std::vector<std::string> names;
+    names.reserve(registry.bindings.size());
+    for (const auto &[key, _] : registry.bindings)
+        names.push_back(type_name(key));
+    std::sort(names.begin(), names.end());
+    return names;
+}
+bool Container::bound_name_impl(const std::string &name) const {
+    auto &registry = *impl_->registry;
+    std::lock_guard lock(registry.mutex);
+    for (const auto &[key, _] : registry.bindings)
+        if (type_name(key) == name)
+            return true;
+    return false;
+}
 std::shared_ptr<void> Container::resolve(const std::type_info &type, ErasedFactory fallback) {
     auto &registry = *impl_->registry;
     std::lock_guard lock(registry.mutex);

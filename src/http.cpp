@@ -4,6 +4,7 @@
 #include <caramel/container.hpp>
 #include <caramel/database/connection.hpp>
 #include <caramel/database/row.hpp>
+#include <caramel/cache/cache.hpp>
 #include <caramel/http.hpp>
 #include <caramel/support/json.hpp>
 #include <caramel/support/terminal.hpp>
@@ -735,73 +736,242 @@ int Application::run(int argc, char **argv) {
                       << term::dim("Type \"help\" for commands, \"exit\" to quit.\n") << '\n';
             auto &svc = impl_->services;
             std::string input;
+            auto trim = [](std::string &s) {
+                while (!s.empty() && s.back() == ' ') s.pop_back();
+                while (!s.empty() && s.front() == ' ') s.erase(0, 1);
+            };
+            auto arg_after = [](const std::string &s, std::string_view prefix) -> std::string {
+                auto rest = s.substr(prefix.size());
+                while (!rest.empty() && rest.front() == ' ') rest.erase(0, 1);
+                return rest;
+            };
             while (true) {
                 std::cout << term::green(">>> ") << std::flush;
                 if (!std::getline(std::cin, input)) break;
-                // Trim whitespace
-                while (!input.empty() && input.back() == ' ') input.pop_back();
-                while (!input.empty() && input.front() == ' ') input.erase(0, 1);
+                trim(input);
                 if (input.empty()) continue;
                 if (input == "exit" || input == "quit") break;
+                try {
+                // ---- help ----
                 if (input == "help") {
-                    std::cout << "\n  " << term::yellow("Available commands:") << "\n\n"
-                              << "  " << term::green("route:list") << "          List registered routes\n"
-                              << "  " << term::green("config.get") << " <key>   Read a config value\n"
-                              << "  " << term::green("db") << " <sql>           Execute raw SQL query\n"
-                              << "  " << term::green("env") << "                Show environment\n"
-                              << "  " << term::green("exit") << "               Exit the shell\n\n";
-                    continue;
+                    std::cout << "\n  " << term::yellow("Container") << "\n"
+                              << "  " << term::green("container:list") << "              List all bound services\n"
+                              << "  " << term::green("container:has") << " <type>        Check if a service is bound\n"
+                              << "\n  " << term::yellow("Config") << "\n"
+                              << "  " << term::green("config.all") << "                  Show all config keys\n"
+                              << "  " << term::green("config.get") << " <key>            Read a config value\n"
+                              << "  " << term::green("config.set") << " <key> <value>    Set a config value\n"
+                              << "  " << term::green("config.has") << " <key>            Check if a key exists\n"
+                              << "\n  " << term::yellow("Cache") << "\n"
+                              << "  " << term::green("cache.get") << " <key>             Read a cached value\n"
+                              << "  " << term::green("cache.put") << " <key> <value>     Store a value\n"
+                              << "  " << term::green("cache.has") << " <key>             Check if key is cached\n"
+                              << "  " << term::green("cache.forget") << " <key>          Remove a cached key\n"
+                              << "  " << term::green("cache.flush") << "                 Clear all cache\n"
+                              << "  " << term::green("cache.increment") << " <key> [by]  Increment a counter\n"
+                              << "  " << term::green("cache.decrement") << " <key> [by]  Decrement a counter\n"
+                              << "\n  " << term::yellow("Database") << "\n"
+                              << "  " << term::green("db") << " <sql>                    Execute raw SQL\n"
+                              << "  " << term::green("schema:tables") << "               List database tables\n"
+                              << "  " << term::green("schema:columns") << " <table>      List columns of a table\n"
+                              << "\n  " << term::yellow("Routing & Application") << "\n"
+                              << "  " << term::green("route:list") << "                  List registered routes\n"
+                              << "  " << term::green("env") << "                         Show environment\n"
+                              << "  " << term::green("exit") << "                        Exit the shell\n\n";
                 }
-                if (input == "route:list") {
+                // ---- container ----
+                else if (input == "container:list") {
+                    auto names = svc.binding_names();
+                    if (names.empty()) {
+                        std::cout << "  " << term::dim("(no bindings)") << '\n';
+                    } else {
+                        std::cout << "  " << term::cyan("Registered bindings:") << " (" << names.size() << ")\n";
+                        for (const auto &name : names)
+                            std::cout << "  " << term::green("·") << " " << name << '\n';
+                    }
+                }
+                else if (input.starts_with("container:has ")) {
+                    auto type = arg_after(input, "container:has ");
+                    bool found = svc.bound_name(type);
+                    std::cout << "  " << type << ": " << (found ? term::green("bound") : term::red("not bound")) << '\n';
+                }
+                // ---- config ----
+                else if (input == "config.all") {
+                    auto cfg = svc.make<Config>();
+                    const auto &map = cfg->all();
+                    if (map.empty()) {
+                        std::cout << "  " << term::dim("(no config loaded)") << '\n';
+                    } else {
+                        for (const auto &[k, v] : map)
+                            std::cout << "  " << term::cyan(k) << " = " << v.as_string() << '\n';
+                    }
+                }
+                else if (input.starts_with("config.get ")) {
+                    auto key = arg_after(input, "config.get ");
+                    auto val = svc.make<Config>()->get(key);
+                    auto s = val.as_string();
+                    if (s.empty() && !svc.make<Config>()->has(key))
+                        std::cout << "  " << term::dim("(not found)") << '\n';
+                    else
+                        std::cout << "  " << term::green(key) << " = " << s << '\n';
+                }
+                else if (input.starts_with("config.set ")) {
+                    auto rest = arg_after(input, "config.set ");
+                    auto space = rest.find(' ');
+                    if (space == std::string::npos) {
+                        std::cout << "  " << term::yellow("Usage: config.set <key> <value>") << '\n';
+                    } else {
+                        auto key = rest.substr(0, space);
+                        auto value = rest.substr(space + 1);
+                        svc.make<Config>()->set(key, Config::Value(value));
+                        std::cout << "  " << term::green(key) << " = " << value << '\n';
+                    }
+                }
+                else if (input.starts_with("config.has ")) {
+                    auto key = arg_after(input, "config.has ");
+                    bool found = svc.make<Config>()->has(key);
+                    std::cout << "  " << key << ": " << (found ? term::green("yes") : term::red("no")) << '\n';
+                }
+                // ---- cache ----
+                else if (input.starts_with("cache.get ")) {
+                    auto key = arg_after(input, "cache.get ");
+                    auto cache = svc.make<Cache>();
+                    auto val = cache->get(key);
+                    if (val)
+                        std::cout << "  " << term::green(key) << " = " << *val << '\n';
+                    else
+                        std::cout << "  " << term::dim("(not found)") << '\n';
+                }
+                else if (input.starts_with("cache.put ")) {
+                    auto rest = arg_after(input, "cache.put ");
+                    auto space = rest.find(' ');
+                    if (space == std::string::npos) {
+                        std::cout << "  " << term::yellow("Usage: cache.put <key> <value> [ttl_seconds]") << '\n';
+                    } else {
+                        auto key = rest.substr(0, space);
+                        auto val_rest = rest.substr(space + 1);
+                        int64_t ttl = 0;
+                        auto last_space = val_rest.rfind(' ');
+                        std::string value = val_rest;
+                        if (last_space != std::string::npos) {
+                            auto maybe_ttl = val_rest.substr(last_space + 1);
+                            try {
+                                std::size_t pos = 0;
+                                ttl = std::stoll(maybe_ttl, &pos);
+                                if (pos == maybe_ttl.size())
+                                    value = val_rest.substr(0, last_space);
+                                else
+                                    ttl = 0;
+                            } catch (...) { ttl = 0; }
+                        }
+                        svc.make<Cache>()->put(key, value, ttl);
+                        std::cout << "  " << term::green("OK") << '\n';
+                    }
+                }
+                else if (input.starts_with("cache.has ")) {
+                    auto key = arg_after(input, "cache.has ");
+                    bool found = svc.make<Cache>()->has(key);
+                    std::cout << "  " << key << ": " << (found ? term::green("yes") : term::red("no")) << '\n';
+                }
+                else if (input.starts_with("cache.forget ")) {
+                    auto key = arg_after(input, "cache.forget ");
+                    svc.make<Cache>()->forget(key);
+                    std::cout << "  " << term::green("OK") << '\n';
+                }
+                else if (input == "cache.flush") {
+                    svc.make<Cache>()->flush();
+                    std::cout << "  " << term::green("Cache flushed.") << '\n';
+                }
+                else if (input.starts_with("cache.increment ")) {
+                    auto rest = arg_after(input, "cache.increment ");
+                    auto space = rest.find(' ');
+                    std::string key = (space == std::string::npos) ? rest : rest.substr(0, space);
+                    int64_t by = 1;
+                    if (space != std::string::npos)
+                        try { by = std::stoll(rest.substr(space + 1)); } catch (...) {}
+                    auto val = svc.make<Cache>()->increment(key, by);
+                    std::cout << "  " << term::green(key) << " = " << val << '\n';
+                }
+                else if (input.starts_with("cache.decrement ")) {
+                    auto rest = arg_after(input, "cache.decrement ");
+                    auto space = rest.find(' ');
+                    std::string key = (space == std::string::npos) ? rest : rest.substr(0, space);
+                    int64_t by = 1;
+                    if (space != std::string::npos)
+                        try { by = std::stoll(rest.substr(space + 1)); } catch (...) {}
+                    auto val = svc.make<Cache>()->decrement(key, by);
+                    std::cout << "  " << term::green(key) << " = " << val << '\n';
+                }
+                // ---- database ----
+                else if (input.starts_with("db ")) {
+                    auto sql = arg_after(input, "db ");
+                    auto conn = svc.make<db::Connection>();
+                    auto rows = conn->select(sql, {});
+                    if (rows.empty()) {
+                        std::cout << "  " << term::dim("(empty result set)") << '\n';
+                    } else {
+                        const auto &cols = rows.front().column_names();
+                        for (const auto &c : cols)
+                            std::cout << "  " << term::cyan(c);
+                        std::cout << '\n';
+                        for (const auto &row : rows) {
+                            for (const auto &c : cols)
+                                std::cout << "  " << db::as_text(row[c]);
+                            std::cout << '\n';
+                        }
+                    }
+                }
+                else if (input == "schema:tables") {
+                    auto conn = svc.make<db::Connection>();
+                    auto rows = conn->select(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name", {});
+                    if (rows.empty()) {
+                        std::cout << "  " << term::dim("(no tables)") << '\n';
+                    } else {
+                        for (const auto &row : rows)
+                            std::cout << "  " << term::green("·") << " " << db::as_text(row["name"]) << '\n';
+                    }
+                }
+                else if (input.starts_with("schema:columns ")) {
+                    auto table = arg_after(input, "schema:columns ");
+                    auto conn = svc.make<db::Connection>();
+                    auto rows = conn->select("PRAGMA table_info(" + table + ")", {});
+                    if (rows.empty()) {
+                        std::cout << "  " << term::dim("(table not found or no columns)") << '\n';
+                    } else {
+                        for (const auto &row : rows) {
+                            std::cout << "  " << term::green(db::as_text(row["name"]))
+                                      << " " << term::cyan(db::as_text(row["type"]));
+                            if (db::as_text(row["notnull"]) == "1")
+                                std::cout << " " << term::yellow("NOT NULL");
+                            if (db::as_text(row["pk"]) == "1")
+                                std::cout << " " << term::bold("PK");
+                            auto dflt = db::as_text(row["dflt_value"]);
+                            if (!dflt.empty())
+                                std::cout << " " << term::dim("default=" + dflt);
+                            std::cout << '\n';
+                        }
+                    }
+                }
+                // ---- routes & env ----
+                else if (input == "route:list") {
                     auto all = routes();
                     for (const auto &r : all)
                         std::cout << "  " << term::green(r.method) << "\t" << r.path << '\n';
-                    continue;
                 }
-                if (input == "env") {
+                else if (input == "env") {
                     std::cout << "  " << term::cyan("APP_ENV") << "  = " << environment() << '\n';
                     const char *url = std::getenv("APP_URL");
                     std::cout << "  " << term::cyan("APP_URL") << "  = " << (url ? url : "(not set)") << '\n';
                     const char *debug = std::getenv("APP_DEBUG");
                     std::cout << "  " << term::cyan("APP_DEBUG") << " = " << (debug ? debug : "(not set)") << '\n';
-                    continue;
                 }
-                if (input.starts_with("config.get ")) {
-                    auto key = input.substr(11);
-                    try {
-                        auto val = svc.make<Config>()->get(key);
-                        std::cout << "  " << term::green(key) << " = " << val.as_string() << '\n';
-                    } catch (...) {
-                        std::cout << "  " << term::dim("(not found)") << '\n';
-                    }
-                    continue;
+                else {
+                    std::cout << "  " << term::yellow("Unknown command.") << " Type " << term::green("help") << " for available commands.\n";
                 }
-                if (input.starts_with("db ")) {
-                    auto sql = input.substr(3);
-                    try {
-                        auto conn = svc.make<db::Connection>();
-                        auto rows = conn->select(sql, {});
-                        if (rows.empty()) {
-                            std::cout << "  " << term::dim("(empty result set)") << '\n';
-                        } else {
-                            // Print column names from first row
-                            const auto &first = rows.front();
-                            const auto &cols = first.column_names();
-                            for (const auto &c : cols)
-                                std::cout << "  " << term::cyan(c);
-                            std::cout << '\n';
-                            for (const auto &row : rows) {
-                                for (const auto &c : cols)
-                                    std::cout << "  " << db::as_text(row[c]);
-                                std::cout << '\n';
-                            }
-                        }
-                    } catch (const std::exception &e) {
-                        std::cout << "  " << term::red(e.what()) << '\n';
-                    }
-                    continue;
+                } catch (const std::exception &e) {
+                    std::cout << "  " << term::red(e.what()) << '\n';
                 }
-                std::cout << "  " << term::yellow("Unknown command.") << " Type " << term::green("help") << " for available commands.\n";
             }
             std::cout << term::dim("\nGoodbye.") << '\n';
             return 0;
