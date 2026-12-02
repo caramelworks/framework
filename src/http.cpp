@@ -165,6 +165,9 @@ struct Application::Impl {
     std::vector<std::unique_ptr<console::Command>> commands;
     std::string base_url_; // for signed URL generation
     std::string app_key_;  // for HMAC signing
+    std::string public_dir_ = "public";  // static file directory
+    std::string public_mount_ = "/";     // URL mount point
+    bool public_path_set_ = false;       // true if user called public_path()
     Impl() {
         services.scoped<Request>();
         server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 128); };
@@ -518,6 +521,11 @@ void Application::add_command(std::unique_ptr<console::Command> cmd) {
 }
 void Application::config_path(std::string path) { impl_->config_path = std::move(path); }
 void Application::optimize_path(std::string path) { impl_->optimize_path = std::move(path); }
+void Application::public_path(std::string dir, std::string mount) {
+    impl_->public_dir_ = std::move(dir);
+    impl_->public_mount_ = std::move(mount);
+    impl_->public_path_set_ = true;
+}
 int Application::run(int argc, char **argv) {
     boot();
     // --- Console command dispatch -------------------------------------------
@@ -737,6 +745,13 @@ int Application::run(int argc, char **argv) {
         impl_->server.Get("/__caramel/ready", [token](const auto &, auto &res) {
             res.set_content(token, "text/plain");
         });
+    // --- Static file serving from public/ ------------------------------------
+    {
+        namespace fs = std::filesystem;
+        const auto &dir = impl_->public_dir_;
+        if (fs::exists(dir) && fs::is_directory(dir))
+            impl_->server.set_mount_point(impl_->public_mount_, dir);
+    }
     if (!impl_->server.bind_to_port(host, port)) {
         std::cerr << "Cannot bind " << host << ':' << port
                   << "; check host and port availability.\n";

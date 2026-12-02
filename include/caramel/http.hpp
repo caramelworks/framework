@@ -536,6 +536,12 @@ class Application {
     // Set the directory for optimization caches (default: "bootstrap/cache").
     void optimize_path(std::string path);
 
+    // ---- Static file serving ------------------------------------------------
+    // Set the directory served as static files at the given URL mount point.
+    // Default: public_path("public") is called automatically in run() if the
+    // directory exists, so files in public/ are served at /.
+    void public_path(std::string dir, std::string mount = "/");
+
     // ---- Named middleware groups --------------------------------------------
     // Define a named group of middleware (e.g. "web", "api").
     // Middleware are applied in registration order when the group is used.
