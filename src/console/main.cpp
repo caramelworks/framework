@@ -92,18 +92,10 @@ void run_config_clear(const fs::path &root) {
 }
 } // namespace
 namespace {
-void print_help(const CLI::App & /*cli*/) {
-    namespace term = caramel::term;
-    std::cout << '\n' << "  " << term::bold(term::green("Caramel Framework")) << " " << term::dim("0.1.0") << "\n\n";
-    std::cout << "  " << term::yellow("Usage:") << "\n";
-    std::cout << "    caramel [options] <command> [arguments]\n\n";
-    std::cout << "  " << term::yellow("Options:") << "\n";
-    std::cout << "    " << term::green("--help") << "         Show this help message\n";
-    std::cout << "    " << term::green("--version") << "      Display version\n";
-    std::cout << "    " << term::green("--app") << " <path>   Application directory\n\n";
-    // Group subcommands by category
-    struct CmdInfo { std::string name; std::string desc; };
-    std::vector<std::pair<std::string, std::vector<CmdInfo>>> groups = {
+struct CmdInfo { std::string name; std::string desc; };
+using CmdGroup = std::pair<std::string, std::vector<CmdInfo>>;
+const std::vector<CmdGroup> &command_groups() {
+    static const std::vector<CmdGroup> groups = {
         {"Available commands", {{"new", "Create an application"}, {"serve", "Build and serve with automatic reload"},
                                 {"tinker", "Interactive application shell"}, {"env", "Display the current environment"},
                                 {"inspire", "Display an inspiring quote"}}},
@@ -128,15 +120,52 @@ void print_help(const CLI::App & /*cli*/) {
                         {"queue:work", "Process jobs on a queue"}, {"schedule:run", "Run scheduled commands"},
                         {"storage:link", "Create public/storage symlink"}}},
     };
+    return groups;
+}
+void print_commands(const std::vector<CmdGroup> &groups) {
+    namespace term = caramel::term;
     for (const auto &[header, cmds] : groups) {
         std::cout << "  " << term::yellow(header) << "\n";
         for (const auto &cmd : cmds) {
-            auto padded = cmd.name;
-            padded.resize(std::max(padded.size(), size_t(22)), ' ');
-            std::cout << "    " << term::green(cmd.name) << std::string(22 - std::min(cmd.name.size(), size_t(22)), ' ')
+            std::cout << "    " << term::green(cmd.name)
+                      << std::string(22 - std::min(cmd.name.size(), size_t(22)), ' ')
                       << cmd.desc << '\n';
         }
         std::cout << '\n';
+    }
+}
+void print_help(const std::string &filter = "") {
+    namespace term = caramel::term;
+    std::cout << '\n' << "  " << term::bold(term::green("Caramel Framework")) << " " << term::dim("0.1.0") << "\n\n";
+    if (filter.empty()) {
+        std::cout << "  " << term::yellow("Usage:") << "\n";
+        std::cout << "    caramel [options] <command> [arguments]\n\n";
+        std::cout << "  " << term::yellow("Options:") << "\n";
+        std::cout << "    " << term::green("--help") << "         Show this help message\n";
+        std::cout << "    " << term::green("--version") << "      Display version\n";
+        std::cout << "    " << term::green("--app") << " <path>   Application directory\n\n";
+        print_commands(command_groups());
+    } else {
+        // Filter: show groups whose header matches, or commands matching the prefix
+        std::vector<CmdGroup> filtered;
+        for (const auto &[header, cmds] : command_groups()) {
+            if (header == filter || header.starts_with(filter)) {
+                // Entire group matches
+                filtered.push_back({header, cmds});
+                continue;
+            }
+            std::vector<CmdInfo> matching;
+            for (const auto &cmd : cmds)
+                if (cmd.name.starts_with(filter + ":") || cmd.name.starts_with(filter + "-") || cmd.name == filter)
+                    matching.push_back(cmd);
+            if (!matching.empty())
+                filtered.push_back({header, std::move(matching)});
+        }
+        if (filtered.empty()) {
+            std::cout << "  " << term::yellow("No commands found matching \"" + filter + "\"") << "\n\n";
+        } else {
+            print_commands(filtered);
+        }
     }
 }
 } // namespace
@@ -312,12 +341,20 @@ int main(int argc, char **argv) {
     // --- view:clear ---
     auto *view_clear_cmd =
         cli.add_subcommand("view-clear", "Clear all compiled view files")->alias("view:clear");
+    // --- list (with optional filter, e.g. "caramel list make") ---
+    std::string list_filter;
+    auto *list_cmd = cli.add_subcommand("list", "List commands (optionally filtered by prefix)");
+    list_cmd->add_option("filter", list_filter, "Command group prefix (e.g. make, db, migrate)");
+    // --- make (shortcut for "list make") ---
+    auto *make_group_cmd = cli.add_subcommand("make", "List all make:* commands");
     // Re-enable help on each subcommand (parent help was disabled for custom global help).
     for (auto *sub : cli.get_subcommands({}))
         sub->set_help_flag("-h,--help", "Show help");
     try {
         cli.parse(argc, argv);
-        if (show_help) { print_help(cli); return 0; }
+        if (show_help) { print_help(); return 0; }
+        if (*list_cmd) { print_help(list_filter); return 0; }
+        if (*make_group_cmd) { print_help("make"); return 0; }
         if (*create)
             create_app(fs::absolute(destination));
         options.root = fs::absolute(app_path).lexically_normal();
@@ -487,7 +524,7 @@ int main(int argc, char **argv) {
         return 0;
     } catch (const CLI::ParseError &error) {
         if (show_help || error.get_exit_code() == static_cast<int>(CLI::ExitCodes::RequiredError)) {
-            print_help(cli);
+            print_help();
             return show_help ? 0 : 1;
         }
         return cli.exit(error);

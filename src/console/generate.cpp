@@ -466,6 +466,8 @@ void make_event(const std::filesystem::path &root, const std::string &name) {
     make_stub(root, name, "app/Events", "Event",
         "#pragma once\n"
         "#include <string>\n\n"
+        "// Dispatch with: dispatcher.dispatch(" + name + "{});\n"
+        "// Listen with:  dispatcher.listen<" + name + ">([](const " + name + " &e) { ... });\n"
         "class " + name + " {\n"
         "  public:\n"
         "    // Add event data members here.\n"
@@ -475,16 +477,16 @@ void make_event(const std::filesystem::path &root, const std::string &name) {
 
 void make_listener(const std::filesystem::path &root, const std::string &name) {
     make_stub(root, name, "app/Listeners", "Listener",
-        "#pragma once\n"
-        "#include <caramel/events.hpp>\n\n"
+        "#pragma once\n\n"
         "class " + name + " {\n"
         "  public:\n"
+        "    // The event type is deduced from the parameter.\n"
         "    void handle(const auto &event) {\n"
         "        (void)event;\n"
         "        // Handle the event.\n"
         "    }\n"
         "};\n",
-        "Register with: dispatcher.listen<EventName>(" + name + "{});");
+        "Register: dispatcher.listen<YourEvent>([l = " + name + "{}](const auto &e) { l.handle(e); });");
 }
 
 void make_mail(const std::filesystem::path &root, const std::string &name) {
@@ -493,41 +495,50 @@ void make_mail(const std::filesystem::path &root, const std::string &name) {
         "#include <caramel/mail/mail.hpp>\n\n"
         "class " + name + " : public caramel::Mailable {\n"
         "  public:\n"
-        "    caramel::mail::Envelope envelope() const override {\n"
-        "        return {.subject = \"" + name + "\"};\n"
+        "    caramel::Envelope envelope() const override {\n"
+        "        caramel::Envelope env;\n"
+        "        env.subject_(\"" + name + "\");\n"
+        "        return env;\n"
         "    }\n"
-        "    caramel::mail::Content content() const override {\n"
-        "        return {.view = \"emails." + name + "\"};\n"
+        "    caramel::MailContent content() const override {\n"
+        "        return caramel::MailContent::plain(\"Hello from " + name + "\");\n"
         "    }\n"
-        "};\n");
+        "};\n",
+        "Send with: caramel::Mail::send(" + name + "{});");
 }
 
 void make_notification(const std::filesystem::path &root, const std::string &name) {
     make_stub(root, name, "app/Notifications", "Notification",
         "#pragma once\n"
-        "#include <caramel/notifications/notification.hpp>\n\n"
+        "#include <caramel/notifications/notification.hpp>\n"
+        "#include <string>\n"
+        "#include <vector>\n\n"
         "class " + name + " : public caramel::Notification {\n"
         "  public:\n"
-        "    std::vector<std::string> via() const override {\n"
-        "        return {\"mail\"};\n"
+        "    std::vector<std::string> via(const caramel::Notifiable &) const override {\n"
+        "        return {caramel::Channel::MAIL};\n"
         "    }\n"
-        "    caramel::mail::Envelope to_mail() const override {\n"
-        "        return {.subject = \"" + name + "\"};\n"
+        "    caramel::MailMessage to_mail(const caramel::Notifiable &notifiable) const override {\n"
+        "        caramel::MailMessage msg;\n"
+        "        msg.subject_(\"" + name + "\").line(\"Hello!\");\n"
+        "        return msg;\n"
         "    }\n"
-        "};\n");
+        "};\n",
+        "Send with: caramel::Notification_::send(user, " + name + "{});");
 }
 
 void make_rule(const std::filesystem::path &root, const std::string &name) {
-    make_stub(root, name, "app/Rules", "Rule",
+    make_stub(root, name, "app/Rules", "Validation rule",
         "#pragma once\n"
-        "#include <caramel/validation/validator.hpp>\n"
         "#include <string>\n\n"
+        "// Custom validation rule.\n"
+        "// Use in a Validator rules map as a custom check.\n"
         "class " + name + " {\n"
         "  public:\n"
         "    bool passes(const std::string &attribute, const std::string &value) const {\n"
         "        (void)attribute;\n"
         "        (void)value;\n"
-        "        return true; // Validation logic here.\n"
+        "        return true; // Your validation logic here.\n"
         "    }\n"
         "    std::string message() const {\n"
         "        return \"The :attribute is invalid.\";\n"
@@ -547,50 +558,57 @@ void make_exception(const std::filesystem::path &root, const std::string &name) 
 }
 
 void make_channel(const std::filesystem::path &root, const std::string &name) {
-    make_stub(root, name, "app/Broadcasting", "Channel",
+    // Broadcasting uses channel authorization callbacks, not a Channel base class.
+    make_stub(root, name, "app/Broadcasting", "Broadcast channel",
         "#pragma once\n"
-        "#include <caramel/broadcasting/channel.hpp>\n"
+        "#include <caramel/broadcasting/broadcast.hpp>\n"
         "#include <string>\n\n"
-        "class " + name + " : public caramel::Channel {\n"
-        "  public:\n"
-        "    std::string name() const override { return \"" + name + "\"; }\n"
-        "    bool join(const caramel::auth::Authenticatable &user) override {\n"
-        "        (void)user;\n"
+        "// Register this channel's authorization in bootstrap/app.cpp:\n"
+        "//   caramel::Broadcast::channel(\"" + name + ".*\", " + name + "::authorize);\n"
+        "struct " + name + " {\n"
+        "    static bool authorize(const std::string &channel_name,\n"
+        "                          const std::string &user_id) {\n"
+        "        (void)channel_name;\n"
+        "        (void)user_id;\n"
         "        return true;\n"
         "    }\n"
         "};\n");
 }
 
 void make_factory(const std::filesystem::path &root, const std::string &name) {
+    // Strip trailing "Factory" for the model hint.
+    std::string model = name;
+    if (model.size() > 7 && model.ends_with("Factory"))
+        model = model.substr(0, model.size() - 7);
     make_stub(root, name, "database/factories", "Factory",
         "#pragma once\n"
-        "#include <caramel/database/factory.hpp>\n"
-        "#include <string>\n\n"
-        "class " + name + " {\n"
+        "#include <caramel/database/factory.hpp>\n\n"
+        "class " + name + " : public caramel::db::Factory<" + name + "> {\n"
         "  public:\n"
-        "    auto definition() {\n"
-        "        return std::map<std::string, std::string>{\n"
-        "            // {\"name\", \"Example\"},\n"
+        "    Attrs definition() override {\n"
+        "        return {\n"
+        "            {\"name\", faker.name()},\n"
+        "            {\"email\", faker.email()},\n"
         "        };\n"
         "    }\n"
-        "};\n");
+        "};\n",
+        "Usage: " + name + " factory; auto instance = factory.create(conn);");
 }
 
 void make_request(const std::filesystem::path &root, const std::string &name) {
     make_stub(root, name, "app/Http/Requests", "Form request",
         "#pragma once\n"
-        "#include <caramel/http.hpp>\n"
-        "#include <map>\n"
-        "#include <string>\n\n"
-        "class " + name + " {\n"
+        "#include <caramel/validation/validator.hpp>\n"
+        "#include <string>\n"
+        "#include <unordered_map>\n"
+        "#include <vector>\n\n"
+        "class " + name + " : public caramel::FormRequest {\n"
         "  public:\n"
-        "    bool authorize(const caramel::Request &request) const {\n"
-        "        (void)request;\n"
-        "        return true;\n"
-        "    }\n"
-        "    std::map<std::string, std::string> rules() const {\n"
+        "    using caramel::FormRequest::FormRequest;\n\n"
+        "    bool authorize() const override { return true; }\n\n"
+        "    Rules rules() const override {\n"
         "        return {\n"
-        "            // {\"title\", \"required|string|max:255\"},\n"
+        "            // {\"title\", {{\"required\", \"string\", \"max:255\"}}},\n"
         "        };\n"
         "    }\n"
         "};\n");
