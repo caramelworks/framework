@@ -91,10 +91,52 @@ void run_config_clear(const fs::path &root) {
         std::cout << '\n' << caramel::term::bg_yellow("  WARN  ") << " No configuration cache to clear.\n";
 }
 } // namespace
+namespace {
+void print_help(const CLI::App & /*cli*/) {
+    namespace term = caramel::term;
+    std::cout << '\n' << "  " << term::bold(term::green("Caramel Framework")) << " " << term::dim("0.1.0") << "\n\n";
+    std::cout << "  " << term::yellow("Usage:") << "\n";
+    std::cout << "    caramel [options] <command> [arguments]\n\n";
+    std::cout << "  " << term::yellow("Options:") << "\n";
+    std::cout << "    " << term::green("--help") << "         Show this help message\n";
+    std::cout << "    " << term::green("--version") << "      Display version\n";
+    std::cout << "    " << term::green("--app") << " <path>   Application directory\n\n";
+    // Group subcommands by category
+    struct CmdInfo { std::string name; std::string desc; };
+    std::vector<std::pair<std::string, std::vector<CmdInfo>>> groups = {
+        {"Available commands", {{"new", "Create an application"}, {"serve", "Build and serve with automatic reload"}, {"tinker", "Interactive application shell"}}},
+        {"make", {{"make:provider", "Create a service provider"}, {"make:command", "Create a console command"},
+                  {"make:controller", "Create an HTTP controller"}, {"make:model", "Create an Eloquent model"},
+                  {"make:middleware", "Create a middleware"}, {"make:test", "Create a test file stub"},
+                  {"make:job", "Create a queued job"}, {"make:migration", "Create a database migration"},
+                  {"make:policy", "Create an authorization policy"}, {"make:seeder", "Create a database seeder"}}},
+        {"db", {{"migrate", "Run pending database migrations"}, {"migrate:rollback", "Roll back the last migration batch"},
+                {"db:seed", "Seed the database with records"}}},
+        {"config", {{"config:cache", "Serialize configuration"}, {"config:clear", "Remove the configuration cache"},
+                    {"optimize", "Cache configuration and framework resources"}, {"optimize:clear", "Remove all optimization caches"}}},
+        {"route", {{"route:list", "List application routes"}, {"test", "Build and run application tests"}}},
+        {"operations", {{"down", "Put the application into maintenance mode"}, {"up", "Bring the application out of maintenance mode"},
+                        {"queue:work", "Process jobs on a queue"}, {"schedule:run", "Run scheduled commands"}}},
+    };
+    for (const auto &[header, cmds] : groups) {
+        std::cout << "  " << term::yellow(header) << "\n";
+        for (const auto &cmd : cmds) {
+            auto padded = cmd.name;
+            padded.resize(std::max(padded.size(), size_t(22)), ' ');
+            std::cout << "    " << term::green(cmd.name) << std::string(22 - std::min(cmd.name.size(), size_t(22)), ' ')
+                      << cmd.desc << '\n';
+        }
+        std::cout << '\n';
+    }
+}
+} // namespace
 int main(int argc, char **argv) {
     CLI::App cli{"Caramel — independent native C++ web framework"};
     cli.set_version_flag("--version", "Caramel 0.1.0");
     cli.require_subcommand(1);
+    cli.set_help_flag();
+    bool show_help = false;
+    cli.add_flag("-h,--help", show_help, "Show help");
     std::string destination;
     auto *create = cli.add_subcommand("new", "Create an application");
     create->add_option("path", destination)->required();
@@ -198,6 +240,7 @@ int main(int argc, char **argv) {
         cli.add_subcommand("tinker", "Interactive application shell");
     try {
         cli.parse(argc, argv);
+        if (show_help) { print_help(cli); return 0; }
         if (*create)
             create_app(fs::absolute(destination));
         options.root = fs::absolute(app_path).lexically_normal();
@@ -294,6 +337,10 @@ int main(int argc, char **argv) {
             return caramel::console::app_interactive(options.root, "tinker");
         return 0;
     } catch (const CLI::ParseError &error) {
+        if (show_help || error.get_exit_code() == static_cast<int>(CLI::ExitCodes::RequiredError)) {
+            print_help(cli);
+            return show_help ? 0 : 1;
+        }
         return cli.exit(error);
     } catch (const std::exception &error) {
         std::cerr << '\n' << caramel::term::bg_red("  ERROR ") << ' ' << error.what() << '\n';
