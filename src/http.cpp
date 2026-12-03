@@ -6,8 +6,10 @@
 #include <caramel/database/row.hpp>
 #include <caramel/cache/cache.hpp>
 #include <caramel/http.hpp>
+#include <caramel/http/async_server.hpp>
 #include <caramel/support/json.hpp>
 #include <caramel/support/terminal.hpp>
+#include "http_internal.hpp"
 #include <charconv>
 #include <chrono>
 #include <csignal>
@@ -22,14 +24,20 @@
 
 namespace caramel {
 
-// ---- Request accessors -----------------------------------------------------
+// ---- Shared utilities (also used by async_server.cpp) ----------------------
 
-static std::string lower(std::string s) {
+namespace internal {
+
+std::string lower(std::string s) {
     std::ranges::transform(s, s.begin(), [](unsigned char c) {
         return static_cast<char>(std::tolower(c));
     });
     return s;
 }
+} // namespace internal
+
+// ---- Request accessors -----------------------------------------------------
+static std::string lower(std::string s) { return internal::lower(std::move(s)); }
 std::string Request::header(std::string_view name, std::string default_val) const {
     auto it = headers.find(name);
     if (it != headers.end())
@@ -60,7 +68,8 @@ bool Request::is_form() const {
 }
 
 // Percent-decode a URL-encoded string.
-static std::string url_decode(std::string_view s) {
+namespace internal {
+std::string url_decode(std::string_view s) {
     std::string out;
     out.reserve(s.size());
     for (std::size_t i = 0; i < s.size(); ++i) {
@@ -80,7 +89,7 @@ static std::string url_decode(std::string_view s) {
 }
 
 // Parse application/x-www-form-urlencoded body into a map.
-static std::map<std::string, std::string, std::less<>> parse_form(std::string_view body) {
+std::map<std::string, std::string, std::less<>> parse_form(std::string_view body) {
     std::map<std::string, std::string, std::less<>> result;
     std::size_t pos = 0;
     while (pos < body.size()) {
@@ -97,6 +106,40 @@ static std::map<std::string, std::string, std::less<>> parse_form(std::string_vi
     }
     return result;
 }
+
+// Match a route pattern with :param segments against a request path.
+bool match_route(const std::string &pattern, const std::string &path,
+                 std::map<std::string, std::string, std::less<>> &params) {
+    params.clear();
+    // Split by '/'.
+    auto split = [](const std::string &s) {
+        std::vector<std::string> parts;
+        std::size_t pos = 0;
+        while (pos < s.size()) {
+            if (s[pos] == '/') { ++pos; continue; }
+            auto next = s.find('/', pos);
+            if (next == std::string::npos) next = s.size();
+            parts.push_back(s.substr(pos, next - pos));
+            pos = next;
+        }
+        return parts;
+    };
+    auto pattern_parts = split(pattern);
+    auto path_parts = split(path);
+    if (pattern_parts.size() != path_parts.size()) return false;
+    for (std::size_t i = 0; i < pattern_parts.size(); ++i) {
+        if (!pattern_parts[i].empty() && pattern_parts[i][0] == ':') {
+            params[pattern_parts[i].substr(1)] = url_decode(path_parts[i]);
+        } else if (pattern_parts[i] != path_parts[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace internal
+static std::string url_decode(std::string_view s) { return internal::url_decode(s); }
+static std::map<std::string, std::string, std::less<>> parse_form(std::string_view body) { return internal::parse_form(body); }
 
 // Parse JSON object body into string map (top-level string/number/bool values).
 static std::map<std::string, std::string, std::less<>> parse_json_input(std::string_view body) {
@@ -167,6 +210,7 @@ struct Application::Impl {
     std::vector<Application::Middleware> global_middleware;
     std::unordered_map<std::string, std::vector<Application::Middleware>> middleware_groups;
     std::vector<std::unique_ptr<console::Command>> commands;
+    std::vector<AsyncRouteEntry> route_entries; // backend-agnostic route storage
     std::string base_url_; // for signed URL generation
     std::string app_key_;  // for HMAC signing
     std::string public_dir_ = "public";  // static file directory
@@ -174,7 +218,9 @@ struct Application::Impl {
     bool public_path_set_ = false;       // true if user called public_path()
     Impl() {
         services.scoped<Request>();
-        server.new_task_queue = [] { return new httplib::ThreadPool(4, 4, 128); };
+        auto hw = std::thread::hardware_concurrency();
+        int workers = hw > 0 ? static_cast<int>(hw) : 8;
+        server.new_task_queue = [workers] { return new httplib::ThreadPool(workers, workers, 2048); };
         server.set_read_timeout(5, 0);
         server.set_write_timeout(5, 0);
         server.set_payload_max_length(1024 * 1024);
@@ -296,10 +342,11 @@ static std::shared_ptr<Request> build_request(const httplib::Request &req) {
 }
 // Run a combined middleware stack then call the handler.
 // global_mw is read at dispatch time (dynamic), route_mw is captured at registration time.
-static Response run_pipeline(const std::vector<Application::Middleware> &global_mw,
-                              const std::vector<Application::Middleware> &route_mw,
-                              const Application::ScopedHandler &handler,
-                              const Request &req, Container &scope) {
+namespace internal {
+Response run_pipeline(const std::vector<Application::Middleware> &global_mw,
+                      const std::vector<Application::Middleware> &route_mw,
+                      const Application::ScopedHandler &handler,
+                      const Request &req, Container &scope) {
     std::function<Response(std::size_t, bool)> run = [&](std::size_t i, bool in_route) -> Response {
         if (!in_route) {
             if (i < global_mw.size())
@@ -312,6 +359,13 @@ static Response run_pipeline(const std::vector<Application::Middleware> &global_
         return handler(req, scope);
     };
     return run(0, false);
+}
+} // namespace internal
+static Response run_pipeline(const std::vector<Application::Middleware> &global_mw,
+                              const std::vector<Application::Middleware> &route_mw,
+                              const Application::ScopedHandler &handler,
+                              const Request &req, Container &scope) {
+    return internal::run_pipeline(global_mw, route_mw, handler, req, scope);
 }
 void Application::add_route(std::string method, std::string path, ScopedHandler handler,
                              std::vector<Middleware> route_mw, int extra_mw_count,
@@ -327,6 +381,8 @@ void Application::add_route(std::string method, std::string path, ScopedHandler 
     impl_->routes.push_back({method, path, route_name, static_cast<int>(route_mw.size()) + extra_mw_count});
     if (!route_name.empty())
         impl_->named_routes[route_name] = path;
+    // Store for async backend (before handler/mw are moved).
+    impl_->route_entries.push_back({method, path, handler, route_mw});
     auto dispatch = [this, h = std::move(handler),
                      rmw = std::move(route_mw)](const httplib::Request &req,
                                                 httplib::Response &res) {
@@ -985,15 +1041,18 @@ int Application::run(int argc, char **argv) {
     // --- HTTP server --------------------------------------------------------
     std::string host = "127.0.0.1";
     std::string token;
+    std::string server_backend = "sync";
     int port = 8000;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        if ((arg == "--host" || arg == "--port" || arg == "--ready-token") && i + 1 < argc) {
+        if ((arg == "--host" || arg == "--port" || arg == "--ready-token" || arg == "--server") && i + 1 < argc) {
             const std::string value = argv[++i];
             if (arg == "--host")
                 host = value;
             else if (arg == "--ready-token")
                 token = value;
+            else if (arg == "--server")
+                server_backend = value;
             else {
                 auto [end, error] =
                     std::from_chars(value.data(), value.data() + value.size(), port);
@@ -1005,6 +1064,29 @@ int Application::run(int argc, char **argv) {
             throw std::invalid_argument("Unknown worker argument: " + arg);
     }
     impl_->services.freeze();
+
+    // --- Async server backend ------------------------------------------------
+    if (server_backend == "async") {
+        AsyncServer async_srv;
+        async_srv.set_routes(impl_->route_entries, &impl_->global_middleware, &impl_->services);
+        stopping = false;
+        auto old_int = std::signal(SIGINT, on_signal);
+        auto old_term = std::signal(SIGTERM, on_signal);
+        std::jthread shutdown([&](std::stop_token stop) {
+            while (!stop.stop_requested() && !stopping)
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            if (stopping)
+                async_srv.stop();
+        });
+        const bool success = async_srv.listen(host, port);
+        shutdown.request_stop();
+        shutdown.join();
+        std::signal(SIGINT, old_int);
+        std::signal(SIGTERM, old_term);
+        return success ? 0 : 1;
+    }
+
+    // --- Sync (httplib) server backend ---------------------------------------
     if (!token.empty())
         impl_->server.Get("/__caramel/ready", [token](const auto &, auto &res) {
             res.set_content(token, "text/plain");

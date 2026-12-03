@@ -28,19 +28,26 @@ FetchContent_Declare(libuv
   URL https://codeload.github.com/libuv/libuv/tar.gz/5152db2cbfeb5582e9c27c5ea1dba2cd9e10759b
   URL_HASH SHA256=eeb2cdd529d0de964dccb479afb37427cdf001288786c51babe12c79c9cc8eac
   DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+FetchContent_Declare(llhttp
+  URL https://github.com/nodejs/llhttp/archive/refs/tags/release/v9.2.1.tar.gz
+  URL_HASH SHA256=3c163891446e529604b590f9ad097b2e98b5ef7e4d3ddcf1cf98b62ca668f23e
+  DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 set(CLI11_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CLI11_INSTALL OFF CACHE BOOL "" FORCE)
 set(LIBUV_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 set(LIBUV_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(LIBUV_BUILD_BENCH OFF CACHE BOOL "" FORCE)
-FetchContent_MakeAvailable(httplib cli11 libuv)
-add_library(caramel STATIC src/http.cpp src/container.cpp src/config.cpp src/events.cpp src/database/connection.cpp src/database/drivers/mysql.cpp src/database/drivers/pgsql.cpp src/http_client.cpp src/view.cpp)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(BUILD_STATIC_LIBS ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(httplib cli11 libuv llhttp)
+add_library(caramel STATIC src/http.cpp src/async_server.cpp src/container.cpp src/config.cpp src/events.cpp src/database/connection.cpp src/database/drivers/mysql.cpp src/database/drivers/pgsql.cpp src/http_client.cpp src/view.cpp)
 add_library(Caramel::caramel ALIAS caramel)
 target_compile_features(caramel PUBLIC cxx_std_23)
 target_include_directories(caramel PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
-target_include_directories(caramel SYSTEM PRIVATE "${httplib_SOURCE_DIR}")
+target_include_directories(caramel SYSTEM PRIVATE "${httplib_SOURCE_DIR}" "${llhttp_SOURCE_DIR}/include" "${libuv_SOURCE_DIR}/include")
 target_link_libraries(caramel PUBLIC Threads::Threads SQLite3::SQLite3 OpenSSL::Crypto)
+target_link_libraries(caramel PRIVATE uv_a llhttp_static)
 if(CARAMEL_SANITIZE)
   target_link_options(caramel PUBLIC -fsanitize=address,undefined)
 endif()
@@ -56,8 +63,8 @@ configure_package_config_file(cmake/CaramelConfig.cmake.in
   "${PROJECT_BINARY_DIR}/CaramelConfig.cmake" INSTALL_DESTINATION lib/cmake/Caramel)
 write_basic_package_version_file("${PROJECT_BINARY_DIR}/CaramelConfigVersion.cmake"
   VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
-export(TARGETS caramel NAMESPACE Caramel:: FILE "${PROJECT_BINARY_DIR}/CaramelTargets.cmake")
-install(TARGETS caramel EXPORT CaramelTargets ARCHIVE DESTINATION lib)
+export(TARGETS caramel uv_a llhttp_static NAMESPACE Caramel:: FILE "${PROJECT_BINARY_DIR}/CaramelTargets.cmake")
+install(TARGETS caramel uv_a llhttp_static EXPORT CaramelTargets ARCHIVE DESTINATION lib)
 install(TARGETS caramel_cli RUNTIME DESTINATION bin)
 install(EXPORT CaramelTargets NAMESPACE Caramel:: DESTINATION lib/cmake/Caramel)
 install(FILES "${PROJECT_BINARY_DIR}/CaramelConfig.cmake"
@@ -180,6 +187,9 @@ if(BUILD_TESTING)
   add_test(NAME model_helpers_unit COMMAND model_helpers_unit)
 
   add_executable(model_scopes_unit tests/model_scopes.cpp)
+  add_executable(model_events_unit tests/model_events.cpp)
+  target_link_libraries(model_events_unit PRIVATE caramel)
+  add_test(NAME model_events_unit COMMAND model_events_unit)
   add_executable(console_commands_unit tests/console_commands.cpp)
   target_link_libraries(console_commands_unit PRIVATE caramel)
   add_test(NAME console_commands_unit COMMAND console_commands_unit)
