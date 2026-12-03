@@ -5,6 +5,7 @@
 #include <caramel/service_provider.hpp>
 #include <caramel/validation/validator.hpp>
 #include <caramel/http/signed_url.hpp>
+#include <caramel/view.hpp>
 #include <chrono>
 #include <concepts>
 #include <filesystem>
@@ -556,12 +557,14 @@ class Application {
 
     // Route::view() — registers a GET route that renders a Blade template.
     // Additional data may be passed as template variables.
-    // Requires a View engine to be configured via app.view_path().
     void view(std::string path, std::string template_name,
-              std::map<std::string, std::string> data = {}) {
-        get(std::move(path), [t = std::move(template_name), d = std::move(data)](const Request &) {
-            return Response{t, 200, "text/html; charset=utf-8", {}};
-        });
+              view::TemplateMap data = {}) {
+        get(std::move(path),
+            [t = std::move(template_name), d = std::move(data)](const Request &) {
+                view::Engine engine("resources/views");
+                auto html = engine.render(t, d);
+                return Response{html, 200, "text/html; charset=utf-8", {}};
+            });
     }
 
     // Route::redirect() — registers a GET route that sends a redirect response.
