@@ -75,6 +75,14 @@ class Watcher {
         }
         return false;
     }
+    static bool is_runtime_artifact(const fs::path &path) {
+        const auto ext = path.extension().string();
+        static const std::set<std::string> runtime_extensions{
+            ".sqlite", ".sqlite-wal", ".sqlite-shm", ".sqlite-journal",
+            ".db", ".db-wal", ".db-shm", ".db-journal",
+            ".log", ".cache"};
+        return runtime_extensions.contains(ext);
+    }
     static fs::path validate(const std::string &text) {
         auto path = fs::path(text).lexically_normal();
         if (path.empty() || path.is_absolute())
@@ -99,7 +107,7 @@ class Watcher {
     Snapshot scan() const {
         Snapshot result;
         auto add = [&](const fs::path &path) {
-            if (ignored(path))
+            if (ignored(path) || is_runtime_artifact(path))
                 return;
             std::error_code ec;
             auto status = fs::symlink_status(path, ec);
