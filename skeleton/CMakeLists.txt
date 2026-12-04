@@ -6,6 +6,9 @@ add_executable(caramel-app ${APP_SOURCES})
 target_link_libraries(caramel-app PRIVATE Caramel::caramel)
 target_include_directories(caramel-app PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 
+# <<caramel-packages>>
+# <</caramel-packages>>
+
 # Tests — add test files here or run: caramel make:test <Name>
 include(CTest)
 if(BUILD_TESTING)

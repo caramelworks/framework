@@ -204,3 +204,28 @@ ClassInfo<M> reflect() {
 }
 
 } // namespace caramel::meta
+
+// ---------------------------------------------------------------------------
+// Global helpers — caramel:: namespace
+// ---------------------------------------------------------------------------
+namespace caramel {
+
+// tap(value, fn) — invoke fn(value) and return value unchanged.
+// Mirrors Laravel's tap() global helper: useful for fluent side-effects.
+//   auto user = tap(User::create(conn, attrs), [](User &u) {
+//       Log::info("User created: " + u.email());
+//   });
+template<typename T, typename F>
+T tap(T value, F fn) {
+    fn(value);
+    return value;
+}
+
+// value(fn) — invoke fn() and return its result. Useful to convert a
+// callable to its return value inside an expression.
+template<typename F>
+auto value(F fn) -> decltype(fn()) {
+    return fn();
+}
+
+} // namespace caramel
