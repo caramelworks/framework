@@ -104,6 +104,27 @@ struct Request {
     // Returns default_val when the key is absent.
     std::string input(std::string_view key, std::string default_val = "") const;
     std::optional<std::string> input_opt(std::string_view key) const;
+    // Retrieve an integer value from the request body.
+    int integer(std::string_view key, int default_val = 0) const {
+        auto v = input_opt(key);
+        if (!v || v->empty()) return default_val;
+        try { size_t pos = 0; int r = std::stoi(*v, &pos); return pos == v->size() ? r : default_val; }
+        catch (...) { return default_val; }
+    }
+    // Retrieve a floating-point value from the request body.
+    double number(std::string_view key, double default_val = 0.0) const {
+        auto v = input_opt(key);
+        if (!v || v->empty()) return default_val;
+        try { size_t pos = 0; double r = std::stod(*v, &pos); return pos == v->size() ? r : default_val; }
+        catch (...) { return default_val; }
+    }
+    // Retrieve a boolean value from the request body.
+    // "1", "true", "on", "yes" → true; everything else → false.
+    bool boolean(std::string_view key, bool default_val = false) const {
+        auto v = input_opt(key);
+        if (!v) return default_val;
+        return *v == "1" || *v == "true" || *v == "on" || *v == "yes";
+    }
     // True if key exists in the body and its value is non-empty.
     bool filled(std::string_view key) const;
     // All top-level key/value pairs from the body (string values only for
@@ -211,6 +232,15 @@ struct Response {
         Response r{"", status, "text/plain", {}};
         r.headers["Location"] = std::move(url);
         return r;
+    }
+    static Response html(std::string body, int status = 200) {
+        return Response{std::move(body), status, "text/html; charset=utf-8", {}};
+    }
+    static Response view(std::string template_name, view::TemplateMap data = {},
+                         int status = 200) {
+        view::Engine engine("resources/views");
+        auto body = engine.render(template_name, data);
+        return html(std::move(body), status);
     }
     static Response text(std::string body, int status = 200) {
         return Response{std::move(body), status, "text/plain; charset=utf-8", {}};
