@@ -725,6 +725,64 @@ private:
             if (!std::regex_match(value, date_re))
                 add_error(field, "date", "The " + field + " is not a valid date.");
         }
+        else if (name == "date_format") {
+            // Check if value matches the given strftime format
+            // Simple check: try parsing with strptime
+            std::tm t{};
+            if (!strptime(value.c_str(), params.c_str(), &t))
+                add_error(field, "date_format",
+                          "The " + field + " does not match the format " + params + ".");
+        }
+        else if (name == "before") {
+            // Value must be a date before the given date (YYYY-MM-DD)
+            if (value >= params)
+                add_error(field, "before",
+                          "The " + field + " must be a date before " + params + ".");
+        }
+        else if (name == "before_or_equal") {
+            if (value > params)
+                add_error(field, "before_or_equal",
+                          "The " + field + " must be a date before or equal to " + params + ".");
+        }
+        else if (name == "after") {
+            if (value <= params)
+                add_error(field, "after",
+                          "The " + field + " must be a date after " + params + ".");
+        }
+        else if (name == "after_or_equal") {
+            if (value < params)
+                add_error(field, "after_or_equal",
+                          "The " + field + " must be a date after or equal to " + params + ".");
+        }
+        else if (name == "date_equals") {
+            if (value != params)
+                add_error(field, "date_equals",
+                          "The " + field + " must be a date equal to " + params + ".");
+        }
+        else if (name == "not_regex") {
+            try {
+                std::regex re(params);
+                if (std::regex_search(value, re))
+                    add_error(field, "not_regex",
+                              "The " + field + " format is invalid.");
+            } catch (...) {}
+        }
+        else if (name == "prohibits") {
+            // If this field is present, the listed fields must be absent
+            auto fields_list = split(params, ',');
+            for (const auto &f : fields_list) {
+                auto it2 = input_.find(f);
+                if (it2 != input_.end() && !it2->second.empty())
+                    add_error(field, "prohibits",
+                              "The " + field + " field prohibits " + f + " from being present.");
+            }
+        }
+        else if (name == "current_password") {
+            // Cannot validate without auth context — skip
+        }
+        else if (name == "distinct") {
+            // For array validation — no-op in flat input validation
+        }
         // unknown rules are silently ignored (forward-compatible)
     }
 

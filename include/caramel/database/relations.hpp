@@ -399,4 +399,361 @@ count_related(Connection &conn,
     return result;
 }
 
+// ---------------------------------------------------------------------------
+// attach / detach / sync / toggle — pivot table operations for belongs_to_many
+// ---------------------------------------------------------------------------
+template<typename Owner>
+void attach(Connection &conn, const Owner &owner,
+            const std::string &pivot_table,
+            const std::string &local_key,
+            const std::string &foreign_key,
+            int64_t related_id,
+            const std::vector<std::pair<std::string, Value>> &extra = {}) {
+    std::string cols = local_key + ", " + foreign_key;
+    std::string placeholders = "?, ?";
+    std::vector<Value> vals{Value{owner.id()}, Value{related_id}};
+    for (const auto &[k, v] : extra) {
+        cols += ", " + k;
+        placeholders += ", ?";
+        vals.push_back(v);
+    }
+    conn.insert("INSERT OR IGNORE INTO " + pivot_table +
+                " (" + cols + ") VALUES (" + placeholders + ")", vals);
+}
+
+template<typename Owner>
+void attach(Connection &conn, const Owner &owner,
+            const std::string &pivot_table,
+            const std::string &local_key,
+            const std::string &foreign_key,
+            const std::vector<int64_t> &related_ids) {
+    for (auto id : related_ids)
+        attach(conn, owner, pivot_table, local_key, foreign_key, id);
+}
+
+template<typename Owner>
+void detach(Connection &conn, const Owner &owner,
+            const std::string &pivot_table,
+            const std::string &local_key,
+            const std::string &foreign_key,
+            int64_t related_id) {
+    conn.execute("DELETE FROM " + pivot_table +
+                 " WHERE " + local_key + " = ? AND " + foreign_key + " = ?",
+                 {Value{owner.id()}, Value{related_id}});
+}
+
+template<typename Owner>
+void detach(Connection &conn, const Owner &owner,
+            const std::string &pivot_table,
+            const std::string &local_key,
+            const std::string &foreign_key,
+            const std::vector<int64_t> &related_ids) {
+    for (auto id : related_ids)
+        detach(conn, owner, pivot_table, local_key, foreign_key, id);
+}
+
+// Detach all related records.
+template<typename Owner>
+void detach_all(Connection &conn, const Owner &owner,
+                const std::string &pivot_table,
+                const std::string &local_key) {
+    conn.execute("DELETE FROM " + pivot_table +
+                 " WHERE " + local_key + " = ?",
+                 {Value{owner.id()}});
+}
+
+// Sync: match pivot table to exactly these related IDs.
+template<typename Owner>
+void sync(Connection &conn, const Owner &owner,
+          const std::string &pivot_table,
+          const std::string &local_key,
+          const std::string &foreign_key,
+          const std::vector<int64_t> &related_ids) {
+    // Get current
+    auto rows = conn.select(
+        "SELECT " + foreign_key + " FROM " + pivot_table +
+        " WHERE " + local_key + " = ?", {Value{owner.id()}});
+    std::unordered_set<int64_t> current;
+    for (const auto &r : rows) current.insert(as_int(r[foreign_key]));
+
+    std::unordered_set<int64_t> desired(related_ids.begin(), related_ids.end());
+
+    // Detach removed
+    for (auto id : current)
+        if (!desired.count(id))
+            detach(conn, owner, pivot_table, local_key, foreign_key, id);
+    // Attach added
+    for (auto id : desired)
+        if (!current.count(id))
+            attach(conn, owner, pivot_table, local_key, foreign_key, id);
+}
+
+// Toggle: attach if missing, detach if present.
+template<typename Owner>
+void toggle(Connection &conn, const Owner &owner,
+            const std::string &pivot_table,
+            const std::string &local_key,
+            const std::string &foreign_key,
+            const std::vector<int64_t> &related_ids) {
+    auto rows = conn.select(
+        "SELECT " + foreign_key + " FROM " + pivot_table +
+        " WHERE " + local_key + " = ?", {Value{owner.id()}});
+    std::unordered_set<int64_t> current;
+    for (const auto &r : rows) current.insert(as_int(r[foreign_key]));
+
+    for (auto id : related_ids) {
+        if (current.count(id))
+            detach(conn, owner, pivot_table, local_key, foreign_key, id);
+        else
+            attach(conn, owner, pivot_table, local_key, foreign_key, id);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// associate / dissociate — for belongs_to relationships
+// ---------------------------------------------------------------------------
+template<typename Child, typename Parent>
+void associate(Connection &conn, Child &child,
+               const Parent &parent,
+               const std::string &foreign_key = "") {
+    std::string fk = foreign_key.empty()
+        ? (parent.table_name() + "_id")
+        : foreign_key;
+    child.fill(fk, Value{parent.id()});
+    child.save(conn);
+}
+
+template<typename Child>
+void dissociate(Connection &conn, Child &child,
+                const std::string &foreign_key) {
+    child.fill(foreign_key, Value{nullptr});
+    child.save(conn);
+}
+
+// ---------------------------------------------------------------------------
+// save_many / create_many — bulk create related models
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+std::vector<Related> save_many(Connection &conn,
+                               const Owner &owner,
+                               std::vector<Related> &models,
+                               const std::string &foreign_key = "") {
+    std::string fk = foreign_key.empty()
+        ? (owner.table_name() + "_id")
+        : foreign_key;
+    for (auto &m : models) {
+        m.fill(fk, Value{owner.id()});
+        m.save(conn);
+    }
+    return models;
+}
+
+template<typename Related, typename Owner>
+std::vector<Related> create_many(Connection &conn,
+                                  const Owner &owner,
+                                  const std::vector<std::vector<std::pair<std::string, Value>>> &records,
+                                  const std::string &foreign_key = "") {
+    std::string fk = foreign_key.empty()
+        ? (owner.table_name() + "_id")
+        : foreign_key;
+    std::vector<Related> result;
+    for (const auto &attrs : records) {
+        Related m;
+        m.fill(fk, Value{owner.id()});
+        for (const auto &[k, v] : attrs) m.fill(k, v);
+        m.save(conn);
+        result.push_back(std::move(m));
+    }
+    return result;
+}
+
+// ---------------------------------------------------------------------------
+// has / doesnt_have — existence checks for relationships
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+bool has(Connection &conn, const Owner &owner, const std::string &foreign_key = "") {
+    std::string fk = foreign_key.empty()
+        ? (owner.table_name() + "_id")
+        : foreign_key;
+    return conn.exists(
+        "SELECT 1 FROM " + Related::table() +
+        " WHERE " + fk + " = ?",
+        {Value{owner.id()}});
+}
+
+template<typename Related, typename Owner>
+bool doesnt_have(Connection &conn, const Owner &owner, const std::string &foreign_key = "") {
+    return !has<Related>(conn, owner, foreign_key);
+}
+
+// ---------------------------------------------------------------------------
+// where_has — query models that have a matching related record
+// E.g., "find all users who have at least one post with status='published'"
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+ModelBuilder<Owner> where_has(Connection &conn,
+                              const std::string &foreign_key = "",
+                              const std::string &condition = "",
+                              std::vector<Value> bindings = {}) {
+    std::string fk = foreign_key.empty()
+        ? (Owner::table() + "_id")
+        : foreign_key;
+
+    std::string subquery = "SELECT 1 FROM " + Related::table() +
+                           " WHERE " + Related::table() + "." + fk +
+                           " = " + Owner::table() + ".id";
+    if (!condition.empty())
+        subquery += " AND " + condition;
+
+    auto builder = Owner::query(conn);
+    std::string where_clause = "EXISTS (" + subquery + ")";
+    builder.where(where_clause, std::move(bindings));
+    return builder;
+}
+
+template<typename Related, typename Owner>
+ModelBuilder<Owner> where_doesnt_have(Connection &conn,
+                                      const std::string &foreign_key = "",
+                                      const std::string &condition = "",
+                                      std::vector<Value> bindings = {}) {
+    std::string fk = foreign_key.empty()
+        ? (Owner::table() + "_id")
+        : foreign_key;
+
+    std::string subquery = "SELECT 1 FROM " + Related::table() +
+                           " WHERE " + Related::table() + "." + fk +
+                           " = " + Owner::table() + ".id";
+    if (!condition.empty())
+        subquery += " AND " + condition;
+
+    auto builder = Owner::query(conn);
+    builder.where("NOT EXISTS (" + subquery + ")", std::move(bindings));
+    return builder;
+}
+
+// ---------------------------------------------------------------------------
+// with_sum / with_min / with_max / with_avg — aggregate eager loading
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+void with_sum(Connection &conn, std::vector<Owner> &models,
+              const std::string &column, const std::string &alias,
+              const std::string &foreign_key = "") {
+    if (models.empty()) return;
+    std::string fk = foreign_key.empty()
+        ? (models.front().table_name() + "_id") : foreign_key;
+    std::string in_clause;
+    std::vector<Value> ids;
+    for (const auto &m : models) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        ids.push_back(Value{m.id()});
+    }
+    auto rows = conn.select(
+        "SELECT " + fk + ", SUM(" + column + ") AS agg FROM " + Related::table() +
+        " WHERE " + fk + " IN (" + in_clause + ") GROUP BY " + fk, ids);
+    std::unordered_map<int64_t, double> aggs;
+    for (const auto &r : rows) aggs[as_int(r[fk])] = as_real(r["agg"]);
+    for (auto &m : models)
+        m.fill(alias, Value{aggs.count(m.id()) ? aggs.at(m.id()) : 0.0});
+}
+
+template<typename Related, typename Owner>
+void with_min(Connection &conn, std::vector<Owner> &models,
+              const std::string &column, const std::string &alias,
+              const std::string &foreign_key = "") {
+    if (models.empty()) return;
+    std::string fk = foreign_key.empty()
+        ? (models.front().table_name() + "_id") : foreign_key;
+    std::string in_clause;
+    std::vector<Value> ids;
+    for (const auto &m : models) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        ids.push_back(Value{m.id()});
+    }
+    auto rows = conn.select(
+        "SELECT " + fk + ", MIN(" + column + ") AS agg FROM " + Related::table() +
+        " WHERE " + fk + " IN (" + in_clause + ") GROUP BY " + fk, ids);
+    for (auto &m : models) m.fill(alias, Value{nullptr}); // default null
+    for (const auto &r : rows) {
+        int64_t owner_id = as_int(r[fk]);
+        for (auto &m : models)
+            if (m.id() == owner_id) { m.fill(alias, r["agg"]); break; }
+    }
+}
+
+template<typename Related, typename Owner>
+void with_max(Connection &conn, std::vector<Owner> &models,
+              const std::string &column, const std::string &alias,
+              const std::string &foreign_key = "") {
+    if (models.empty()) return;
+    std::string fk = foreign_key.empty()
+        ? (models.front().table_name() + "_id") : foreign_key;
+    std::string in_clause;
+    std::vector<Value> ids;
+    for (const auto &m : models) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        ids.push_back(Value{m.id()});
+    }
+    auto rows = conn.select(
+        "SELECT " + fk + ", MAX(" + column + ") AS agg FROM " + Related::table() +
+        " WHERE " + fk + " IN (" + in_clause + ") GROUP BY " + fk, ids);
+    for (auto &m : models) m.fill(alias, Value{nullptr});
+    for (const auto &r : rows) {
+        int64_t owner_id = as_int(r[fk]);
+        for (auto &m : models)
+            if (m.id() == owner_id) { m.fill(alias, r["agg"]); break; }
+    }
+}
+
+template<typename Related, typename Owner>
+void with_avg(Connection &conn, std::vector<Owner> &models,
+              const std::string &column, const std::string &alias,
+              const std::string &foreign_key = "") {
+    if (models.empty()) return;
+    std::string fk = foreign_key.empty()
+        ? (models.front().table_name() + "_id") : foreign_key;
+    std::string in_clause;
+    std::vector<Value> ids;
+    for (const auto &m : models) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        ids.push_back(Value{m.id()});
+    }
+    auto rows = conn.select(
+        "SELECT " + fk + ", AVG(" + column + ") AS agg FROM " + Related::table() +
+        " WHERE " + fk + " IN (" + in_clause + ") GROUP BY " + fk, ids);
+    std::unordered_map<int64_t, double> aggs;
+    for (const auto &r : rows) aggs[as_int(r[fk])] = as_real(r["agg"]);
+    for (auto &m : models)
+        m.fill(alias, Value{aggs.count(m.id()) ? aggs.at(m.id()) : 0.0});
+}
+
+// ---------------------------------------------------------------------------
+// with_exists — adds a boolean attribute indicating if related records exist
+// ---------------------------------------------------------------------------
+template<typename Related, typename Owner>
+void with_exists(Connection &conn, std::vector<Owner> &models,
+                 const std::string &alias,
+                 const std::string &foreign_key = "") {
+    if (models.empty()) return;
+    std::string fk = foreign_key.empty()
+        ? (models.front().table_name() + "_id") : foreign_key;
+    std::string in_clause;
+    std::vector<Value> ids;
+    for (const auto &m : models) {
+        if (!in_clause.empty()) in_clause += ",";
+        in_clause += "?";
+        ids.push_back(Value{m.id()});
+    }
+    auto rows = conn.select(
+        "SELECT DISTINCT " + fk + " FROM " + Related::table() +
+        " WHERE " + fk + " IN (" + in_clause + ")", ids);
+    std::unordered_set<int64_t> has_related;
+    for (const auto &r : rows) has_related.insert(as_int(r[fk]));
+    for (auto &m : models)
+        m.fill(alias, Value{has_related.count(m.id()) ? int64_t{1} : int64_t{0}});
+}
+
 } // namespace caramel::db::relations
