@@ -248,16 +248,21 @@ static void test_worker_lifecycle_drain() {
     WorkerLifecycle lifecycle(10);
     std::atomic<int> finished{0};
 
+    std::atomic<int> acquired{0};
     std::vector<std::thread> threads;
     for (int i = 0; i < 5; ++i) {
         threads.emplace_back([&, i] {
             auto req = lifecycle.acquire("req-" + std::to_string(i));
             if (!req) return;
+            ++acquired;
             std::this_thread::sleep_for(20ms);
             ++finished;
             // req destructs → slot released
         });
     }
+
+    // Wait for all threads to acquire before draining
+    while (acquired < 5) std::this_thread::sleep_for(1ms);
 
     bool ok = lifecycle.drain(2000ms);
     require(ok,              "drain completed in time");
