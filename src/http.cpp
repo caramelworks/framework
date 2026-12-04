@@ -185,6 +185,22 @@ bool Request::filled(std::string_view key) const {
     auto v = input_opt(key);
     return v.has_value() && !v->empty();
 }
+void Request::merge(const std::map<std::string, std::string> &values) {
+    // Merge into the body as form-encoded data
+    for (const auto &[k, v] : values) {
+        if (!body.empty()) body += '&';
+        body += k + "=" + v;
+    }
+}
+void Request::mergeIfMissing(const std::map<std::string, std::string> &values) {
+    auto existing = all_input();
+    for (const auto &[k, v] : values) {
+        if (existing.find(k) == existing.end()) {
+            if (!body.empty()) body += '&';
+            body += k + "=" + v;
+        }
+    }
+}
 
 namespace {
 static_assert(std::atomic<bool>::is_always_lock_free);
@@ -216,6 +232,7 @@ struct Application::Impl {
     std::string public_dir_ = "public";  // static file directory
     std::string public_mount_ = "/";     // URL mount point
     bool public_path_set_ = false;       // true if user called public_path()
+    Application::Handler fallback_handler_;
     Impl() {
         services.scoped<Request>();
         auto hw = std::thread::hardware_concurrency();
@@ -485,6 +502,24 @@ void Application::use(Middleware middleware) {
     if (!middleware)
         throw std::invalid_argument("Global middleware must not be null");
     impl_->global_middleware.push_back(std::move(middleware));
+}
+void Application::fallback(Handler handler) {
+    impl_->fallback_handler_ = std::move(handler);
+    // Re-set error handler to use fallback
+    impl_->server.set_error_handler([this](const auto &req, auto &response) {
+        if (response.status == 404 && impl_->fallback_handler_) {
+            Request cr;
+            cr.method = req.method;
+            cr.path = req.path;
+            auto r = impl_->fallback_handler_(cr);
+            response.status = r.status;
+            response.set_content(r.body, r.content_type);
+            for (const auto &[k, v] : r.headers)
+                response.set_header(k, v);
+        } else if (response.body.empty()) {
+            response.set_content("Not Found", "text/plain; charset=utf-8");
+        }
+    });
 }
 void Application::middleware_group(std::string name, std::vector<Middleware> middlewares) {
     impl_->middleware_groups[std::move(name)] = std::move(middlewares);

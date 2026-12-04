@@ -199,6 +199,24 @@ struct Request {
         return true;
     }
 
+    // Execute callback if key exists in input.
+    template <typename F>
+    const Request &whenHas(std::string_view key, F &&callback) const {
+        if (filled(key)) callback(*this);
+        return *this;
+    }
+    // Execute callback if key exists and is non-empty.
+    template <typename F>
+    const Request &whenFilled(std::string_view key, F &&callback) const {
+        auto v = input_opt(key);
+        if (v && !v->empty()) callback(*this);
+        return *this;
+    }
+    // Merge values into request input (overwrites existing keys).
+    void merge(const std::map<std::string, std::string> &values);
+    // Merge values only if key doesn't already exist.
+    void mergeIfMissing(const std::map<std::string, std::string> &values);
+
     // Validate the request body against the given rules (same syntax as
     // Validator::make). Returns the validated input map on success; throws
     // ValidationException on failure.
@@ -264,6 +282,9 @@ struct Response {
 
     static Response json(std::string json_body, int status = 200) {
         return Response{std::move(json_body), status, "application/json", {}};
+    }
+    static Response json(const char *json_body, int status = 200) {
+        return json(std::string(json_body), status);
     }
     // Serialize a JsonValue (object, array, etc.) to a JSON response.
     static Response json(const json::JsonValue &value, int status = 200) {
@@ -650,6 +671,9 @@ class Application {
     void permanent_redirect(std::string path, std::string target) {
         redirect(std::move(path), std::move(target), 301);
     }
+
+    // Route::fallback() — handler invoked when no other route matches (custom 404).
+    void fallback(Handler handler);
 
     // Route::any() — registers the route for GET, POST, PUT, PATCH, DELETE.
     void any(std::string path, Handler handler) {

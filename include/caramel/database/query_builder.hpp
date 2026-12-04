@@ -2,6 +2,7 @@
 #include <caramel/database/abstract_connection.hpp>
 #include <caramel/database/connection.hpp>
 #include <caramel/database/row.hpp>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -18,6 +19,27 @@ class QueryBuilder {
     // --- SELECT ---
     QueryBuilder &select(std::vector<std::string> columns) {
         columns_ = std::move(columns);
+        return *this;
+    }
+
+    // --- JOINS ---
+    QueryBuilder &join(const std::string &table, const std::string &col1,
+                       const std::string &op, const std::string &col2) {
+        joins_.push_back("JOIN " + table + " ON " + col1 + " " + op + " " + col2);
+        return *this;
+    }
+    QueryBuilder &left_join(const std::string &table, const std::string &col1,
+                            const std::string &op, const std::string &col2) {
+        joins_.push_back("LEFT JOIN " + table + " ON " + col1 + " " + op + " " + col2);
+        return *this;
+    }
+    QueryBuilder &right_join(const std::string &table, const std::string &col1,
+                             const std::string &op, const std::string &col2) {
+        joins_.push_back("RIGHT JOIN " + table + " ON " + col1 + " " + op + " " + col2);
+        return *this;
+    }
+    QueryBuilder &cross_join(const std::string &table) {
+        joins_.push_back("CROSS JOIN " + table);
         return *this;
     }
 
@@ -106,6 +128,16 @@ class QueryBuilder {
         return *this;
     }
 
+    QueryBuilder &group_by(std::string column) {
+        group_by_.push_back(std::move(column));
+        return *this;
+    }
+    QueryBuilder &having(std::string condition, std::vector<Value> bindings = {}) {
+        having_ = std::move(condition);
+        for (auto &b : bindings)
+            bindings_.push_back(std::move(b));
+        return *this;
+    }
     QueryBuilder &order_by(std::string column, bool asc = true) {
         orders_.push_back(std::move(column) + (asc ? " ASC" : " DESC"));
         return *this;
@@ -186,6 +218,23 @@ class QueryBuilder {
         return first();
     }
 
+    // Process results in chunks. Callback returns false to stop.
+    void chunk(int64_t size, std::function<bool(std::vector<Row>)> callback) {
+        int64_t page_offset = 0;
+        while (true) {
+            auto saved_limit = limit_;
+            auto saved_offset = offset_;
+            limit_ = size;
+            offset_ = page_offset;
+            auto rows = get();
+            limit_ = saved_limit;
+            offset_ = saved_offset;
+            if (rows.empty()) break;
+            page_offset += static_cast<int64_t>(rows.size());
+            if (!callback(std::move(rows))) break;
+        }
+    }
+
     // --- INSERT ---
     // Insert a row from column→value pairs; returns last inserted rowid.
     int64_t insert(const std::vector<std::pair<std::string, Value>> &data) {
@@ -247,7 +296,18 @@ class QueryBuilder {
             }
         }
         sql += " FROM " + table_;
+        for (const auto &j : joins_)
+            sql += " " + j;
         sql += build_where_clause();
+        if (!group_by_.empty()) {
+            sql += " GROUP BY ";
+            for (std::size_t i = 0; i < group_by_.size(); ++i) {
+                if (i) sql += ", ";
+                sql += group_by_[i];
+            }
+            if (!having_.empty())
+                sql += " HAVING " + having_;
+        }
         if (!orders_.empty()) {
             sql += " ORDER BY ";
             for (std::size_t i = 0; i < orders_.size(); ++i) {
@@ -269,8 +329,11 @@ class QueryBuilder {
     AbstractConnection &conn_;
     std::string table_;
     std::vector<std::string> columns_;
+    std::vector<std::string> joins_;
     std::vector<WhereClause> where_clauses_;
     std::vector<Value> bindings_;
+    std::vector<std::string> group_by_;
+    std::string having_;
     std::vector<std::string> orders_;
     std::optional<int64_t> limit_;
     std::optional<int64_t> offset_;
