@@ -506,4 +506,202 @@ inline std::string word_wrap(std::string_view s, std::size_t width = 75,
     return result;
 }
 
+// Convert to StudlyCase (PascalCase).
+inline std::string studly(std::string_view s) {
+    std::string result;
+    bool cap_next = true;
+    for (char c : s) {
+        if (c == '_' || c == '-' || c == ' ') { cap_next = true; continue; }
+        result += cap_next ? static_cast<char>(std::toupper(static_cast<unsigned char>(c))) : c;
+        cap_next = false;
+    }
+    return result;
+}
+
+// Simple English pluralization.
+inline std::string plural(std::string_view s, int count = 2) {
+    if (count == 1) return std::string(s);
+    std::string word(s);
+    if (word.empty()) return word;
+    if (word.ends_with("y") && word.size() > 1 &&
+        !std::string_view("aeiou").contains(word[word.size() - 2]))
+        return word.substr(0, word.size() - 1) + "ies";
+    if (word.ends_with("s") || word.ends_with("x") || word.ends_with("z") ||
+        word.ends_with("ch") || word.ends_with("sh"))
+        return word + "es";
+    return word + "s";
+}
+
+// Simple English singularization.
+inline std::string singular(std::string_view s) {
+    std::string word(s);
+    if (word.ends_with("ies") && word.size() > 3)
+        return word.substr(0, word.size() - 3) + "y";
+    if (word.ends_with("ses") || word.ends_with("xes") || word.ends_with("zes") ||
+        word.ends_with("ches") || word.ends_with("shes"))
+        return word.substr(0, word.size() - 2);
+    if (word.ends_with("s") && !word.ends_with("ss") && word.size() > 1)
+        return word.substr(0, word.size() - 1);
+    return word;
+}
+
+// Check if string is ASCII only.
+inline bool is_ascii(std::string_view s) {
+    for (unsigned char c : s)
+        if (c > 127) return false;
+    return true;
+}
+
+// Generate a random alphanumeric string.
+inline std::string random(std::size_t length = 16) {
+    static const char chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    std::string result;
+    result.reserve(length);
+#if __has_include(<openssl/rand.h>)
+    std::vector<unsigned char> buf(length);
+    RAND_bytes(buf.data(), static_cast<int>(length));
+    for (std::size_t i = 0; i < length; ++i)
+        result += chars[buf[i] % (sizeof(chars) - 1)];
+#else
+    for (std::size_t i = 0; i < length; ++i)
+        result += chars[static_cast<std::size_t>(std::rand()) % (sizeof(chars) - 1)];
+#endif
+    return result;
+}
+
+// Generate a random password-like string.
+inline std::string password(std::size_t length = 32) {
+    static const char chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+";
+    std::string result;
+    result.reserve(length);
+#if __has_include(<openssl/rand.h>)
+    std::vector<unsigned char> buf(length);
+    RAND_bytes(buf.data(), static_cast<int>(length));
+    for (std::size_t i = 0; i < length; ++i)
+        result += chars[buf[i] % (sizeof(chars) - 1)];
+#else
+    for (std::size_t i = 0; i < length; ++i)
+        result += chars[static_cast<std::size_t>(std::rand()) % (sizeof(chars) - 1)];
+#endif
+    return result;
+}
+
+// Excerpt: truncate around a phrase with surrounding context.
+inline std::string excerpt(std::string_view text, std::string_view phrase,
+                           std::size_t radius = 100, std::string_view omission = "...") {
+    auto pos = text.find(phrase);
+    if (pos == std::string_view::npos) return std::string(text.substr(0, radius * 2)) + std::string(omission);
+    std::size_t start = (pos > radius) ? pos - radius : 0;
+    std::size_t end = std::min(text.size(), pos + phrase.size() + radius);
+    std::string result;
+    if (start > 0) result += omission;
+    result += text.substr(start, end - start);
+    if (end < text.size()) result += omission;
+    return result;
+}
+
+// Check if string is empty or contains only whitespace.
+inline bool is_empty(std::string_view s) {
+    return trim(std::string(s)).empty();
+}
+
+// Check if string is NOT empty (after trimming).
+inline bool is_not_empty(std::string_view s) { return !is_empty(s); }
+
+// Convert to ASCII by stripping non-ASCII bytes.
+inline std::string ascii(std::string_view s) {
+    std::string result;
+    for (unsigned char c : s)
+        if (c < 128) result += static_cast<char>(c);
+    return result;
+}
+
+// Check if string matches a simple wildcard pattern (* = any chars).
+inline bool is(std::string_view pattern, std::string_view value) {
+    if (pattern == "*") return true;
+    std::size_t pi = 0, vi = 0, star_pi = std::string_view::npos, star_vi = 0;
+    while (vi < value.size()) {
+        if (pi < pattern.size() && (pattern[pi] == value[vi] || pattern[pi] == '?')) {
+            ++pi; ++vi;
+        } else if (pi < pattern.size() && pattern[pi] == '*') {
+            star_pi = pi++; star_vi = vi;
+        } else if (star_pi != std::string_view::npos) {
+            pi = star_pi + 1; vi = ++star_vi;
+        } else { return false; }
+    }
+    while (pi < pattern.size() && pattern[pi] == '*') ++pi;
+    return pi == pattern.size();
+}
+
+// Convert string to its length.
+inline std::size_t length(std::string_view s) { return s.size(); }
+
+// Check if two strings are equal (case-insensitive).
+inline bool equals_ignore_case(std::string_view a, std::string_view b) {
+    return lower(std::string(a)) == lower(std::string(b));
+}
+
+// lcfirst: lowercase first character.
+inline std::string lcfirst(std::string s) {
+    if (!s.empty()) s[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(s[0])));
+    return s;
+}
+
+// ucfirst: uppercase first character.
+inline std::string ucfirst(std::string s) {
+    if (!s.empty()) s[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(s[0])));
+    return s;
+}
+
+// Convert to "Title Case" (like title(), but only first char of whole string).
+inline std::string headline_to_slug(std::string_view s) {
+    return slug(s);
+}
+
+// Check if string contains only digits.
+inline bool is_numeric(std::string_view s) {
+    if (s.empty()) return false;
+    for (char c : s)
+        if (!std::isdigit(static_cast<unsigned char>(c))) return false;
+    return true;
+}
+
+// Check if string contains only alphabetic characters.
+inline bool is_alpha(std::string_view s) {
+    if (s.empty()) return false;
+    for (char c : s)
+        if (!std::isalpha(static_cast<unsigned char>(c))) return false;
+    return true;
+}
+
+// Check if string contains only alphanumeric characters.
+inline bool is_alpha_numeric(std::string_view s) {
+    if (s.empty()) return false;
+    for (char c : s)
+        if (!std::isalnum(static_cast<unsigned char>(c))) return false;
+    return true;
+}
+
+// Repeat string with a separator.
+inline std::string repeat_with(std::string_view s, std::size_t times, std::string_view sep) {
+    std::string result;
+    for (std::size_t i = 0; i < times; ++i) {
+        if (i > 0) result += sep;
+        result += s;
+    }
+    return result;
+}
+
+// Convert newlines to <br> tags.
+inline std::string nl2br(std::string s) {
+    return replace_all("\n", "<br>\n", std::move(s));
+}
+
+// Convert markdown-style bold/italic to plain text (strip ** and * markers).
+inline std::string strip_markdown(std::string s) {
+    s = replace_all("**", "", std::move(s));
+    s = replace_all("__", "", std::move(s));
+    return s;
+}
+
 } // namespace caramel::str

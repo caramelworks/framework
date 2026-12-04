@@ -217,6 +217,57 @@ struct Request {
     // Merge values only if key doesn't already exist.
     void mergeIfMissing(const std::map<std::string, std::string> &values);
 
+    // Client IP address.
+    std::string ip() const {
+        auto forwarded = header("x-forwarded-for");
+        if (!forwarded.empty()) {
+            auto comma = forwarded.find(',');
+            return comma != std::string::npos ? forwarded.substr(0, comma) : forwarded;
+        }
+        return remote_addr;
+    }
+    // User-Agent header.
+    std::string userAgent() const { return header("user-agent"); }
+    // True if request was made over HTTPS.
+    bool secure() const {
+        return header("x-forwarded-proto") == "https" || header("x-forwarded-ssl") == "on";
+    }
+    // The host (from Host header or remote_addr).
+    std::string host() const { return header("host", remote_addr); }
+    // Returns a string input value (alias for input).
+    std::string str(std::string_view key, std::string default_val = "") const { return input(key, default_val); }
+    // Returns a float value from input.
+    float float_(std::string_view key, float default_val = 0.0f) const {
+        auto v = input_opt(key);
+        if (!v || v->empty()) return default_val;
+        try { size_t pos = 0; float r = std::stof(*v, &pos); return pos == v->size() ? r : default_val; }
+        catch (...) { return default_val; }
+    }
+    // Retrieve an array of values from JSON input.
+    std::vector<std::string> array(std::string_view key) const {
+        std::vector<std::string> result;
+        // Try JSON parsing
+        if (is_json()) {
+            auto val = json::parse(body);
+            if (val.is_object()) {
+                auto it = val.as_object().find(std::string(key));
+                if (it != val.as_object().end() && it->second.is_array()) {
+                    for (const auto &elem : it->second.as_array()) {
+                        if (elem.is_string()) result.push_back(elem.as_string());
+                        else result.push_back(json::serialize(elem));
+                    }
+                }
+            }
+        }
+        return result;
+    }
+    // Returns all input keys.
+    std::vector<std::string> keys() const {
+        std::vector<std::string> result;
+        for (const auto &[k, v] : all_input()) result.push_back(k);
+        return result;
+    }
+
     // Validate the request body against the given rules (same syntax as
     // Validator::make). Returns the validated input map on success; throws
     // ValidationException on failure.
@@ -351,6 +402,45 @@ struct Response {
     // Redirect to a path with an HTTP status (default 302).
     static Response redirect_to(std::string url, int status = 302) {
         return redirect(std::move(url), status);
+    }
+
+    // Stream download: generate content via callback.
+    static Response stream_download(std::function<std::string()> generator,
+                                    const std::string &filename,
+                                    const std::string &ct = "application/octet-stream") {
+        auto body = generator();
+        Response r{std::move(body), 200, ct, {}};
+        r.headers["Content-Disposition"] =
+            "attachment; filename=\"" + escape_header(filename) + "\"";
+        return r;
+    }
+
+    // Set multiple headers at once.
+    Response &with_headers(const std::map<std::string, std::string> &hdrs) & {
+        for (const auto &[k, v] : hdrs) headers[k] = v;
+        return *this;
+    }
+    Response with_headers(const std::map<std::string, std::string> &hdrs) && {
+        for (const auto &[k, v] : hdrs) headers[k] = v;
+        return std::move(*this);
+    }
+
+    // Remove a header.
+    Response &without_header(const std::string &name) & {
+        headers.erase(name);
+        return *this;
+    }
+    Response without_header(const std::string &name) && {
+        headers.erase(name);
+        return std::move(*this);
+    }
+
+    // Remove a cookie by setting it expired.
+    Response &without_cookie(const std::string &name, const std::string &path = "/") & {
+        return with_cookie(name + "=; Path=" + path + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0");
+    }
+    Response without_cookie(const std::string &name, const std::string &path = "/") && {
+        return std::move(*this).with_cookie(name + "=; Path=" + path + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0");
     }
 
     // ---- Fluent builder methods --------------------------------------------

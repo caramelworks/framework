@@ -225,15 +225,113 @@ public:
         return year() == n.year() && month() == n.month() && day() == n.day();
     }
 
-    // ---- start/end of day ---------------------------------------------------
+    // ---- start/end of day/week/month/year -----------------------------------
 
     CarbonTime start_of_day() const {
         return CarbonTime::create(year(), month(), day(), 0, 0, 0);
     }
-
     CarbonTime end_of_day() const {
         return CarbonTime::create(year(), month(), day(), 23, 59, 59);
     }
+    CarbonTime start_of_month() const {
+        return CarbonTime::create(year(), month(), 1, 0, 0, 0);
+    }
+    CarbonTime end_of_month() const {
+        // Go to 1st of next month, subtract 1 second
+        auto next = (month() == 12)
+            ? CarbonTime::create(year() + 1, 1, 1, 0, 0, 0)
+            : CarbonTime::create(year(), month() + 1, 1, 0, 0, 0);
+        return next.sub_seconds(1);
+    }
+    CarbonTime start_of_year() const {
+        return CarbonTime::create(year(), 1, 1, 0, 0, 0);
+    }
+    CarbonTime end_of_year() const {
+        return CarbonTime::create(year(), 12, 31, 23, 59, 59);
+    }
+    CarbonTime start_of_week() const {
+        // Week starts on Monday (ISO)
+        int dow = day_of_week(); // 0=Sun
+        int offset = (dow == 0) ? 6 : dow - 1;
+        return sub_days(offset).start_of_day();
+    }
+    CarbonTime end_of_week() const {
+        return start_of_week().add_days(6).end_of_day();
+    }
+
+    // ---- is_weekday / is_weekend -------------------------------------------
+    bool is_weekday() const {
+        int dow = day_of_week();
+        return dow >= 1 && dow <= 5;
+    }
+    bool is_weekend() const { return !is_weekday(); }
+
+    // ---- is_between --------------------------------------------------------
+    bool is_between(const CarbonTime &start, const CarbonTime &end) const {
+        return epoch_ >= start.epoch_ && epoch_ <= end.epoch_;
+    }
+
+    // ---- yesterday / tomorrow / static factories ---------------------------
+    static CarbonTime yesterday() { return now().sub_days(1).start_of_day(); }
+    static CarbonTime tomorrow()  { return now().add_days(1).start_of_day(); }
+    static CarbonTime today()     { return now().start_of_day(); }
+
+    // ---- days_in_month -----------------------------------------------------
+    int days_in_month() const {
+        auto eom = end_of_month();
+        return eom.day();
+    }
+
+    // ---- is_leap_year ------------------------------------------------------
+    bool is_leap_year() const {
+        int y = year();
+        return (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
+    }
+
+    // ---- age (years from now) ----------------------------------------------
+    int age() const {
+        auto n = CarbonTime{detail::clock_now_epoch()};
+        int a = n.year() - year();
+        if (n.month() < month() || (n.month() == month() && n.day() < day()))
+            --a;
+        return a;
+    }
+
+    // ---- diffForHumans (simplified) ----------------------------------------
+    std::string diff_for_humans() const {
+        int64_t diff = detail::clock_now_epoch() - epoch_;
+        bool past = diff >= 0;
+        if (diff < 0) diff = -diff;
+
+        std::string result;
+        if (diff < 60) result = std::to_string(diff) + " second" + (diff == 1 ? "" : "s");
+        else if (diff < 3600) { auto m = diff / 60; result = std::to_string(m) + " minute" + (m == 1 ? "" : "s"); }
+        else if (diff < 86400) { auto h = diff / 3600; result = std::to_string(h) + " hour" + (h == 1 ? "" : "s"); }
+        else if (diff < 2592000) { auto d = diff / 86400; result = std::to_string(d) + " day" + (d == 1 ? "" : "s"); }
+        else if (diff < 31536000) { auto m = diff / 2592000; result = std::to_string(m) + " month" + (m == 1 ? "" : "s"); }
+        else { auto y = diff / 31536000; result = std::to_string(y) + " year" + (y == 1 ? "" : "s"); }
+
+        return past ? result + " ago" : result + " from now";
+    }
+
+    // ---- is_same_day -------------------------------------------------------
+    bool is_same_day(const CarbonTime &other) const {
+        return year() == other.year() && month() == other.month() && day() == other.day();
+    }
+
+    // ---- copy / clone ------------------------------------------------------
+    CarbonTime copy() const { return *this; }
+
+    // ---- setters (return new CarbonTime) -----------------------------------
+    CarbonTime set_year(int y) const { return CarbonTime::create(y, month(), day(), hour(), minute(), second()); }
+    CarbonTime set_month(int m) const { return CarbonTime::create(year(), m, day(), hour(), minute(), second()); }
+    CarbonTime set_day(int d) const { return CarbonTime::create(year(), month(), d, hour(), minute(), second()); }
+    CarbonTime set_hour(int h) const { return CarbonTime::create(year(), month(), day(), h, minute(), second()); }
+    CarbonTime set_minute(int m) const { return CarbonTime::create(year(), month(), day(), hour(), m, second()); }
+    CarbonTime set_second(int s) const { return CarbonTime::create(year(), month(), day(), hour(), minute(), s); }
+
+    // ---- to_string ---------------------------------------------------------
+    std::string to_string() const { return to_iso8601(); }
 
 private:
     int64_t epoch_;

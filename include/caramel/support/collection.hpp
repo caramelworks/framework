@@ -420,6 +420,333 @@ class Collection {
         return when(!condition, std::move(fn));
     }
 
+    // ---- Additional Laravel Collection methods -----------------------------
+
+    // Flatten one level (alias for flat_map identity when T is a collection).
+    // For non-collection T, this is a no-op returning a copy.
+    Collection flatten() const { return *this; }
+
+    // Partition into [matching, not-matching] pair.
+    template <class Fn>
+    std::pair<Collection, Collection> partition(Fn fn) const {
+        std::vector<T> pass, fail;
+        for (const auto &item : items_)
+            (fn(item) ? pass : fail).push_back(item);
+        return {Collection(std::move(pass)), Collection(std::move(fail))};
+    }
+
+    // Sliding window of `size` elements, stepping by `step`.
+    Collection<Collection<T>> sliding(std::size_t size, std::size_t step = 1) const {
+        std::vector<Collection<T>> result;
+        for (std::size_t i = 0; i + size <= items_.size(); i += step)
+            result.emplace_back(std::vector<T>(
+                items_.begin() + static_cast<std::ptrdiff_t>(i),
+                items_.begin() + static_cast<std::ptrdiff_t>(i + size)));
+        return Collection<Collection<T>>(std::move(result));
+    }
+
+    // Search: return index of first matching element or nullopt.
+    std::optional<std::size_t> search(const T &value) const {
+        for (std::size_t i = 0; i < items_.size(); ++i)
+            if (items_[i] == value) return i;
+        return std::nullopt;
+    }
+    template <class Fn>
+    std::optional<std::size_t> search(Fn fn) const {
+        for (std::size_t i = 0; i < items_.size(); ++i)
+            if (fn(items_[i])) return i;
+        return std::nullopt;
+    }
+
+    // Cross join: produce all combinations with another collection.
+    template <class U>
+    Collection<std::pair<T, U>> cross_join(const Collection<U> &other) const {
+        std::vector<std::pair<T, U>> result;
+        result.reserve(items_.size() * other.count());
+        for (const auto &a : items_)
+            for (std::size_t i = 0; i < other.count(); ++i)
+                result.emplace_back(a, other[i]);
+        return Collection<std::pair<T, U>>(std::move(result));
+    }
+
+    // Map with index: fn(item, index).
+    template <class Fn>
+    auto map_with_keys(Fn fn) const -> Collection<decltype(fn(std::declval<const T &>(), std::size_t{}))> {
+        using U = decltype(fn(std::declval<const T &>(), std::size_t{}));
+        std::vector<U> result;
+        result.reserve(items_.size());
+        for (std::size_t i = 0; i < items_.size(); ++i)
+            result.push_back(fn(items_[i], i));
+        return Collection<U>(std::move(result));
+    }
+
+    // Take while predicate is true.
+    template <class Fn>
+    Collection take_while(Fn fn) const {
+        std::vector<T> result;
+        for (const auto &item : items_) {
+            if (!fn(item)) break;
+            result.push_back(item);
+        }
+        return Collection(std::move(result));
+    }
+
+    // Skip while predicate is true.
+    template <class Fn>
+    Collection skip_while(Fn fn) const {
+        std::vector<T> result;
+        bool skipping = true;
+        for (const auto &item : items_) {
+            if (skipping && fn(item)) continue;
+            skipping = false;
+            result.push_back(item);
+        }
+        return Collection(std::move(result));
+    }
+
+    // Take last n elements.
+    Collection take_last(std::size_t n) const {
+        if (n >= items_.size()) return *this;
+        return Collection(std::vector<T>(items_.end() - static_cast<std::ptrdiff_t>(n), items_.end()));
+    }
+
+    // Shuffle elements randomly.
+    Collection shuffle() const {
+        std::vector<T> result = items_;
+        // Simple Fisher-Yates shuffle with std::rand
+        for (std::size_t i = result.size(); i > 1; --i)
+            std::swap(result[i - 1], result[static_cast<std::size_t>(std::rand()) % i]);
+        return Collection(std::move(result));
+    }
+
+    // Random element.
+    T random() const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::random(): empty collection");
+        return items_[static_cast<std::size_t>(std::rand()) % items_.size()];
+    }
+
+    // Pop: remove and return last element.
+    T pop() {
+        if (items_.empty())
+            throw std::runtime_error("Collection::pop(): empty collection");
+        T val = std::move(items_.back());
+        items_.pop_back();
+        return val;
+    }
+
+    // Shift: remove and return first element.
+    T shift() {
+        if (items_.empty())
+            throw std::runtime_error("Collection::shift(): empty collection");
+        T val = std::move(items_.front());
+        items_.erase(items_.begin());
+        return val;
+    }
+
+    // Put: set element at index.
+    Collection &put(std::size_t index, T value) {
+        if (index < items_.size())
+            items_[index] = std::move(value);
+        return *this;
+    }
+
+    // Forget: remove element at index.
+    Collection &forget(std::size_t index) {
+        if (index < items_.size())
+            items_.erase(items_.begin() + static_cast<std::ptrdiff_t>(index));
+        return *this;
+    }
+
+    // Splice: remove and return a portion.
+    Collection splice(std::size_t offset, std::size_t length) {
+        auto begin = items_.begin() + static_cast<std::ptrdiff_t>(std::min(offset, items_.size()));
+        auto end = items_.begin() + static_cast<std::ptrdiff_t>(std::min(offset + length, items_.size()));
+        std::vector<T> removed(begin, end);
+        items_.erase(begin, end);
+        return Collection(std::move(removed));
+    }
+
+    // Pad: pad collection to size with value.
+    Collection pad(std::size_t size, const T &value) const {
+        std::vector<T> result = items_;
+        while (result.size() < size)
+            result.push_back(value);
+        return Collection(std::move(result));
+    }
+
+    // Nth: every nth element, starting at offset.
+    Collection nth(std::size_t step, std::size_t offset = 0) const {
+        std::vector<T> result;
+        for (std::size_t i = offset; i < items_.size(); i += step)
+            result.push_back(items_[i]);
+        return Collection(std::move(result));
+    }
+
+    // Collapse / values: returns a copy (useful for re-indexing after modifications).
+    Collection values() const { return *this; }
+
+    // isEmpty / isNotEmpty convenience.
+    bool is_empty() const noexcept { return items_.empty(); }
+    bool is_not_empty() const noexcept { return !items_.empty(); }
+
+    // Contains with predicate.
+    template <class Fn>
+    bool contains(Fn fn) const {
+        return any(std::move(fn));
+    }
+
+    // Unique by key function.
+    template <class Fn>
+    Collection unique_by(Fn key_fn) const {
+        using K = decltype(key_fn(std::declval<const T &>()));
+        std::vector<K> seen;
+        std::vector<T> result;
+        for (const auto &item : items_) {
+            auto key = key_fn(item);
+            if (std::find(seen.begin(), seen.end(), key) == seen.end()) {
+                seen.push_back(key);
+                result.push_back(item);
+            }
+        }
+        return Collection(std::move(result));
+    }
+
+    // Sort by key function.
+    template <class Fn>
+    Collection sort_by(Fn key_fn) const {
+        std::vector<T> result = items_;
+        std::sort(result.begin(), result.end(), [&](const T &a, const T &b) {
+            return key_fn(a) < key_fn(b);
+        });
+        return Collection(std::move(result));
+    }
+
+    // Sort by descending.
+    Collection sort_desc() const {
+        std::vector<T> result = items_;
+        std::sort(result.begin(), result.end(), std::greater<T>());
+        return Collection(std::move(result));
+    }
+    template <class Fn>
+    Collection sort_by_desc(Fn key_fn) const {
+        std::vector<T> result = items_;
+        std::sort(result.begin(), result.end(), [&](const T &a, const T &b) {
+            return key_fn(a) > key_fn(b);
+        });
+        return Collection(std::move(result));
+    }
+
+    // Sum by callback.
+    template <class Fn>
+    auto sum(Fn fn) const -> decltype(fn(std::declval<const T &>())) {
+        using R = decltype(fn(std::declval<const T &>()));
+        R acc{};
+        for (const auto &item : items_)
+            acc = acc + fn(item);
+        return acc;
+    }
+
+    // Average by callback.
+    template <class Fn>
+    double avg(Fn fn) const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::avg(): empty collection");
+        double s = 0.0;
+        for (const auto &x : items_) s += static_cast<double>(fn(x));
+        return s / static_cast<double>(items_.size());
+    }
+
+    // Min/max by callback.
+    template <class Fn>
+    T min_by(Fn key_fn) const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::min_by(): empty collection");
+        return *std::min_element(items_.begin(), items_.end(), [&](const T &a, const T &b) {
+            return key_fn(a) < key_fn(b);
+        });
+    }
+    template <class Fn>
+    T max_by(Fn key_fn) const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::max_by(): empty collection");
+        return *std::max_element(items_.begin(), items_.end(), [&](const T &a, const T &b) {
+            return key_fn(a) < key_fn(b);
+        });
+    }
+
+    // Median (requires numeric T, sorts internally).
+    double median() const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::median(): empty collection");
+        std::vector<T> sorted = items_;
+        std::sort(sorted.begin(), sorted.end());
+        auto n = sorted.size();
+        if (n % 2 == 0)
+            return (static_cast<double>(sorted[n / 2 - 1]) + static_cast<double>(sorted[n / 2])) / 2.0;
+        return static_cast<double>(sorted[n / 2]);
+    }
+
+    // Mode (most frequent value, requires T equality and hashable or equality).
+    T mode() const {
+        if (items_.empty())
+            throw std::runtime_error("Collection::mode(): empty collection");
+        // Simple O(n^2) approach for generality
+        T best = items_[0];
+        std::size_t best_count = 0;
+        for (const auto &candidate : items_) {
+            std::size_t c = static_cast<std::size_t>(std::count(items_.begin(), items_.end(), candidate));
+            if (c > best_count) { best_count = c; best = candidate; }
+        }
+        return best;
+    }
+
+    // Join elements as string (requires T convertible to string or streamable).
+    std::string implode(const std::string &glue) const {
+        std::string result;
+        for (std::size_t i = 0; i < items_.size(); ++i) {
+            if (i > 0) result += glue;
+            if constexpr (std::is_same_v<T, std::string>)
+                result += items_[i];
+            else if constexpr (std::is_arithmetic_v<T>)
+                result += std::to_string(items_[i]);
+        }
+        return result;
+    }
+
+    // Each with index.
+    template <class Fn>
+    const Collection &each_with_index(Fn fn) const {
+        for (std::size_t i = 0; i < items_.size(); ++i)
+            fn(items_[i], i);
+        return *this;
+    }
+
+    // Dot-notation flatten for nested collections is not applicable in C++ generics.
+    // Instead, provide `collapse` as an alias.
+
+    // Where: filter by field value (using callback).
+    template <class Fn, class V>
+    Collection where(Fn field, const V &value) const {
+        return filter([&](const T &item) { return field(item) == value; });
+    }
+
+    // Where not null (using optional fields).
+    template <class Fn>
+    Collection where_not_null(Fn field) const {
+        return filter([&](const T &item) { return field(item).has_value(); });
+    }
+
+    // First or default.
+    T first_or(const T &default_val) const {
+        return items_.empty() ? default_val : items_.front();
+    }
+
+    // Last or default.
+    T last_or(const T &default_val) const {
+        return items_.empty() ? default_val : items_.back();
+    }
+
   private:
     std::vector<T> items_;
 };

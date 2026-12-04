@@ -151,6 +151,8 @@ class ModelBase {
     void load_from_row(const Row &row) {
         for (const auto &col : row.column_names())
             attrs_.set_clean(col, row[col]);
+        original_ = attrs_.all();
+        changes_.clear();
         exists_ = true;
     }
 
@@ -183,6 +185,8 @@ class ModelBase {
   protected:
     AttributeMap attrs_;
     bool exists_ = false;
+    std::unordered_map<std::string, Value> original_;
+    std::unordered_map<std::string, Value> changes_;
 
   private:
     static std::string value_to_json(const Value &v) {
@@ -241,11 +245,95 @@ class ModelBuilder {
     ModelBuilder &where_not_between(const std::string &col, const Value &min, const Value &max) {
         qb_.where_not_between(col, min, max); return *this;
     }
+    ModelBuilder &where_like(const std::string &col, const std::string &pattern) {
+        qb_.where_like(col, pattern); return *this;
+    }
+    ModelBuilder &where_column(const std::string &col1, const std::string &op, const std::string &col2) {
+        qb_.where_column(col1, op, col2); return *this;
+    }
+    ModelBuilder &where_column(const std::string &col1, const std::string &col2) {
+        qb_.where_column(col1, col2); return *this;
+    }
+    ModelBuilder &where_date(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.where_date(col, op, val); return *this;
+    }
+    ModelBuilder &where_month(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.where_month(col, op, val); return *this;
+    }
+    ModelBuilder &where_day(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.where_day(col, op, val); return *this;
+    }
+    ModelBuilder &where_year(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.where_year(col, op, val); return *this;
+    }
     ModelBuilder &order_by(const std::string &col, bool asc = true) {
         qb_.order_by(col, asc); return *this;
     }
+    ModelBuilder &order_by_desc(const std::string &col) {
+        qb_.order_by_desc(col); return *this;
+    }
+    ModelBuilder &latest(const std::string &col = "created_at") {
+        qb_.latest(col); return *this;
+    }
+    ModelBuilder &oldest(const std::string &col = "created_at") {
+        qb_.oldest(col); return *this;
+    }
+    ModelBuilder &in_random_order() {
+        qb_.in_random_order(); return *this;
+    }
     ModelBuilder &limit(int64_t n)  { qb_.limit(n);  return *this; }
     ModelBuilder &offset(int64_t n) { qb_.offset(n); return *this; }
+
+    // --- Aggregates ---
+    double sum(const std::string &col) { return qb_.sum(col); }
+    double avg(const std::string &col) { return qb_.avg(col); }
+    Value min(const std::string &col)  { return qb_.min(col); }
+    Value max(const std::string &col)  { return qb_.max(col); }
+    std::vector<std::string> pluck(const std::string &col) { return qb_.pluck(col); }
+    Value value(const std::string &col) { return qb_.value(col); }
+
+    // --- sole: exactly one result or throw ---
+    M sole() {
+        auto row = qb_.sole();
+        M m;
+        m.load_from_row(row);
+        return m;
+    }
+
+    // --- chunk / chunk_by_id ---
+    void chunk(int64_t size, std::function<bool(std::vector<M>)> callback) {
+        qb_.chunk(size, [&](std::vector<Row> rows) {
+            std::vector<M> models;
+            for (const auto &row : rows) {
+                M m;
+                m.load_from_row(row);
+                models.push_back(std::move(m));
+            }
+            return callback(std::move(models));
+        });
+    }
+
+    // --- paginate ---
+    struct PaginatedResult {
+        std::vector<M> data;
+        int64_t total;
+        int64_t per_page;
+        int64_t current_page;
+        int64_t last_page;
+    };
+    PaginatedResult paginate(int64_t per_page = 15, int64_t page = 1) {
+        auto raw = qb_.paginate(per_page, page);
+        std::vector<M> models;
+        for (const auto &row : raw.data) {
+            M m;
+            m.load_from_row(row);
+            models.push_back(std::move(m));
+        }
+        return {std::move(models), raw.total, raw.per_page, raw.current_page, raw.last_page};
+    }
+
+    // --- to_sql ---
+    std::string to_sql() const { return qb_.to_sql(); }
 
     // Conditional chaining: fn(builder) is called only when condition is true.
     template<typename Fn>
@@ -565,6 +653,70 @@ class Model : public ModelBase {
     bool is_clean() const { return !attrs_.is_dirty(); }
     bool is_clean(const std::string &k) const { return !attrs_.is_dirty(k); }
 
+    // --- findMany: find multiple records by ID ---
+    static std::vector<Derived> find_many(Connection &conn, const std::vector<int64_t> &ids) {
+        if (ids.empty()) return {};
+        auto q = query(conn);
+        std::vector<Value> vals;
+        for (auto id : ids) vals.push_back(Value{id});
+        q.where_in(pk_name(), vals);
+        return q.get();
+    }
+
+    // --- findOr: find or call callback ---
+    template <typename Fn>
+    static Derived find_or(Connection &conn, int64_t id, Fn &&fn) {
+        auto result = find(conn, id);
+        if (result) return std::move(*result);
+        return fn();
+    }
+
+    // --- sole: find exactly one matching record or throw ---
+    static Derived sole(Connection &conn,
+                        std::initializer_list<std::pair<std::string, Value>> attrs) {
+        auto q = query(conn);
+        for (const auto &[k, v] : attrs) q.where(k, v);
+        q.limit(2);
+        auto results = q.get();
+        if (results.empty())
+            throw std::runtime_error("No records found");
+        if (results.size() > 1)
+            throw std::runtime_error("Multiple records found when exactly one expected");
+        return std::move(results[0]);
+    }
+
+    // --- refresh: reload this instance's attributes from DB (mutates in place) ---
+    void refresh(Connection &conn) {
+        auto fresh_model = Derived::find(conn, id());
+        if (fresh_model) {
+            attrs_ = fresh_model->attrs_;
+            exists_ = true;
+        }
+    }
+
+    // --- destroy: static delete multiple records by ID ---
+    static int64_t destroy(Connection &conn, const std::vector<int64_t> &ids) {
+        if (ids.empty()) return 0;
+        int64_t count = 0;
+        for (auto id : ids) {
+            auto m = find(conn, id);
+            if (m) { m->delete_(conn); ++count; }
+        }
+        return count;
+    }
+    static int64_t destroy(Connection &conn, int64_t id) {
+        return destroy(conn, std::vector<int64_t>{id});
+    }
+
+    // --- push: save this model and its loaded relations (no-op for relations for now) ---
+    void push(Connection &conn) { save(conn); }
+
+    // --- wasChanged / getOriginal / getChanges ---
+    bool was_changed() const { return !changes_.empty(); }
+    bool was_changed(const std::string &key) const { return changes_.count(key) > 0; }
+    const std::unordered_map<std::string, Value> &get_changes() const { return changes_; }
+    const std::unordered_map<std::string, Value> &get_original() const { return original_; }
+
     // Serialize all attributes to a caramel::json::JsonValue object.
     // Integer, real, string and boolean (stored as int) attributes are included;
     // binary blobs are skipped. Null values appear as JSON null.
@@ -637,12 +789,14 @@ class Model : public ModelBase {
             if (!set_clause.empty()) set_clause += ", ";
             set_clause += k + " = ?";
             vals.push_back(attrs_.get(k));
+            changes_[k] = attrs_.get(k);
         }
         if (set_clause.empty()) return;
         vals.push_back(attrs_.get(pk)); // WHERE binding
         conn.execute(
             "UPDATE " + table_name() + " SET " + set_clause +
             " WHERE " + pk + " = ?", vals);
+        original_ = attrs_.all();
         attrs_.clean();
     }
 };

@@ -377,6 +377,45 @@ public:
         return AtomicLock{*driver_, name, ttl_seconds, std::move(owner)};
     }
 
+    // ---- pull (get + forget) -----------------------------------------------
+    std::optional<std::string> pull(const std::string &key) {
+        auto val = driver_->get(key);
+        if (val) driver_->forget(key);
+        return val;
+    }
+    std::string pull(const std::string &key, const std::string &fallback) {
+        return pull(key).value_or(fallback);
+    }
+
+    // ---- add (store only if key doesn't exist) -----------------------------
+    bool add(const std::string &key, const std::string &value, int64_t ttl_seconds = 0) {
+        if (driver_->has(key)) return false;
+        return driver_->put(key, value, ttl_seconds);
+    }
+
+    // ---- missing (inverse of has) ------------------------------------------
+    bool missing(const std::string &key) const { return !driver_->has(key); }
+
+    // ---- many / put_many ---------------------------------------------------
+    std::unordered_map<std::string, std::optional<std::string>>
+    many(const std::vector<std::string> &keys) const {
+        std::unordered_map<std::string, std::optional<std::string>> result;
+        for (const auto &k : keys)
+            result[k] = driver_->get(k);
+        return result;
+    }
+
+    void put_many(const std::unordered_map<std::string, std::string> &values, int64_t ttl_seconds = 0) {
+        for (const auto &[k, v] : values)
+            driver_->put(k, v, ttl_seconds);
+    }
+
+    // ---- forget_many -------------------------------------------------------
+    void forget_many(const std::vector<std::string> &keys) {
+        for (const auto &k : keys)
+            driver_->forget(k);
+    }
+
     CacheDriver &driver() { return *driver_; }
 
 private:

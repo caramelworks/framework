@@ -93,6 +93,78 @@ public:
         dirty_ = true;
     }
 
+    // Check if key exists (even if value is empty).
+    bool exists(const std::string &key) const { return data_.count(key) > 0; }
+
+    // Check if key does NOT exist.
+    bool missing(const std::string &key) const { return !exists(key); }
+
+    // Get and remove value from session.
+    std::optional<std::string> pull(const std::string &key) {
+        auto it = data_.find(key);
+        if (it == data_.end()) return std::nullopt;
+        std::string val = std::move(it->second);
+        data_.erase(it);
+        dirty_ = true;
+        return val;
+    }
+    std::string pull(const std::string &key, const std::string &fallback) {
+        auto val = pull(key);
+        return val.value_or(fallback);
+    }
+
+    // Push a value onto a session array (comma-separated).
+    void push(const std::string &key, const std::string &value) {
+        auto it = data_.find(key);
+        if (it == data_.end()) {
+            put(key, value);
+        } else {
+            put(key, it->second + "," + value);
+        }
+    }
+
+    // Increment/decrement an integer session value.
+    int64_t increment(const std::string &key, int64_t amount = 1) {
+        int64_t val = 0;
+        auto it = data_.find(key);
+        if (it != data_.end()) {
+            try { val = std::stoll(it->second); } catch (...) {}
+        }
+        val += amount;
+        put(key, std::to_string(val));
+        return val;
+    }
+    int64_t decrement(const std::string &key, int64_t amount = 1) {
+        return increment(key, -amount);
+    }
+
+    // Flash data intended for the current request only.
+    void now(const std::string &key, const std::string &value) {
+        put(key, value);
+        old_flash_.insert(key); // mark for immediate removal
+    }
+
+    // Keep flash data for one more request.
+    void keep(std::initializer_list<std::string> keys) {
+        for (const auto &k : keys) {
+            new_flash_.insert(k);
+            old_flash_.erase(k);
+        }
+    }
+
+    // Re-flash all current flash data.
+    void reflash() {
+        for (const auto &k : old_flash_)
+            new_flash_.insert(k);
+        old_flash_.clear();
+    }
+
+    // Invalidate the session (flush + regenerate).
+    std::string invalidate() {
+        flush();
+        return regenerate(true);
+    }
+
     // ---- flash (read once) ------------------------------------------------
     void flash(const std::string &key, const std::string &value) {
         put(key, value);
