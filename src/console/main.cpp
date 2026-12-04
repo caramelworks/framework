@@ -2,6 +2,7 @@
 #include "serve.hpp"
 #include <CLI/CLI.hpp>
 #include <caramel/config.hpp>
+#include <caramel/support/json.hpp>
 #include <caramel/support/terminal.hpp>
 #include <chrono>
 #include <filesystem>
@@ -91,6 +92,388 @@ void run_config_clear(const fs::path &root) {
     else
         std::cout << '\n' << caramel::term::bg_yellow("  WARN  ") << " No configuration cache to clear.\n";
 }
+// ---------------------------------------------------------------------------
+// Package management: install / remove / packages
+// ---------------------------------------------------------------------------
+std::string read_file(const fs::path &p) {
+    std::ifstream f(p);
+    return {std::istreambuf_iterator<char>(f), {}};
+}
+void write_file(const fs::path &p, const std::string &content) {
+    std::ofstream f(p);
+    f.exceptions(std::ios::badbit | std::ios::failbit);
+    f << content;
+}
+
+// Find the package source directory (local only for now).
+fs::path resolve_package_path(const fs::path &app_root, const std::string &name) {
+    namespace json = caramel::json;
+    // 1. Check caramel.json repositories for local path override
+    const auto manifest = app_root / "caramel.json";
+    if (fs::is_regular_file(manifest)) {
+        auto val = json::parse(read_file(manifest));
+        auto repos = val.get("repositories");
+        if (repos && repos->is_object()) {
+            auto entry = repos->get("caramel/" + name);
+            if (entry && entry->is_object()) {
+                auto path_val = entry->get("path");
+                if (path_val && path_val->is_string()) {
+                    auto p = fs::path(path_val->as_string());
+                    if (p.is_relative()) p = app_root / p;
+                    if (fs::is_directory(p)) return p;
+                }
+            }
+        }
+    }
+    // 2. Check sibling packages directory (monorepo layout)
+    // Try relative to app root: ../packages/<name>
+    auto sibling = app_root / ".." / "packages" / name;
+    if (fs::is_directory(sibling)) return fs::canonical(sibling);
+    // 3. Check CARAMEL_PACKAGES_DIR env var
+    if (const char *env = std::getenv("CARAMEL_PACKAGES_DIR")) {
+        auto env_path = fs::path(env) / name;
+        if (fs::is_directory(env_path)) return fs::canonical(env_path);
+    }
+    // 4. Check relative to framework source (for development)
+    auto framework_packages = fs::path(CARAMEL_SOURCE_SKELETON).parent_path().parent_path()
+                              / ".." / "packages" / name;
+    if (fs::is_directory(framework_packages)) return fs::canonical(framework_packages);
+    return {};
+}
+
+// Insert text between markers in a file. If markers don't exist, append before EOF.
+void insert_between_markers(const fs::path &file, const std::string &begin_marker,
+                            const std::string &end_marker, const std::string &content,
+                            const std::string &guard_text) {
+    std::string text = read_file(file);
+    // Don't insert if already present
+    if (text.find(guard_text) != std::string::npos) return;
+    auto begin_pos = text.find(begin_marker);
+    auto end_pos = text.find(end_marker);
+    if (begin_pos != std::string::npos && end_pos != std::string::npos) {
+        auto insert_at = begin_pos + begin_marker.size();
+        // Find end of line after begin marker
+        auto eol = text.find('\n', insert_at);
+        if (eol != std::string::npos && eol < end_pos)
+            insert_at = eol + 1;
+        text.insert(insert_at, content);
+    } else {
+        // Fallback: append before last line
+        text += "\n" + content;
+    }
+    write_file(file, text);
+}
+
+// Remove lines containing guard_text between markers.
+void remove_between_markers(const fs::path &file, const std::string &begin_marker,
+                            const std::string &end_marker, const std::string &guard_text) {
+    std::string text = read_file(file);
+    auto begin_pos = text.find(begin_marker);
+    auto end_pos = text.find(end_marker);
+    if (begin_pos == std::string::npos || end_pos == std::string::npos) return;
+    auto section_start = text.find('\n', begin_pos);
+    if (section_start == std::string::npos || section_start >= end_pos) return;
+    ++section_start;
+    // Extract section, remove lines containing guard_text
+    std::string section = text.substr(section_start, end_pos - section_start);
+    std::string new_section;
+    std::istringstream ss(section);
+    std::string line;
+    while (std::getline(ss, line)) {
+        if (line.find(guard_text) == std::string::npos)
+            new_section += line + "\n";
+    }
+    // If only whitespace remains, clear the section
+    if (new_section.find_first_not_of(" \t\n\r") == std::string::npos)
+        new_section.clear();
+    text.replace(section_start, end_pos - section_start, new_section);
+    write_file(file, text);
+}
+
+struct PackageInfo {
+    std::string name;        // e.g. "sanctum"
+    std::string full_name;   // e.g. "caramel/sanctum"
+    std::string version;
+    std::string description;
+    std::vector<std::string> providers;
+    std::string config;
+    std::vector<std::string> migrations;
+    std::map<std::string, std::string> require;
+};
+
+PackageInfo read_package_info(const fs::path &pkg_dir) {
+    namespace json = caramel::json;
+    auto pkg_json_path = pkg_dir / "caramel-package.json";
+    if (!fs::is_regular_file(pkg_json_path))
+        throw std::runtime_error("Package metadata not found: " + pkg_json_path.string());
+    auto val = json::parse(read_file(pkg_json_path));
+    PackageInfo info;
+    info.full_name = val["name"].as_string();
+    // Extract short name: "caramel/sanctum" -> "sanctum"
+    auto slash = info.full_name.rfind('/');
+    info.name = (slash != std::string::npos) ? info.full_name.substr(slash + 1) : info.full_name;
+    if (auto v = val.get("version")) info.version = v->as_string();
+    if (auto v = val.get("description")) info.description = v->as_string();
+    if (auto v = val.get("providers"); v && v->is_array())
+        for (const auto &p : v->as_array()) info.providers.push_back(p.as_string());
+    if (auto v = val.get("config"); v && v->is_string()) info.config = v->as_string();
+    if (auto v = val.get("migrations"); v && v->is_array())
+        for (const auto &m : v->as_array()) info.migrations.push_back(m.as_string());
+    if (auto v = val.get("require"); v && v->is_object())
+        for (const auto &[k, r] : v->as_object())
+            if (k.starts_with("caramel/")) info.require[k] = r.as_string();
+    return info;
+}
+
+int run_install(const fs::path &root, const std::string &pkg_name, bool is_dependency = false) {
+    namespace term = caramel::term;
+    namespace json = caramel::json;
+
+    // Resolve package location
+    auto pkg_dir = resolve_package_path(root, pkg_name);
+    if (pkg_dir.empty())
+        throw std::runtime_error("Package not found: " + pkg_name +
+            "\n  Searched: ../packages/" + pkg_name + ", $CARAMEL_PACKAGES_DIR/" + pkg_name);
+
+    auto info = read_package_info(pkg_dir);
+
+    if (!is_dependency)
+        std::cout << '\n' << term::bg_green("  INFO  ") << " Installing " << info.full_name << " v" << info.version << "...\n";
+
+    // 1. Install dependencies first
+    for (const auto &[dep_full, dep_ver] : info.require) {
+        auto dep_name = dep_full.substr(dep_full.rfind('/') + 1);
+        std::cout << "  " << term::dim("→ Requires " + dep_full + " — installing...") << "\n";
+        run_install(root, dep_name, true);
+    }
+
+    // 2. Update caramel.json
+    const auto manifest_path = root / "caramel.json";
+    json::JsonValue manifest;
+    if (fs::is_regular_file(manifest_path)) {
+        manifest = json::parse(read_file(manifest_path));
+    } else {
+        manifest = json::JsonValue(json::JsonObject{
+            {"name", json::JsonValue("caramel-app")},
+            {"require", json::JsonValue(json::JsonObject{})},
+        });
+    }
+    manifest["require"][info.full_name] = json::JsonValue("^" + info.version);
+    write_file(manifest_path, json::serialize(manifest));
+
+    // 3. Wire CMakeLists.txt
+    const auto cmake_path = root / "CMakeLists.txt";
+    if (fs::is_regular_file(cmake_path)) {
+        // Use SOURCE_DIR for local packages, GIT_REPOSITORY for remote
+        std::string fetch_block;
+        auto rel_path = fs::relative(pkg_dir, root).generic_string();
+        fetch_block += "include(FetchContent)\n";
+        fetch_block += "FetchContent_Declare(" + info.name +
+                       " SOURCE_DIR \"${CMAKE_CURRENT_SOURCE_DIR}/" + rel_path + "\")\n";
+        fetch_block += "FetchContent_MakeAvailable(" + info.name + ")\n";
+        fetch_block += "target_link_libraries(caramel-app PRIVATE Caramel::" + info.name + ")\n";
+        insert_between_markers(cmake_path, "# <<caramel-packages>>", "# <</caramel-packages>>",
+                               fetch_block, "Caramel::" + info.name);
+    }
+
+    // 4. Register service providers in bootstrap/providers.cpp
+    const auto providers_path = root / "bootstrap" / "providers.cpp";
+    if (fs::is_regular_file(providers_path) && !info.providers.empty()) {
+        // Add includes
+        {
+            std::string include_path = "caramel/" + info.name + "/service_provider.hpp";
+            insert_between_markers(providers_path, "// <<caramel-providers>>", "// <</caramel-providers>>",
+                                   "#include <" + include_path + ">\n", include_path);
+        }
+        // Add registration calls
+        for (const auto &prov : info.providers) {
+            std::string reg_line = "    app.provider<" + prov + ">();\n";
+            insert_between_markers(providers_path, "// <<caramel-provider-registrations>>",
+                                   "// <</caramel-provider-registrations>>", reg_line, prov);
+        }
+    }
+
+    // 5. Publish config
+    if (!info.config.empty()) {
+        auto config_src = pkg_dir / "include" / "caramel" / info.name / info.config;
+        if (!fs::is_regular_file(config_src))
+            config_src = pkg_dir / info.config;
+        auto config_dst = root / "config" / (info.name + ".hpp");
+        if (fs::is_regular_file(config_src) && !fs::is_regular_file(config_dst)) {
+            fs::create_directories(config_dst.parent_path());
+            fs::copy_file(config_src, config_dst);
+            std::cout << "  " << term::dim("→ Published config/" + info.name + ".hpp") << "\n";
+        }
+    }
+
+    // 6. Publish migrations
+    if (!info.migrations.empty()) {
+        auto stubs_dir = pkg_dir / "stubs";
+        auto migrations_dir = root / "database" / "migrations";
+        fs::create_directories(migrations_dir);
+        auto now = std::chrono::system_clock::now();
+        auto t = std::chrono::system_clock::to_time_t(now);
+        char ts[20];
+        std::strftime(ts, sizeof(ts), "%Y_%m_%d_%H%M%S", std::gmtime(&t));
+        for (const auto &mig : info.migrations) {
+            auto stub = stubs_dir / (mig + ".hpp");
+            if (!fs::is_regular_file(stub)) stub = stubs_dir / (mig + ".cpp");
+            auto dst = migrations_dir / (std::string(ts) + "_" + mig + ".hpp");
+            // Check if migration already published (by name, ignoring timestamp)
+            bool already_published = false;
+            if (fs::is_directory(migrations_dir)) {
+                for (const auto &entry : fs::directory_iterator(migrations_dir)) {
+                    if (entry.path().filename().string().find(mig) != std::string::npos) {
+                        already_published = true;
+                        break;
+                    }
+                }
+            }
+            if (!already_published && fs::is_regular_file(stub)) {
+                fs::copy_file(stub, dst);
+                std::cout << "  " << term::dim("→ Published migration: " + mig) << "\n";
+            }
+        }
+    }
+
+    if (!is_dependency) {
+        std::cout << '\n' << term::bg_green("  INFO  ") << " " << info.full_name << " installed successfully.\n";
+        if (!info.migrations.empty())
+            std::cout << "\n  " << term::dim("Run `caramel migrate` to run pending migrations.") << "\n";
+    }
+    return 0;
+}
+
+int run_remove(const fs::path &root, const std::string &pkg_name) {
+    namespace term = caramel::term;
+    namespace json = caramel::json;
+
+    std::cout << '\n' << term::bg_yellow("  WARN  ") << " Removing caramel/" << pkg_name << "...\n";
+
+    // 1. Remove from caramel.json
+    const auto manifest_path = root / "caramel.json";
+    if (fs::is_regular_file(manifest_path)) {
+        auto manifest = json::parse(read_file(manifest_path));
+        auto &req = manifest["require"].as_object();
+        req.erase("caramel/" + pkg_name);
+        write_file(manifest_path, json::serialize(manifest));
+    }
+
+    // 2. Remove from CMakeLists.txt
+    const auto cmake_path = root / "CMakeLists.txt";
+    if (fs::is_regular_file(cmake_path)) {
+        remove_between_markers(cmake_path, "# <<caramel-packages>>", "# <</caramel-packages>>",
+                               pkg_name);
+        // Clean up include(FetchContent) if no packages remain
+        auto cmake_text = read_file(cmake_path);
+        if (cmake_text.find("FetchContent_Declare") == std::string::npos)
+            remove_between_markers(cmake_path, "# <<caramel-packages>>", "# <</caramel-packages>>",
+                                   "include(FetchContent)");
+    }
+
+    // 3. Remove from providers.cpp
+    const auto providers_path = root / "bootstrap" / "providers.cpp";
+    if (fs::is_regular_file(providers_path)) {
+        remove_between_markers(providers_path, "// <<caramel-providers>>", "// <</caramel-providers>>",
+                               pkg_name);
+        remove_between_markers(providers_path, "// <<caramel-provider-registrations>>",
+                               "// <</caramel-provider-registrations>>", pkg_name);
+    }
+
+    std::cout << '\n' << term::bg_green("  INFO  ") << " caramel/" << pkg_name << " removed.\n";
+    std::cout << "  " << term::dim("Published config and migrations were kept.") << "\n";
+    return 0;
+}
+
+int run_packages(const fs::path &root) {
+    namespace term = caramel::term;
+    namespace json = caramel::json;
+    const auto manifest_path = root / "caramel.json";
+    if (!fs::is_regular_file(manifest_path)) {
+        std::cout << '\n' << term::dim("  No packages installed.") << "\n";
+        return 0;
+    }
+    auto manifest = json::parse(read_file(manifest_path));
+    auto req = manifest.get("require");
+    if (!req || !req->is_object() || req->as_object().empty()) {
+        std::cout << '\n' << term::dim("  No packages installed.") << "\n";
+        return 0;
+    }
+    std::cout << '\n' << "  " << term::yellow("Installed packages:") << "\n";
+    for (const auto &[name, ver] : req->as_object()) {
+        std::cout << "    " << term::green(name) << "  " << ver.as_string() << "\n";
+    }
+    std::cout << '\n';
+    return 0;
+}
+
+// --- install:api scaffolding ---
+int run_install_api(const fs::path &root) {
+    namespace term = caramel::term;
+
+    // Create routes/api.cpp
+    const auto api_routes = root / "routes" / "api.cpp";
+    if (fs::is_regular_file(api_routes)) {
+        std::cout << '\n' << term::bg_red("  ERROR ") << " routes/api.cpp already exists.\n";
+        return 1;
+    }
+    fs::create_directories(api_routes.parent_path());
+    write_file(api_routes, R"(#include <caramel/http.hpp>
+
+void api_routes(caramel::Application &app) {
+    app.group("api", "/api", [](caramel::RouteGroup &api) {
+        api.get("/user", [](const caramel::Request &req) {
+            // Returns the authenticated user's info.
+            // Requires a valid Sanctum token in the Authorization header.
+            return caramel::Response::json({{"message", "Hello, authenticated user!"}});
+        });
+    });
+}
+)");
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Created routes/api.cpp\n";
+
+    // Install sanctum
+    run_install(root, "sanctum");
+
+    std::cout << '\n' << "  " << term::yellow("Next steps:") << "\n";
+    std::cout << "  1. Add `void api_routes(caramel::Application &app);` declaration to bootstrap/app.cpp\n";
+    std::cout << "  2. Call `api_routes(app);` in main() after web_routes(app)\n";
+    std::cout << "  3. Run `caramel migrate` to create the personal_access_tokens table\n\n";
+    return 0;
+}
+
+// --- install:broadcasting scaffolding ---
+int run_install_broadcasting(const fs::path &root) {
+    namespace term = caramel::term;
+
+    const auto channels_routes = root / "routes" / "channels.cpp";
+    if (fs::is_regular_file(channels_routes)) {
+        std::cout << '\n' << term::bg_red("  ERROR ") << " routes/channels.cpp already exists.\n";
+        return 1;
+    }
+    fs::create_directories(channels_routes.parent_path());
+    write_file(channels_routes, R"(#include <caramel/http.hpp>
+#include <caramel/broadcasting/broadcasting.hpp>
+
+void channel_routes(caramel::broadcasting::BroadcastManager &broadcast) {
+    // Define authorization callbacks for private/presence channels.
+    broadcast.channel("orders.:id", [](const caramel::Request &req, const std::string &id) {
+        // Return true if the user is authorized to listen on this channel.
+        return true;
+    });
+}
+)");
+    std::cout << '\n' << term::bg_green("  INFO  ") << " Created routes/channels.cpp\n";
+
+    // Install reverb
+    run_install(root, "reverb");
+
+    std::cout << '\n' << "  " << term::yellow("Next steps:") << "\n";
+    std::cout << "  1. Add `void channel_routes(...);` to bootstrap/app.cpp\n";
+    std::cout << "  2. Configure broadcasting in config/broadcasting.hpp\n\n";
+    return 0;
+}
+
 } // namespace
 namespace {
 struct CmdInfo { std::string name; std::string desc; };
@@ -119,6 +502,9 @@ const std::vector<CmdGroup> &command_groups() {
                     {"optimize:clear", "Remove all optimization caches"}, {"view:clear", "Clear compiled views"}}},
         {"route & test", {{"route:cache", "Create a route cache file"}, {"route:clear", "Remove the route cache file"},
                         {"route:list", "List application routes"}, {"test", "Build and run application tests"}}},
+        {"packages", {{"install", "Install a package"}, {"remove", "Remove a package"},
+                       {"packages", "List installed packages"}, {"install:api", "Install API routes and Sanctum"},
+                       {"install:broadcasting", "Install broadcasting and Reverb"}}},
         {"security", {{"key:generate", "Set the application encryption key"}}},
         {"operations", {{"down", "Put the application into maintenance mode"}, {"up", "Bring the application out of maintenance mode"},
                         {"queue:work", "Process jobs on a queue"}, {"schedule:run", "Run scheduled commands"},
@@ -366,6 +752,15 @@ int main(int argc, char **argv) {
     auto *view_clear_cmd =
         cli.add_subcommand("view-clear", "Clear all compiled view files")->alias("view:clear");
     // --- list (with optional filter, e.g. "caramel list make") ---
+    std::string install_pkg_name;
+    auto *install_cmd = cli.add_subcommand("install", "Install a package");
+    install_cmd->add_option("package", install_pkg_name)->required();
+    std::string remove_pkg_name;
+    auto *remove_cmd = cli.add_subcommand("remove", "Remove a package");
+    remove_cmd->add_option("package", remove_pkg_name)->required();
+    auto *packages_cmd = cli.add_subcommand("packages", "List installed packages");
+    auto *install_api_cmd = cli.add_subcommand("install-api", "Install API routes and Sanctum")->alias("install:api");
+    auto *install_broadcasting_cmd = cli.add_subcommand("install-broadcasting", "Install broadcasting and Reverb")->alias("install:broadcasting");
     std::string list_filter;
     auto *list_cmd = cli.add_subcommand("list", "List commands (optionally filtered by prefix)");
     list_cmd->add_option("filter", list_filter, "Command group prefix (e.g. make, db, migrate)");
@@ -615,6 +1010,16 @@ int main(int argc, char **argv) {
             return caramel::console::app_command(options.root, "db:seed");
         if (*tinker_cmd)
             return caramel::console::app_interactive(options.root, "tinker");
+        if (*install_cmd)
+            return run_install(options.root, install_pkg_name);
+        if (*remove_cmd)
+            return run_remove(options.root, remove_pkg_name);
+        if (*packages_cmd)
+            return run_packages(options.root);
+        if (*install_api_cmd)
+            return run_install_api(options.root);
+        if (*install_broadcasting_cmd)
+            return run_install_broadcasting(options.root);
         return 0;
     } catch (const CLI::ParseError &error) {
         if (show_help || error.get_exit_code() == static_cast<int>(CLI::ExitCodes::RequiredError)) {
