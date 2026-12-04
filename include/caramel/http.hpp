@@ -5,6 +5,7 @@
 #include <caramel/service_provider.hpp>
 #include <caramel/validation/validator.hpp>
 #include <caramel/http/signed_url.hpp>
+#include <caramel/support/json.hpp>
 #include <caramel/view.hpp>
 #include <chrono>
 #include <concepts>
@@ -99,6 +100,42 @@ struct Request {
     bool ajax() const {
         return header("x-requested-with") == "XMLHttpRequest";
     }
+
+    // Extract the bearer token from the Authorization header.
+    std::string bearerToken() const {
+        auto auth = header("authorization");
+        if (auth.size() > 7 && auth.substr(0, 7) == "Bearer ")
+            return auth.substr(7);
+        return "";
+    }
+
+    // Check if the request uses the given HTTP method (case-insensitive).
+    bool isMethod(std::string_view m) const {
+        if (method.size() != m.size()) return false;
+        for (size_t i = 0; i < m.size(); ++i)
+            if (std::toupper(static_cast<unsigned char>(method[i])) !=
+                std::toupper(static_cast<unsigned char>(m[i]))) return false;
+        return true;
+    }
+
+    // Returns the request path (alias for path field).
+    std::string url() const { return path; }
+
+    // Returns the full URL including query string.
+    std::string fullUrl() const {
+        if (query.empty()) return path;
+        std::string u = path + "?";
+        bool first = true;
+        for (const auto &[k, v] : query) {
+            if (!first) u += "&";
+            u += k + "=" + v;
+            first = false;
+        }
+        return u;
+    }
+
+    // Returns true if the given key is absent from the input.
+    bool missing(std::string_view key) const { return !filled(key); }
 
     // Retrieve a value from the request body (JSON or form-encoded).
     // Returns default_val when the key is absent.
@@ -227,6 +264,10 @@ struct Response {
 
     static Response json(std::string json_body, int status = 200) {
         return Response{std::move(json_body), status, "application/json", {}};
+    }
+    // Serialize a JsonValue (object, array, etc.) to a JSON response.
+    static Response json(const json::JsonValue &value, int status = 200) {
+        return Response{json::serialize(value), status, "application/json", {}};
     }
     static Response redirect(std::string url, int status = 302) {
         Response r{"", status, "text/plain", {}};

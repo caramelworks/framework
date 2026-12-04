@@ -137,6 +137,55 @@ class QueryBuilder {
         return row ? row->integer("n") : 0;
     }
 
+    // Return true if no rows match.
+    bool doesnt_exist() { return !exists(); }
+
+    // Aggregate functions: SUM, AVG, MIN, MAX on a column.
+    double sum(const std::string &column) {
+        auto row = conn_.select_one("SELECT SUM(" + column + ") AS n FROM " + table_ + build_where_clause(), bindings_);
+        return row ? row->real("n") : 0.0;
+    }
+    double avg(const std::string &column) {
+        auto row = conn_.select_one("SELECT AVG(" + column + ") AS n FROM " + table_ + build_where_clause(), bindings_);
+        return row ? row->real("n") : 0.0;
+    }
+    Value min(const std::string &column) {
+        auto row = conn_.select_one("SELECT MIN(" + column + ") AS n FROM " + table_ + build_where_clause(), bindings_);
+        return row ? (*row)["n"] : Value{nullptr};
+    }
+    Value max(const std::string &column) {
+        auto row = conn_.select_one("SELECT MAX(" + column + ") AS n FROM " + table_ + build_where_clause(), bindings_);
+        return row ? (*row)["n"] : Value{nullptr};
+    }
+
+    // Get a single column's value from the first matching row.
+    Value value(const std::string &column) {
+        auto saved = columns_;
+        columns_ = {column};
+        auto row = first();
+        columns_ = std::move(saved);
+        return row ? (*row)[column] : Value{nullptr};
+    }
+
+    // Extract a single column from all matching rows as a vector of strings.
+    std::vector<std::string> pluck(const std::string &column) {
+        auto saved = columns_;
+        columns_ = {column};
+        auto rows = get();
+        columns_ = std::move(saved);
+        std::vector<std::string> result;
+        result.reserve(rows.size());
+        for (const auto &row : rows)
+            result.push_back(row.text(column));
+        return result;
+    }
+
+    // Find a row by primary key (default "id").
+    std::optional<Row> find(int64_t id, const std::string &pk = "id") {
+        where(pk, id);
+        return first();
+    }
+
     // --- INSERT ---
     // Insert a row from column→value pairs; returns last inserted rowid.
     int64_t insert(const std::vector<std::pair<std::string, Value>> &data) {

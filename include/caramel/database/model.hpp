@@ -15,6 +15,61 @@
 namespace caramel::db {
 
 // ---------------------------------------------------------------------------
+// ObserverBus<M> — static per-model-type event bus
+//
+// Events fire automatically from Model::save() and Model::delete_():
+//   save (new record):      saving → creating → DB INSERT → created → saved
+//   save (existing record): saving → updating → DB UPDATE → updated → saved
+//   delete_():              deleting → DB DELETE → deleted
+//
+// Hooks may also be fired manually with fire_*() for advanced use-cases.
+// ---------------------------------------------------------------------------
+template<typename M>
+class ObserverBus {
+public:
+    using Hook = std::function<void(M &)>;
+
+    static ObserverBus &instance() {
+        static ObserverBus bus;
+        return bus;
+    }
+
+    // Register hooks (multiple hooks per event are supported)
+    static void on_saving   (Hook h) { instance().saving_.push_back(std::move(h)); }
+    static void on_saved    (Hook h) { instance().saved_.push_back(std::move(h)); }
+    static void on_creating (Hook h) { instance().creating_.push_back(std::move(h)); }
+    static void on_created  (Hook h) { instance().created_.push_back(std::move(h)); }
+    static void on_updating (Hook h) { instance().updating_.push_back(std::move(h)); }
+    static void on_updated  (Hook h) { instance().updated_.push_back(std::move(h)); }
+    static void on_deleting (Hook h) { instance().deleting_.push_back(std::move(h)); }
+    static void on_deleted  (Hook h) { instance().deleted_.push_back(std::move(h)); }
+
+    static void fire_saving   (M &m) { for (auto &h : instance().saving_)   h(m); }
+    static void fire_saved    (M &m) { for (auto &h : instance().saved_)    h(m); }
+    static void fire_creating (M &m) { for (auto &h : instance().creating_) h(m); }
+    static void fire_created  (M &m) { for (auto &h : instance().created_)  h(m); }
+    static void fire_updating (M &m) { for (auto &h : instance().updating_) h(m); }
+    static void fire_updated  (M &m) { for (auto &h : instance().updated_)  h(m); }
+    static void fire_deleting (M &m) { for (auto &h : instance().deleting_) h(m); }
+    static void fire_deleted  (M &m) { for (auto &h : instance().deleted_)  h(m); }
+
+    static void clear_all() {
+        auto &b = instance();
+        b.saving_.clear();   b.saved_.clear();
+        b.creating_.clear(); b.created_.clear();
+        b.updating_.clear(); b.updated_.clear();
+        b.deleting_.clear(); b.deleted_.clear();
+    }
+
+private:
+    ObserverBus() = default;
+    std::vector<Hook> saving_, saved_;
+    std::vector<Hook> creating_, created_;
+    std::vector<Hook> updating_, updated_;
+    std::vector<Hook> deleting_, deleted_;
+};
+
+// ---------------------------------------------------------------------------
 // Attribute store: a string-keyed map of database Values with dirty tracking
 // ---------------------------------------------------------------------------
 class AttributeMap {
@@ -343,6 +398,15 @@ class Model : public ModelBase {
         return query(conn).find(id);
     }
 
+    // Find by ID or throw HttpException(404). Eliminates the common
+    // pattern: auto m = Model::find(conn, id); if (!m) abort(404);
+    static Derived find_or_fail(Connection &conn, int64_t id) {
+        auto result = find(conn, id);
+        if (!result)
+            throw std::runtime_error("No query results for model.");
+        return std::move(*result);
+    }
+
     // find without applying global scopes (e.g. find soft-deleted record)
     static std::optional<Derived> find_unscoped(Connection &conn, int64_t id) {
         return without_global_scopes(conn).find(id);
@@ -418,20 +482,35 @@ class Model : public ModelBase {
 
     // --- Persistence ---
     // Insert new row or update existing one based on exists().
+    // Lifecycle events fired automatically:
+    //   new record:  saving → creating → INSERT → created → saved
+    //   existing:    saving → updating → UPDATE → updated → saved
     void save(Connection &conn) {
+        auto &self = static_cast<Derived &>(*this);
+        ObserverBus<Derived>::fire_saving(self);
         if (exists_) {
+            ObserverBus<Derived>::fire_updating(self);
             update(conn);
+            ObserverBus<Derived>::fire_updated(self);
         } else {
+            ObserverBus<Derived>::fire_creating(self);
             insert(conn);
+            ObserverBus<Derived>::fire_created(self);
         }
+        ObserverBus<Derived>::fire_saved(self);
     }
 
+    // Delete the record from the DB.
+    // Lifecycle events: deleting → DELETE → deleted
     void delete_(Connection &conn) {
         if (!exists_)
             throw std::logic_error("Cannot delete a model that hasn't been persisted");
+        auto &self = static_cast<Derived &>(*this);
+        ObserverBus<Derived>::fire_deleting(self);
         conn.execute("DELETE FROM " + table_name() + " WHERE " + primary_key() + " = ?",
                      {attrs_.get(primary_key())});
         exists_ = false;
+        ObserverBus<Derived>::fire_deleted(self);
     }
 
     // Reload from DB
