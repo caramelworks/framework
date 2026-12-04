@@ -817,7 +817,7 @@ private:
         return std::regex_match(s, ipv6_re);
     }
 
-    const Input   &input_;
+    const Input    input_;
     const Rules    rules_;
     Messages       custom_messages_;
     ValidationErrors errors_;

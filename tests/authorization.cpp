@@ -265,8 +265,8 @@ struct ArticlePolicy {
     explicit ArticlePolicy(bool rp = false) : require_published(rp) {}
 
     void register_abilities(caramel::auth::Gate<User> &g) {
-        g.define<Article>("read", [this](const User &, const Article &a) {
-            return !require_published || a.published;
+        g.define<Article>("read", [rp = require_published](const User &, const Article &a) {
+            return !rp || a.published;
         });
         g.define<Article>("edit", [](const User &u, const Article &a) {
             return u.id == a.author_id;
