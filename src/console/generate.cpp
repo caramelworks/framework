@@ -635,4 +635,92 @@ void make_resource(const std::filesystem::path &root, const std::string &name) {
         "};\n");
 }
 
+void make_observer(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Observers", "Observer",
+        "#pragma once\n"
+        "#include <caramel/database/model.hpp>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    // void created(auto &model) {}\n"
+        "    // void updated(auto &model) {}\n"
+        "    // void deleted(auto &model) {}\n"
+        "    // void restored(auto &model) {}\n"
+        "    // void force_deleted(auto &model) {}\n"
+        "};\n");
+}
+
+void make_scope(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Scopes", "Scope",
+        "#pragma once\n"
+        "#include <caramel/database/model.hpp>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    template<typename Builder>\n"
+        "    void apply(Builder &builder) {\n"
+        "        // builder.where(\"column\", value);\n"
+        "    }\n"
+        "};\n");
+}
+
+void make_cast(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Casts", "Cast",
+        "#pragma once\n"
+        "#include <caramel/database/model.hpp>\n"
+        "#include <string>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    static std::string get(const caramel::db::Value &value) {\n"
+        "        return caramel::db::as_text(value);\n"
+        "    }\n\n"
+        "    static caramel::db::Value set(const std::string &value) {\n"
+        "        return caramel::db::Value{value};\n"
+        "    }\n"
+        "};\n");
+}
+
+void make_class(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app", "Class",
+        "#pragma once\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    " + name + "() = default;\n"
+        "};\n");
+}
+
+void make_enum(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Enums", "Enum",
+        "#pragma once\n"
+        "#include <cstdint>\n\n"
+        "enum class " + name + " : uint8_t {\n"
+        "    // Define your enum values here.\n"
+        "};\n");
+}
+
+void make_interface(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Contracts", "Interface",
+        "#pragma once\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    virtual ~" + name + "() = default;\n"
+        "};\n");
+}
+
+void make_view(const std::filesystem::path &root, const std::string &name) {
+    // Views go into resources/views as .blade.html files
+    namespace fs = std::filesystem;
+    std::string filename = name;
+    // Convert dot notation to path: "errors.404" → "errors/404"
+    for (auto &c : filename)
+        if (c == '.') c = '/';
+    auto path = root / "resources" / "views" / (filename + ".blade.html");
+    if (fs::exists(path)) {
+        std::cout << "\n  " << "\033[33mWARN\033[0m" << "  View already exists: " << path.string() << "\n";
+        return;
+    }
+    fs::create_directories(path.parent_path());
+    std::ofstream out(path);
+    out << "<div>\n    <!-- Content goes here -->\n</div>\n";
+    std::cout << "\n  " << "\033[32mINFO\033[0m" << "  View [" << path.string() << "] created successfully.\n";
+}
+
 } // namespace caramel::console

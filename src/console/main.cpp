@@ -480,23 +480,30 @@ struct CmdInfo { std::string name; std::string desc; };
 using CmdGroup = std::pair<std::string, std::vector<CmdInfo>>;
 const std::vector<CmdGroup> &command_groups() {
     static const std::vector<CmdGroup> groups = {
-        {"Available commands", {{"new", "Create an application"}, {"serve", "Build and serve with automatic reload"},
+        {"Available commands", {{"about", "Display application information"}, {"new", "Create an application"},
+                                {"serve", "Build and serve with automatic reload"},
                                 {"tinker", "Interactive application shell"}, {"env", "Display the current environment"},
                                 {"inspire", "Display an inspiring quote"}}},
-        {"make", {{"make:channel", "Create a broadcast channel"}, {"make:command", "Create a console command"},
-                  {"make:controller", "Create an HTTP controller"}, {"make:event", "Create an event class"},
-                  {"make:exception", "Create an exception class"}, {"make:factory", "Create a model factory"},
+        {"make", {{"make:cast", "Create a custom cast"}, {"make:channel", "Create a broadcast channel"},
+                  {"make:class", "Create a new class"}, {"make:command", "Create a console command"},
+                  {"make:controller", "Create an HTTP controller"}, {"make:enum", "Create an enum class"},
+                  {"make:event", "Create an event class"}, {"make:exception", "Create an exception class"},
+                  {"make:factory", "Create a model factory"}, {"make:interface", "Create an interface"},
                   {"make:job", "Create a queued job"}, {"make:listener", "Create an event listener"},
                   {"make:mail", "Create a mailable class"}, {"make:middleware", "Create a middleware"},
                   {"make:migration", "Create a database migration"}, {"make:model", "Create an Eloquent model"},
-                  {"make:notification", "Create a notification"}, {"make:policy", "Create an authorization policy"},
-                  {"make:provider", "Create a service provider"}, {"make:request", "Create a form request"},
-                  {"make:resource", "Create an API resource"}, {"make:rule", "Create a validation rule"},
-                  {"make:seeder", "Create a database seeder"}, {"make:test", "Create a test file"}}},
+                  {"make:notification", "Create a notification"}, {"make:observer", "Create a model observer"},
+                  {"make:policy", "Create an authorization policy"}, {"make:provider", "Create a service provider"},
+                  {"make:request", "Create a form request"}, {"make:resource", "Create an API resource"},
+                  {"make:rule", "Create a validation rule"}, {"make:scope", "Create a query scope"},
+                  {"make:seeder", "Create a database seeder"}, {"make:test", "Create a test file"},
+                  {"make:view", "Create a Blade view template"}}},
         {"db", {{"migrate", "Run pending database migrations"}, {"migrate:fresh", "Drop all tables and re-migrate"},
+                {"migrate:refresh", "Roll back and re-run all migrations"},
                 {"migrate:reset", "Roll back all database migrations"}, {"migrate:rollback", "Roll back the last migration batch"},
                 {"migrate:status", "Show migration status"}, {"db:seed", "Seed the database with records"},
-                {"db:wipe", "Drop all tables, views, and types"}}},
+                {"db:show", "Display database information"}, {"db:table", "Display table information"},
+                {"db:wipe", "Drop all tables, views, and types"}, {"model:show", "Show information about a model"}}},
         {"cache & config", {{"cache:clear", "Flush the application cache"}, {"config:cache", "Serialize configuration"},
                     {"config:clear", "Remove the configuration cache"}, {"optimize", "Cache framework resources"},
                     {"optimize:clear", "Remove all optimization caches"}, {"view:clear", "Clear compiled views"}}},
@@ -507,8 +514,13 @@ const std::vector<CmdGroup> &command_groups() {
                        {"install:broadcasting", "Install broadcasting and Reverb"}}},
         {"security", {{"key:generate", "Set the application encryption key"}}},
         {"operations", {{"down", "Put the application into maintenance mode"}, {"up", "Bring the application out of maintenance mode"},
-                        {"queue:work", "Process jobs on a queue"}, {"schedule:run", "Run scheduled commands"},
-                        {"storage:link", "Create public/storage symlink"}}},
+                        {"queue:clear", "Delete all jobs from the queue"}, {"queue:failed", "List failed queue jobs"},
+                        {"queue:restart", "Restart queue worker daemons"}, {"queue:retry", "Retry a failed queue job"},
+                        {"queue:work", "Process jobs on a queue"},
+                        {"schedule:list", "List all scheduled tasks"}, {"schedule:run", "Run scheduled commands"},
+                        {"schedule:test", "Run a scheduled task"}, {"schedule:work", "Start the schedule worker"},
+                        {"storage:link", "Create public/storage symlink"}, {"vendor:publish", "Publish vendor package assets"},
+                        {"event:list", "List application events"}}},
     };
     return groups;
 }
@@ -717,6 +729,43 @@ int main(int argc, char **argv) {
     auto *make_resource_cmd =
         cli.add_subcommand("make-resource", "Create an API resource")->alias("make:resource");
     make_resource_cmd->add_option("name", resource_name)->required();
+    // --- make:observer ---
+    std::string observer_name;
+    auto *make_observer_cmd =
+        cli.add_subcommand("make-observer", "Create a model observer")->alias("make:observer");
+    make_observer_cmd->add_option("name", observer_name)->required();
+    // --- make:scope ---
+    std::string scope_name;
+    auto *make_scope_cmd =
+        cli.add_subcommand("make-scope", "Create a query scope")->alias("make:scope");
+    make_scope_cmd->add_option("name", scope_name)->required();
+    // --- make:cast ---
+    std::string cast_name;
+    auto *make_cast_cmd =
+        cli.add_subcommand("make-cast", "Create a custom cast")->alias("make:cast");
+    make_cast_cmd->add_option("name", cast_name)->required();
+    // --- make:class ---
+    std::string class_name;
+    auto *make_class_cmd =
+        cli.add_subcommand("make-class", "Create a new class")->alias("make:class");
+    make_class_cmd->add_option("name", class_name)->required();
+    // --- make:enum ---
+    std::string enum_name;
+    auto *make_enum_cmd =
+        cli.add_subcommand("make-enum", "Create an enum class")->alias("make:enum");
+    make_enum_cmd->add_option("name", enum_name)->required();
+    // --- make:interface ---
+    std::string interface_name;
+    auto *make_interface_cmd =
+        cli.add_subcommand("make-interface", "Create an interface (abstract class)")->alias("make:interface");
+    make_interface_cmd->add_option("name", interface_name)->required();
+    // --- make:view ---
+    std::string view_name;
+    auto *make_view_cmd =
+        cli.add_subcommand("make-view", "Create a Blade view template")->alias("make:view");
+    make_view_cmd->add_option("name", view_name)->required();
+    // --- about ---
+    auto *about_cmd = cli.add_subcommand("about", "Display basic information about the application");
     // --- key:generate ---
     auto *key_generate_cmd =
         cli.add_subcommand("key-generate", "Set the application encryption key")->alias("key:generate");
@@ -751,6 +800,51 @@ int main(int argc, char **argv) {
     // --- view:clear ---
     auto *view_clear_cmd =
         cli.add_subcommand("view-clear", "Clear all compiled view files")->alias("view:clear");
+    // --- queue:failed ---
+    auto *queue_failed_cmd =
+        cli.add_subcommand("queue-failed", "List all failed queue jobs")->alias("queue:failed");
+    // --- queue:retry ---
+    std::string retry_id;
+    auto *queue_retry_cmd =
+        cli.add_subcommand("queue-retry", "Retry a failed queue job")->alias("queue:retry");
+    queue_retry_cmd->add_option("id", retry_id, "Job ID or 'all'")->required();
+    // --- queue:restart ---
+    auto *queue_restart_cmd =
+        cli.add_subcommand("queue-restart", "Restart queue worker daemons")->alias("queue:restart");
+    // --- queue:clear ---
+    auto *queue_clear_cmd =
+        cli.add_subcommand("queue-clear", "Delete all jobs from the queue")->alias("queue:clear");
+    // --- schedule:list ---
+    auto *schedule_list_cmd =
+        cli.add_subcommand("schedule-list", "List all scheduled tasks")->alias("schedule:list");
+    // --- schedule:work ---
+    auto *schedule_work_cmd =
+        cli.add_subcommand("schedule-work", "Start the schedule worker")->alias("schedule:work");
+    // --- schedule:test ---
+    auto *schedule_test_cmd =
+        cli.add_subcommand("schedule-test", "Run a scheduled task")->alias("schedule:test");
+    // --- migrate:refresh ---
+    auto *migrate_refresh_cmd =
+        cli.add_subcommand("migrate-refresh", "Roll back and re-run all migrations")->alias("migrate:refresh");
+    // --- model:show ---
+    std::string model_show_name;
+    auto *model_show_cmd =
+        cli.add_subcommand("model-show", "Show information about a model")->alias("model:show");
+    model_show_cmd->add_option("model", model_show_name)->required();
+    // --- event:list ---
+    auto *event_list_cmd =
+        cli.add_subcommand("event-list", "List application events and listeners")->alias("event:list");
+    // --- db:show ---
+    auto *db_show_cmd =
+        cli.add_subcommand("db-show", "Display information about the database")->alias("db:show");
+    // --- db:table ---
+    std::string db_table_name;
+    auto *db_table_cmd =
+        cli.add_subcommand("db-table", "Display information about a database table")->alias("db:table");
+    db_table_cmd->add_option("table", db_table_name)->required();
+    // --- vendor:publish ---
+    auto *vendor_publish_cmd =
+        cli.add_subcommand("vendor-publish", "Publish vendor package assets")->alias("vendor:publish");
     // --- list (with optional filter, e.g. "caramel list make") ---
     std::string install_pkg_name;
     auto *install_cmd = cli.add_subcommand("install", "Install a package");
@@ -862,6 +956,29 @@ int main(int argc, char **argv) {
             caramel::console::make_request(options.root, request_name);
         if (*make_resource_cmd)
             caramel::console::make_resource(options.root, resource_name);
+        if (*make_observer_cmd)
+            caramel::console::make_observer(options.root, observer_name);
+        if (*make_scope_cmd)
+            caramel::console::make_scope(options.root, scope_name);
+        if (*make_cast_cmd)
+            caramel::console::make_cast(options.root, cast_name);
+        if (*make_class_cmd)
+            caramel::console::make_class(options.root, class_name);
+        if (*make_enum_cmd)
+            caramel::console::make_enum(options.root, enum_name);
+        if (*make_interface_cmd)
+            caramel::console::make_interface(options.root, interface_name);
+        if (*make_view_cmd)
+            caramel::console::make_view(options.root, view_name);
+        if (*about_cmd) {
+            std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Caramel Framework\n\n"
+                      << "  Version .............. 1.0.0\n"
+                      << "  C++ Standard ......... C++23\n"
+                      << "  Environment .......... " << (std::getenv("APP_ENV") ? std::getenv("APP_ENV") : "production") << "\n"
+                      << "  Debug Mode ........... " << (std::getenv("APP_DEBUG") ? std::getenv("APP_DEBUG") : "false") << "\n"
+                      << "  Root Path ............ " << options.root.string() << "\n\n";
+            return 0;
+        }
         if (*key_generate_cmd) {
             // Generate 32 random bytes and base64-encode for APP_KEY.
             std::random_device rd;
@@ -1010,6 +1127,32 @@ int main(int argc, char **argv) {
             return caramel::console::app_command(options.root, "db:seed");
         if (*tinker_cmd)
             return caramel::console::app_interactive(options.root, "tinker");
+        if (*queue_failed_cmd)
+            return caramel::console::app_command(options.root, "queue:failed");
+        if (*queue_retry_cmd)
+            return caramel::console::app_command(options.root, "queue:retry " + retry_id);
+        if (*queue_restart_cmd)
+            return caramel::console::app_command(options.root, "queue:restart");
+        if (*queue_clear_cmd)
+            return caramel::console::app_command(options.root, "queue:clear");
+        if (*schedule_list_cmd)
+            return caramel::console::app_command(options.root, "schedule:list");
+        if (*schedule_work_cmd)
+            return caramel::console::app_command(options.root, "schedule:work");
+        if (*schedule_test_cmd)
+            return caramel::console::app_command(options.root, "schedule:test");
+        if (*migrate_refresh_cmd)
+            return caramel::console::app_command(options.root, "migrate:refresh");
+        if (*model_show_cmd)
+            return caramel::console::app_command(options.root, "model:show " + model_show_name);
+        if (*event_list_cmd)
+            return caramel::console::app_command(options.root, "event:list");
+        if (*db_show_cmd)
+            return caramel::console::app_command(options.root, "db:show");
+        if (*db_table_cmd)
+            return caramel::console::app_command(options.root, "db:table " + db_table_name);
+        if (*vendor_publish_cmd)
+            return caramel::console::app_command(options.root, "vendor:publish");
         if (*install_cmd)
             return run_install(options.root, install_pkg_name);
         if (*remove_cmd)
