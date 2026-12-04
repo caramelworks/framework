@@ -145,10 +145,8 @@ static void test_observer_creating_created() {
     Connection conn = make_conn();
     Post p; p.set_title("Observer Post");
 
-    // Manually fire hooks (in a real integration they'd be fired by save())
-    ObserverBus<Post>::fire_creating(p);
+    // save() now fires creating/created automatically
     p.save(conn);
-    ObserverBus<Post>::fire_created(p);
 
     require(creating_count == 1,             "creating hook fired once");
     require(last_title == "Observer Post",   "creating hook received model");
@@ -195,11 +193,9 @@ static void test_observer_updating_updated() {
     ObserverBus<Post>::on_updated ([&](Post &) { ++updated;  });
 
     Connection conn = make_conn();
-    Post p; p.set_title("original"); p.save(conn);
+    Post p; p.set_title("original"); p.save(conn); // insert, no updating/updated
     p.set_title("modified");
-    ObserverBus<Post>::fire_updating(p);
-    p.save(conn);
-    ObserverBus<Post>::fire_updated(p);
+    p.save(conn); // update — fires updating/updated automatically
     require(updating == 1, "updating hook fired");
     require(updated  == 1, "updated hook fired");
 
@@ -215,9 +211,7 @@ static void test_observer_deleting_deleted() {
 
     Connection conn = make_conn();
     Post p; p.set_title("to delete"); p.save(conn);
-    ObserverBus<Post>::fire_deleting(p);
-    p.delete_(conn);
-    ObserverBus<Post>::fire_deleted(p);
+    p.delete_(conn); // fires deleting/deleted automatically
     require(deleting == 1, "deleting hook fired");
     require(deleted  == 1, "deleted hook fired");
 
