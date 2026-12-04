@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <uv.h>
@@ -107,15 +108,18 @@ const std::vector<CmdGroup> &command_groups() {
                   {"make:migration", "Create a database migration"}, {"make:model", "Create an Eloquent model"},
                   {"make:notification", "Create a notification"}, {"make:policy", "Create an authorization policy"},
                   {"make:provider", "Create a service provider"}, {"make:request", "Create a form request"},
-                  {"make:rule", "Create a validation rule"}, {"make:seeder", "Create a database seeder"},
-                  {"make:test", "Create a test file"}}},
+                  {"make:resource", "Create an API resource"}, {"make:rule", "Create a validation rule"},
+                  {"make:seeder", "Create a database seeder"}, {"make:test", "Create a test file"}}},
         {"db", {{"migrate", "Run pending database migrations"}, {"migrate:fresh", "Drop all tables and re-migrate"},
-                {"migrate:rollback", "Roll back the last migration batch"}, {"migrate:status", "Show migration status"},
-                {"db:seed", "Seed the database with records"}}},
+                {"migrate:reset", "Roll back all database migrations"}, {"migrate:rollback", "Roll back the last migration batch"},
+                {"migrate:status", "Show migration status"}, {"db:seed", "Seed the database with records"},
+                {"db:wipe", "Drop all tables, views, and types"}}},
         {"cache & config", {{"cache:clear", "Flush the application cache"}, {"config:cache", "Serialize configuration"},
                     {"config:clear", "Remove the configuration cache"}, {"optimize", "Cache framework resources"},
                     {"optimize:clear", "Remove all optimization caches"}, {"view:clear", "Clear compiled views"}}},
-        {"route & test", {{"route:list", "List application routes"}, {"test", "Build and run application tests"}}},
+        {"route & test", {{"route:cache", "Create a route cache file"}, {"route:clear", "Remove the route cache file"},
+                        {"route:list", "List application routes"}, {"test", "Build and run application tests"}}},
+        {"security", {{"key:generate", "Set the application encryption key"}}},
         {"operations", {{"down", "Put the application into maintenance mode"}, {"up", "Bring the application out of maintenance mode"},
                         {"queue:work", "Process jobs on a queue"}, {"schedule:run", "Run scheduled commands"},
                         {"storage:link", "Create public/storage symlink"}}},
@@ -322,6 +326,26 @@ int main(int argc, char **argv) {
     auto *make_request_cmd =
         cli.add_subcommand("make-request", "Create a form request")->alias("make:request");
     make_request_cmd->add_option("name", request_name)->required();
+    // --- make:resource ---
+    std::string resource_name;
+    auto *make_resource_cmd =
+        cli.add_subcommand("make-resource", "Create an API resource")->alias("make:resource");
+    make_resource_cmd->add_option("name", resource_name)->required();
+    // --- key:generate ---
+    auto *key_generate_cmd =
+        cli.add_subcommand("key-generate", "Set the application encryption key")->alias("key:generate");
+    // --- db:wipe ---
+    auto *db_wipe_cmd =
+        cli.add_subcommand("db-wipe", "Drop all tables, views, and types")->alias("db:wipe");
+    // --- migrate:reset ---
+    auto *migrate_reset_cmd =
+        cli.add_subcommand("migrate-reset", "Roll back all database migrations")->alias("migrate:reset");
+    // --- route:cache ---
+    auto *route_cache_cmd =
+        cli.add_subcommand("route-cache", "Create a route cache file")->alias("route:cache");
+    // --- route:clear ---
+    auto *route_clear_cmd =
+        cli.add_subcommand("route-clear", "Remove the route cache file")->alias("route:clear");
     // --- env ---
     auto *env_cmd = cli.add_subcommand("env", "Display the current environment");
     // --- inspire ---
@@ -441,6 +465,76 @@ int main(int argc, char **argv) {
             caramel::console::make_factory(options.root, factory_name);
         if (*make_request_cmd)
             caramel::console::make_request(options.root, request_name);
+        if (*make_resource_cmd)
+            caramel::console::make_resource(options.root, resource_name);
+        if (*key_generate_cmd) {
+            // Generate 32 random bytes and base64-encode for APP_KEY.
+            std::random_device rd;
+            std::mt19937 gen(rd());
+            std::uniform_int_distribution<int> dist(0, 255);
+            unsigned char key[32];
+            for (auto &b : key) b = static_cast<unsigned char>(dist(gen));
+            static const char b64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            std::string encoded;
+            int i = 0;
+            for (; i + 2 < 32; i += 3) {
+                int n = (key[i] << 16) | (key[i+1] << 8) | key[i+2];
+                encoded += b64[(n >> 18) & 63];
+                encoded += b64[(n >> 12) & 63];
+                encoded += b64[(n >> 6) & 63];
+                encoded += b64[n & 63];
+            }
+            if (i + 1 == 32) {  // 1 remaining byte
+                int n = key[i] << 16;
+                encoded += b64[(n >> 18) & 63];
+                encoded += b64[(n >> 12) & 63];
+                encoded += "==";
+            } else if (i + 2 == 32) {  // 2 remaining bytes
+                int n = (key[i] << 16) | (key[i+1] << 8);
+                encoded += b64[(n >> 18) & 63];
+                encoded += b64[(n >> 12) & 63];
+                encoded += b64[(n >> 6) & 63];
+                encoded += '=';
+            }
+            const std::string new_key = "base64:" + encoded;
+            const auto env_path = options.root / ".env";
+            std::string contents;
+            if (fs::is_regular_file(env_path)) {
+                std::ifstream f(env_path);
+                contents.assign(std::istreambuf_iterator<char>(f), {});
+            }
+            const std::string marker = "APP_KEY=";
+            auto pos = contents.find(marker);
+            if (pos != std::string::npos) {
+                auto eol = contents.find('\n', pos);
+                contents.replace(pos, (eol == std::string::npos ? contents.size() : eol) - pos,
+                                 marker + new_key);
+            } else {
+                if (!contents.empty() && contents.back() != '\n') contents += '\n';
+                contents += marker + new_key + '\n';
+            }
+            std::ofstream out(env_path);
+            out.exceptions(std::ios::badbit | std::ios::failbit);
+            out << contents;
+            std::cout << '\n' << caramel::term::bg_green("  INFO  ")
+                      << " Application key set successfully.\n";
+            return 0;
+        }
+        if (*db_wipe_cmd)
+            return caramel::console::app_command(options.root, "db:wipe");
+        if (*migrate_reset_cmd)
+            return caramel::console::app_command(options.root, "migrate:reset");
+        if (*route_cache_cmd)
+            return caramel::console::app_command(options.root, "route:cache");
+        if (*route_clear_cmd) {
+            const auto cache_file = options.root / "bootstrap" / "cache" / "routes.json";
+            std::error_code ec;
+            if (fs::remove(cache_file, ec))
+                std::cout << '\n' << caramel::term::bg_green("  INFO  ") << " Route cache cleared.\n";
+            else
+                std::cout << '\n' << caramel::term::bg_yellow("  WARN  ") << " No route cache to clear.\n";
+            return 0;
+        }
         if (*env_cmd) {
             const char *env = std::getenv("APP_ENV");
             std::cout << '\n' << caramel::term::bg_green("  INFO  ")

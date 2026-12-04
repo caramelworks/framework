@@ -21,4 +21,5 @@ void make_exception(const std::filesystem::path &root, const std::string &name);
 void make_channel(const std::filesystem::path &root, const std::string &name);
 void make_factory(const std::filesystem::path &root, const std::string &name);
 void make_request(const std::filesystem::path &root, const std::string &name);
+void make_resource(const std::filesystem::path &root, const std::string &name);
 } // namespace caramel::console

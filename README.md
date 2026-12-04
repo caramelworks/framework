@@ -6,12 +6,11 @@ Requires CMake 3.24+, a C++23 compiler, threads and Python 3 for integration tes
 Dependencies are fetched from pinned official sources by CMake.
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
-cmake --install build --prefix "$PWD/build/install"
-build/install/bin/caramel new ../sandbox/blog
-build/install/bin/caramel --app ../sandbox/blog serve
+cmake . -DBUILD_TESTING=ON
+cmake --build . --parallel
+ctest --test-dir . --output-on-failure
+./caramel new ../sandbox/blog
+./caramel --app ../sandbox/blog serve
 ```
 
 Edit `routes/web.cpp` to register literal GET routes returning `caramel::Response`.

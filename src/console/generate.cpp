@@ -614,4 +614,25 @@ void make_request(const std::filesystem::path &root, const std::string &name) {
         "};\n");
 }
 
+void make_resource(const std::filesystem::path &root, const std::string &name) {
+    make_stub(root, name, "app/Http/Resources", "Resource",
+        "#pragma once\n"
+        "#include <caramel/http.hpp>\n"
+        "#include <string>\n\n"
+        "class " + name + " {\n"
+        "  public:\n"
+        "    static caramel::Response make(const caramel::db::Value &model) {\n"
+        "        // Transform the model into a JSON resource.\n"
+        "        (void)model;\n"
+        "        return caramel::Response::json(R\"({\"id\":1})\");\n"
+        "    }\n"
+        "\n"
+        "    static caramel::Response collection(const std::vector<caramel::db::Value> &models) {\n"
+        "        // Transform a collection of models.\n"
+        "        (void)models;\n"
+        "        return caramel::Response::json(\"[]\");\n"
+        "    }\n"
+        "};\n");
+}
+
 } // namespace caramel::console
