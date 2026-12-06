@@ -194,19 +194,19 @@ public:
         dirty_ = false;
     }
 
-    bool is_dirty() const noexcept { return dirty_; }
+    bool isDirty() const noexcept { return dirty_; }
 
     // ---- regenerate session ID --------------------------------------------
     std::string regenerate(bool destroy_old = false) {
         std::string old_id = id_;
-        id_ = generate_id();
+        id_ = generateId();
         if (destroy_old) driver_.destroy(old_id);
         dirty_ = true;
         return id_;
     }
 
     // ---- static ID generator (40 lowercase hex chars = 160 bits) ----------
-    static std::string generate_id() {
+    static std::string generateId() {
         uint8_t buf[20];
         bool ok = false;
 #if __has_include(<openssl/rand.h>)

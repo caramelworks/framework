@@ -4,7 +4,7 @@
 //   Model::replicate()
 //   Model::only() / except()
 //   Model::increment() / decrement()
-//   Model::is_dirty() / is_clean()
+//   Model::isDirty() / isClean()
 //   Route::any() / Route::match()
 
 #include <caramel/database/model.hpp>
@@ -58,32 +58,32 @@ static Widget make_widget(Connection &conn,
 }
 
 // ---------------------------------------------------------------------------
-// Tests: is_dirty / is_clean
+// Tests: isDirty / isClean
 // ---------------------------------------------------------------------------
 static void test_dirty_clean() {
-    std::cout << "--- is_dirty / is_clean ---\n";
+    std::cout << "--- isDirty / isClean ---\n";
 
     Connection conn = make_conn();
     Widget w = make_widget(conn, "Gear", 10, 500);
 
     // After save, model is clean
-    require(!w.is_dirty(),         "clean after save: is_dirty() == false");
-    require( w.is_clean(),         "clean after save: is_clean() == true");
-    require( w.is_clean("stock"),  "clean col 'stock' after save");
+    require(!w.isDirty(),         "clean after save: isDirty() == false");
+    require( w.isClean(),         "clean after save: isClean() == true");
+    require( w.isClean("stock"),  "clean col 'stock' after save");
 
     // fill() marks dirty
     w.fill("stock", Value{int64_t{20}});
-    require( w.is_dirty(),         "dirty after fill");
-    require( w.is_dirty("stock"),  "stock dirty after fill");
-    require(!w.is_dirty("price"),  "price still clean");
-    require(!w.is_clean(),         "is_clean() == false when dirty");
-    require(!w.is_clean("stock"),  "is_clean(stock) == false when dirty");
-    require( w.is_clean("price"),  "is_clean(price) == true (untouched)");
+    require( w.isDirty(),         "dirty after fill");
+    require( w.isDirty("stock"),  "stock dirty after fill");
+    require(!w.isDirty("price"),  "price still clean");
+    require(!w.isClean(),         "isClean() == false when dirty");
+    require(!w.isClean("stock"),  "isClean(stock) == false when dirty");
+    require( w.isClean("price"),  "isClean(price) == true (untouched)");
 
     // save() clears dirty
     w.save(conn);
-    require(!w.is_dirty(), "clean again after save");
-    require( w.is_clean(), "is_clean() after save");
+    require(!w.isDirty(), "clean again after save");
+    require( w.isClean(), "isClean() after save");
 }
 
 // ---------------------------------------------------------------------------
@@ -172,7 +172,7 @@ static void test_increment_decrement() {
     require(fresh->stock() == 12,  "increment/decrement: DB value == 12");
 
     // increment does not mark dirty
-    require(!w.is_dirty(), "increment: model stays clean after increment");
+    require(!w.isDirty(), "increment: model stays clean after increment");
 }
 
 // ---------------------------------------------------------------------------

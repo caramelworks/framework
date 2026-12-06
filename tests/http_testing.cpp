@@ -78,7 +78,7 @@ static void test_query_string() {
     std::cout << "--- TestRouter query string ---\n";
     TestRouter router;
     router.get("/search", [](const Request &req) {
-        return Response::text(req.query_param("q"));
+        return Response::text(req.queryParam("q"));
     });
     auto r = router.get("/search?q=cats");
     r.assert_ok().assert_see("cats");

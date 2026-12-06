@@ -122,17 +122,17 @@ int main() {
             require(filtered_cnt == 2, "qb count filtered"); // Alice=9.5, Charlie=8.0
         }
 
-        // --- QueryBuilder: order_by / limit / offset ---
+        // --- QueryBuilder: orderBy / limit / offset ---
         {
             auto rows = caramel::db::table(conn, "users")
-                            .order_by("score", false) // DESC
+                            .orderBy("score", false) // DESC
                             .limit(2)
                             .get();
             require(rows.size() == 2, "qb limit");
             require(rows[0].text("name") == "Alice", "qb order desc first");
 
             auto skipped = caramel::db::table(conn, "users")
-                               .order_by("id")
+                               .orderBy("id")
                                .limit(2)
                                .offset(2)
                                .get();
@@ -143,7 +143,7 @@ int main() {
         // --- QueryBuilder: first ---
         {
             auto row = caramel::db::table(conn, "users")
-                           .order_by("score", false)
+                           .orderBy("score", false)
                            .first();
             require(row.has_value(), "qb first has value");
             require(row->text("name") == "Alice", "qb first name");

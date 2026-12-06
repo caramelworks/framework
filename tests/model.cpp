@@ -86,7 +86,7 @@ static void test_insert_and_id() {
     u.save(conn);
     require(u.exists(), "exists() after save");
     require(u.id() == 1, "id() == 1 after first insert");
-    require(!u.is_dirty(), "not dirty after save");
+    require(!u.isDirty(), "not dirty after save");
 }
 
 static void test_find() {
@@ -125,12 +125,12 @@ static void test_dirty_tracking() {
     u.set_name("Alice");
     u.set_email("alice@x.com");
     u.save(conn);
-    require(!u.is_dirty(), "clean after insert");
+    require(!u.isDirty(), "clean after insert");
 
     u.set_name("Alicia");
-    require(u.is_dirty(), "dirty after fill");
-    require(u.is_dirty("name"), "name is dirty");
-    require(!u.is_dirty("email"), "email is not dirty");
+    require(u.isDirty(), "dirty after fill");
+    require(u.isDirty("name"), "name is dirty");
+    require(!u.isDirty("email"), "email is not dirty");
 }
 
 static void test_update() {
@@ -197,9 +197,9 @@ static void test_query_builder_on_model() {
     require(adults.size() == 1, "where age=25 returns 1");
     require(adults[0].name() == "Carol", "where age=25 is Carol");
 
-    auto ordered = User::query(conn).order_by("age", true).get();
-    require(ordered[0].age() == 20, "order_by ASC first is Alice(20)");
-    require(ordered[2].age() == 30, "order_by ASC last is Bob(30)");
+    auto ordered = User::query(conn).orderBy("age", true).get();
+    require(ordered[0].age() == 20, "orderBy ASC first is Alice(20)");
+    require(ordered[2].age() == 30, "orderBy ASC last is Bob(30)");
 
     int64_t cnt = User::query(conn).count();
     require(cnt == 3, "count() == 3");

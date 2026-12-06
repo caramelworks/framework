@@ -49,7 +49,7 @@ public:
         auto *self = static_cast<Derived *>(this);
         if (!self->exists())
             throw std::logic_error("SoftDeletes::soft_delete: model not persisted");
-        auto now_str = CarbonTime::now().to_iso8601();
+        auto now_str = CarbonTime::now().toIso8601();
         self->fill("deleted_at", Value{now_str});
         self->save(conn);
     }
@@ -109,8 +109,8 @@ public:
     ScopedModelBuilder &where(const std::string &col, const Value &val) {
         builder_.where(col, val); return *this;
     }
-    ScopedModelBuilder &order_by(const std::string &col, bool asc = true) {
-        builder_.order_by(col, asc); return *this;
+    ScopedModelBuilder &orderBy(const std::string &col, bool asc = true) {
+        builder_.orderBy(col, asc); return *this;
     }
     ScopedModelBuilder &limit(int64_t n)  { builder_.limit(n);  return *this; }
     ScopedModelBuilder &offset(int64_t n) { builder_.offset(n); return *this; }

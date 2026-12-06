@@ -222,7 +222,7 @@ class Collection {
 
     // Group by a key function; returns unordered_map<K, Collection<T>>.
     template <class Fn>
-    auto group_by(Fn key_fn) const
+    auto groupBy(Fn key_fn) const
         -> std::unordered_map<decltype(key_fn(std::declval<const T &>())), Collection<T>> {
         using K = decltype(key_fn(std::declval<const T &>()));
         std::unordered_map<K, std::vector<T>> groups;
@@ -288,7 +288,7 @@ class Collection {
 
     // Build an unordered_map<K, T> indexed by key_fn; last value wins on duplicate keys.
     template <class Fn>
-    auto key_by(Fn key_fn) const
+    auto keyBy(Fn key_fn) const
         -> std::unordered_map<decltype(key_fn(std::declval<const T &>())), T> {
         using K = decltype(key_fn(std::declval<const T &>()));
         std::unordered_map<K, T> result;
@@ -299,7 +299,7 @@ class Collection {
 
     // Count occurrences by key; returns unordered_map<K, std::size_t>.
     template <class Fn>
-    auto count_by(Fn key_fn) const
+    auto countBy(Fn key_fn) const
         -> std::unordered_map<decltype(key_fn(std::declval<const T &>())), std::size_t> {
         using K = decltype(key_fn(std::declval<const T &>()));
         std::unordered_map<K, std::size_t> result;
@@ -312,7 +312,7 @@ class Collection {
 
     // Apply fn to each element; fn returns a Collection.  Concatenate results.
     template <class Fn>
-    auto flat_map(Fn fn) const
+    auto flatMap(Fn fn) const
         -> Collection<typename decltype(fn(std::declval<const T &>()))::value_type> {
         using U = typename decltype(fn(std::declval<const T &>()))::value_type;
         std::vector<U> result;
@@ -422,7 +422,7 @@ class Collection {
 
     // ---- Additional Laravel Collection methods -----------------------------
 
-    // Flatten one level (alias for flat_map identity when T is a collection).
+    // Flatten one level (alias for flatMap identity when T is a collection).
     // For non-collection T, this is a no-op returning a copy.
     Collection flatten() const { return *this; }
 
@@ -460,7 +460,7 @@ class Collection {
 
     // Cross join: produce all combinations with another collection.
     template <class U>
-    Collection<std::pair<T, U>> cross_join(const Collection<U> &other) const {
+    Collection<std::pair<T, U>> crossJoin(const Collection<U> &other) const {
         std::vector<std::pair<T, U>> result;
         result.reserve(items_.size() * other.count());
         for (const auto &a : items_)
@@ -471,7 +471,7 @@ class Collection {
 
     // Map with index: fn(item, index).
     template <class Fn>
-    auto map_with_keys(Fn fn) const -> Collection<decltype(fn(std::declval<const T &>(), std::size_t{}))> {
+    auto mapWithKeys(Fn fn) const -> Collection<decltype(fn(std::declval<const T &>(), std::size_t{}))> {
         using U = decltype(fn(std::declval<const T &>(), std::size_t{}));
         std::vector<U> result;
         result.reserve(items_.size());
@@ -482,7 +482,7 @@ class Collection {
 
     // Take while predicate is true.
     template <class Fn>
-    Collection take_while(Fn fn) const {
+    Collection takeWhile(Fn fn) const {
         std::vector<T> result;
         for (const auto &item : items_) {
             if (!fn(item)) break;
@@ -493,7 +493,7 @@ class Collection {
 
     // Skip while predicate is true.
     template <class Fn>
-    Collection skip_while(Fn fn) const {
+    Collection skipWhile(Fn fn) const {
         std::vector<T> result;
         bool skipping = true;
         for (const auto &item : items_) {
@@ -505,7 +505,7 @@ class Collection {
     }
 
     // Take last n elements.
-    Collection take_last(std::size_t n) const {
+    Collection takeLast(std::size_t n) const {
         if (n >= items_.size()) return *this;
         return Collection(std::vector<T>(items_.end() - static_cast<std::ptrdiff_t>(n), items_.end()));
     }
@@ -587,8 +587,8 @@ class Collection {
     Collection values() const { return *this; }
 
     // isEmpty / isNotEmpty convenience.
-    bool is_empty() const noexcept { return items_.empty(); }
-    bool is_not_empty() const noexcept { return !items_.empty(); }
+    bool isEmpty() const noexcept { return items_.empty(); }
+    bool isNotEmpty() const noexcept { return !items_.empty(); }
 
     // Contains with predicate.
     template <class Fn>
@@ -598,7 +598,7 @@ class Collection {
 
     // Unique by key function.
     template <class Fn>
-    Collection unique_by(Fn key_fn) const {
+    Collection uniqueBy(Fn key_fn) const {
         using K = decltype(key_fn(std::declval<const T &>()));
         std::vector<K> seen;
         std::vector<T> result;
@@ -614,7 +614,7 @@ class Collection {
 
     // Sort by key function.
     template <class Fn>
-    Collection sort_by(Fn key_fn) const {
+    Collection sortBy(Fn key_fn) const {
         std::vector<T> result = items_;
         std::sort(result.begin(), result.end(), [&](const T &a, const T &b) {
             return key_fn(a) < key_fn(b);
@@ -623,13 +623,13 @@ class Collection {
     }
 
     // Sort by descending.
-    Collection sort_desc() const {
+    Collection sortDesc() const {
         std::vector<T> result = items_;
         std::sort(result.begin(), result.end(), std::greater<T>());
         return Collection(std::move(result));
     }
     template <class Fn>
-    Collection sort_by_desc(Fn key_fn) const {
+    Collection sortByDesc(Fn key_fn) const {
         std::vector<T> result = items_;
         std::sort(result.begin(), result.end(), [&](const T &a, const T &b) {
             return key_fn(a) > key_fn(b);
@@ -659,17 +659,17 @@ class Collection {
 
     // Min/max by callback.
     template <class Fn>
-    T min_by(Fn key_fn) const {
+    T minBy(Fn key_fn) const {
         if (items_.empty())
-            throw std::runtime_error("Collection::min_by(): empty collection");
+            throw std::runtime_error("Collection::minBy(): empty collection");
         return *std::min_element(items_.begin(), items_.end(), [&](const T &a, const T &b) {
             return key_fn(a) < key_fn(b);
         });
     }
     template <class Fn>
-    T max_by(Fn key_fn) const {
+    T maxBy(Fn key_fn) const {
         if (items_.empty())
-            throw std::runtime_error("Collection::max_by(): empty collection");
+            throw std::runtime_error("Collection::maxBy(): empty collection");
         return *std::max_element(items_.begin(), items_.end(), [&](const T &a, const T &b) {
             return key_fn(a) < key_fn(b);
         });
@@ -716,7 +716,7 @@ class Collection {
 
     // Each with index.
     template <class Fn>
-    const Collection &each_with_index(Fn fn) const {
+    const Collection &eachWithIndex(Fn fn) const {
         for (std::size_t i = 0; i < items_.size(); ++i)
             fn(items_[i], i);
         return *this;
@@ -733,17 +733,17 @@ class Collection {
 
     // Where not null (using optional fields).
     template <class Fn>
-    Collection where_not_null(Fn field) const {
+    Collection whereNotNull(Fn field) const {
         return filter([&](const T &item) { return field(item).has_value(); });
     }
 
     // First or default.
-    T first_or(const T &default_val) const {
+    T firstOr(const T &default_val) const {
         return items_.empty() ? default_val : items_.front();
     }
 
     // Last or default.
-    T last_or(const T &default_val) const {
+    T lastOr(const T &default_val) const {
         return items_.empty() ? default_val : items_.back();
     }
 

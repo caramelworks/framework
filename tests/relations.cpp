@@ -82,8 +82,8 @@ static Connection make_conn() {
 // Tests
 // ---------------------------------------------------------------------------
 
-static void test_has_many() {
-    std::cout << "--- has_many ---\n";
+static void test_hasMany() {
+    std::cout << "--- hasMany ---\n";
     Connection conn = make_conn();
 
     Post p; p.set_title("My Post"); p.save(conn);
@@ -93,46 +93,46 @@ static void test_has_many() {
     // Post with no comments
     Post p2; p2.set_title("Empty"); p2.save(conn);
 
-    auto comments = rel::has_many<Comment>(conn, p, "post_id");
-    require(comments.size() == 2,            "has_many: 2 comments");
+    auto comments = rel::hasMany<Comment>(conn, p, "post_id");
+    require(comments.size() == 2,            "hasMany: 2 comments");
     require(comments[0].body() == "first" || comments[1].body() == "first",
-            "has_many: first body");
+            "hasMany: first body");
 
-    auto empty = rel::has_many<Comment>(conn, p2, "post_id");
-    require(empty.empty(), "has_many: empty for no-comment post");
+    auto empty = rel::hasMany<Comment>(conn, p2, "post_id");
+    require(empty.empty(), "hasMany: empty for no-comment post");
 }
 
-static void test_has_one() {
-    std::cout << "--- has_one ---\n";
+static void test_hasOne() {
+    std::cout << "--- hasOne ---\n";
     Connection conn = make_conn();
 
     Post p; p.set_title("Post"); p.save(conn);
     Profile prof; prof.set_bio("A bio"); prof.set_post_id(p.id()); prof.save(conn);
 
-    auto found = rel::has_one<Profile>(conn, p, "post_id");
-    require(found.has_value(),              "has_one: found");
-    require(found->bio() == "A bio",        "has_one: correct bio");
+    auto found = rel::hasOne<Profile>(conn, p, "post_id");
+    require(found.has_value(),              "hasOne: found");
+    require(found->bio() == "A bio",        "hasOne: correct bio");
 
     Post empty; empty.set_title("No profile"); empty.save(conn);
-    auto none = rel::has_one<Profile>(conn, empty, "post_id");
-    require(!none.has_value(), "has_one: nullopt for no profile");
+    auto none = rel::hasOne<Profile>(conn, empty, "post_id");
+    require(!none.has_value(), "hasOne: nullopt for no profile");
 }
 
-static void test_belongs_to() {
-    std::cout << "--- belongs_to ---\n";
+static void test_belongsTo() {
+    std::cout << "--- belongsTo ---\n";
     Connection conn = make_conn();
 
     Post p; p.set_title("Parent"); p.save(conn);
     Comment c; c.set_body("child"); c.set_post_id(p.id()); c.save(conn);
 
-    auto owner = rel::belongs_to<Post>(conn, c, "post_id");
-    require(owner.has_value(),              "belongs_to: found owner");
-    require(owner->title() == "Parent",    "belongs_to: correct title");
-    require(owner->id() == p.id(),         "belongs_to: correct id");
+    auto owner = rel::belongsTo<Post>(conn, c, "post_id");
+    require(owner.has_value(),              "belongsTo: found owner");
+    require(owner->title() == "Parent",    "belongsTo: correct title");
+    require(owner->id() == p.id(),         "belongsTo: correct id");
 }
 
-static void test_belongs_to_many() {
-    std::cout << "--- belongs_to_many ---\n";
+static void test_belongsToMany() {
+    std::cout << "--- belongsToMany ---\n";
     Connection conn = make_conn();
 
     Post p; p.set_title("Tagged Post"); p.save(conn);
@@ -144,19 +144,19 @@ static void test_belongs_to_many() {
     conn.execute("INSERT INTO post_tag(post_id, tag_id) VALUES (?, ?)", {Value{p.id()}, Value{t1.id()}});
     conn.execute("INSERT INTO post_tag(post_id, tag_id) VALUES (?, ?)", {Value{p.id()}, Value{t2.id()}});
 
-    auto tags = rel::belongs_to_many<Tag>(conn, p, "post_tag", "post_id", "tag_id");
-    require(tags.size() == 2, "belongs_to_many: 2 tags");
+    auto tags = rel::belongsToMany<Tag>(conn, p, "post_tag", "post_id", "tag_id");
+    require(tags.size() == 2, "belongsToMany: 2 tags");
     bool has_cpp = false, has_web = false;
     for (const auto &t : tags) {
         if (t.name() == "cpp") has_cpp = true;
         if (t.name() == "web") has_web = true;
     }
-    require(has_cpp, "belongs_to_many: cpp tag");
-    require(has_web, "belongs_to_many: web tag");
+    require(has_cpp, "belongsToMany: cpp tag");
+    require(has_web, "belongsToMany: web tag");
 }
 
-static void test_eager_load_has_many() {
-    std::cout << "--- eager_load_has_many (N+1 prevention) ---\n";
+static void test_eagerLoadHasMany() {
+    std::cout << "--- eagerLoadHasMany (N+1 prevention) ---\n";
     Connection conn = make_conn();
 
     Post p1; p1.set_title("P1"); p1.save(conn);
@@ -168,17 +168,17 @@ static void test_eager_load_has_many() {
     Comment c3; c3.set_body("c3"); c3.set_post_id(p2.id()); c3.save(conn);
 
     std::vector<Post> posts{p1, p2, p3};
-    auto map = rel::eager_load_has_many<Comment>(conn, posts, "post_id");
+    auto map = rel::eagerLoadHasMany<Comment>(conn, posts, "post_id");
 
-    require(map[p1.id()].size() == 2, "eager has_many: p1 has 2 comments");
-    require(map[p2.id()].size() == 1, "eager has_many: p2 has 1 comment");
-    require(map[p3.id()].empty(),     "eager has_many: p3 has 0 comments");
+    require(map[p1.id()].size() == 2, "eager hasMany: p1 has 2 comments");
+    require(map[p2.id()].size() == 1, "eager hasMany: p2 has 1 comment");
+    require(map[p3.id()].empty(),     "eager hasMany: p3 has 0 comments");
     require(map[p1.id()][0].body() == "c1" || map[p1.id()][1].body() == "c1",
-            "eager has_many: c1 body");
+            "eager hasMany: c1 body");
 }
 
-static void test_eager_load_belongs_to() {
-    std::cout << "--- eager_load_belongs_to ---\n";
+static void test_eagerLoadBelongsTo() {
+    std::cout << "--- eagerLoadBelongsTo ---\n";
     Connection conn = make_conn();
 
     Post p1; p1.set_title("Post A"); p1.save(conn);
@@ -189,11 +189,11 @@ static void test_eager_load_belongs_to() {
     Comment c3; c3.set_body("z"); c3.set_post_id(p1.id()); c3.save(conn);
 
     std::vector<Comment> comments{c1, c2, c3};
-    auto map = rel::eager_load_belongs_to<Post>(conn, comments, "post_id");
+    auto map = rel::eagerLoadBelongsTo<Post>(conn, comments, "post_id");
 
-    require(map.size() == 2, "eager belongs_to: 2 unique owners");
-    require(map[p1.id()].title() == "Post A", "eager belongs_to: p1 title");
-    require(map[p2.id()].title() == "Post B", "eager belongs_to: p2 title");
+    require(map.size() == 2, "eager belongsTo: 2 unique owners");
+    require(map[p1.id()].title() == "Post A", "eager belongsTo: p1 title");
+    require(map[p2.id()].title() == "Post B", "eager belongsTo: p2 title");
 }
 
 static void test_default_foreign_key() {
@@ -203,22 +203,22 @@ static void test_default_foreign_key() {
     Post p; p.set_title("FK test"); p.save(conn);
     Comment c; c.set_body("auto fk"); c.set_post_id(p.id()); c.save(conn);
 
-    // has_many without explicit fk → derives "posts_id" from table_name()
+    // hasMany without explicit fk → derives "posts_id" from table_name()
     // Post::table_name() returns "posts" so fk = "posts_id"
     // But our column is "post_id", so we must check the explicit-fk path works.
     // For the default path: use a model whose table name + "_id" matches the FK
     // We already test that explicit fk works; here just verify no crash with explicit fk.
-    auto cs = rel::has_many<Comment>(conn, p, "post_id");
+    auto cs = rel::hasMany<Comment>(conn, p, "post_id");
     require(cs.size() == 1, "explicit fk still works");
 }
 
 int main() {
-    test_has_many();
-    test_has_one();
-    test_belongs_to();
-    test_belongs_to_many();
-    test_eager_load_has_many();
-    test_eager_load_belongs_to();
+    test_hasMany();
+    test_hasOne();
+    test_belongsTo();
+    test_belongsToMany();
+    test_eagerLoadHasMany();
+    test_eagerLoadBelongsTo();
     test_default_foreign_key();
 
     std::cout << "\n" << passed << " passed, " << failed << " failed\n";

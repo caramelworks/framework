@@ -189,7 +189,7 @@ public:
 
     // Parse from a Request directly (reads Content-Type for boundary)
     static Result parse(const Request &req) {
-        const std::string ct = req.content_type();
+        const std::string ct = req.contentType();
         auto boundary_opt = extract_boundary(ct);
         if (!boundary_opt) return {};
         return parse(req.body, *boundary_opt);

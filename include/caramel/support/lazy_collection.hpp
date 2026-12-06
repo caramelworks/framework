@@ -127,7 +127,7 @@ public:
         });
     }
 
-    LazyCollection take_while(std::function<bool(const T &)> pred) const {
+    LazyCollection takeWhile(std::function<bool(const T &)> pred) const {
         auto gen = gen_;
         return from_generator([gen, pred, done = false]() mutable -> std::optional<T> {
             if (done) return std::nullopt;
@@ -137,7 +137,7 @@ public:
         });
     }
 
-    LazyCollection skip_while(std::function<bool(const T &)> pred) const {
+    LazyCollection skipWhile(std::function<bool(const T &)> pred) const {
         auto gen = gen_;
         return from_generator([gen, pred, skipping = true]() mutable -> std::optional<T> {
             while (skipping) {
@@ -149,9 +149,9 @@ public:
         });
     }
 
-    // flat_map — fn returns a vector<U> for each T
+    // flatMap — fn returns a vector<U> for each T
     template <typename U>
-    LazyCollection<U> flat_map(std::function<std::vector<U>(const T &)> fn) const {
+    LazyCollection<U> flatMap(std::function<std::vector<U>(const T &)> fn) const {
         auto gen = gen_;
         return LazyCollection<U>::from_generator(
             [gen, fn, buf = std::vector<U>{}, idx = std::size_t{0}]() mutable
@@ -274,7 +274,7 @@ public:
         return any([&val](const T &v){ return v == val; });
     }
 
-    bool is_empty() const { return !first().has_value(); }
+    bool isEmpty() const { return !first().has_value(); }
 
 private:
     explicit LazyCollection(Generator gen) : gen_(std::move(gen)) {}

@@ -46,25 +46,25 @@ std::string Request::header(std::string_view name, std::string default_val) cons
     auto it2 = headers.find(lower(std::string(name)));
     return it2 != headers.end() ? it2->second : default_val;
 }
-std::string Request::query_param(std::string_view name, std::string default_val) const {
+std::string Request::queryParam(std::string_view name, std::string default_val) const {
     auto it = query.find(name);
     return it != query.end() ? it->second : default_val;
 }
-bool Request::has_header(std::string_view name) const {
+bool Request::hasHeader(std::string_view name) const {
     return headers.contains(name) || headers.contains(lower(std::string(name)));
 }
-bool Request::has_query(std::string_view key) const { return query.contains(key); }
+bool Request::hasQuery(std::string_view key) const { return query.contains(key); }
 std::string Request::param(std::string_view name, std::string default_val) const {
     auto it = params.find(name);
     return it != params.end() ? it->second : default_val;
 }
-bool Request::has_param(std::string_view key) const { return params.contains(key); }
-std::string Request::content_type() const { return header("content-type"); }
-bool Request::is_json() const {
-    return content_type().find("application/json") != std::string::npos;
+bool Request::hasParam(std::string_view key) const { return params.contains(key); }
+std::string Request::contentType() const { return header("content-type"); }
+bool Request::isJson() const {
+    return contentType().find("application/json") != std::string::npos;
 }
-bool Request::is_form() const {
-    return content_type().find("application/x-www-form-urlencoded") != std::string::npos;
+bool Request::isForm() const {
+    return contentType().find("application/x-www-form-urlencoded") != std::string::npos;
 }
 
 // Percent-decode a URL-encoded string.
@@ -164,25 +164,25 @@ static std::map<std::string, std::string, std::less<>> parse_json_input(std::str
     return result;
 }
 
-std::map<std::string, std::string, std::less<>> Request::all_input() const {
-    if (is_json()) return parse_json_input(body);
-    if (is_form()) return parse_form(body);
+std::map<std::string, std::string, std::less<>> Request::allInput() const {
+    if (isJson()) return parse_json_input(body);
+    if (isForm()) return parse_form(body);
     return {};
 }
 
-std::optional<std::string> Request::input_opt(std::string_view key) const {
-    auto map = all_input();
+std::optional<std::string> Request::inputOpt(std::string_view key) const {
+    auto map = allInput();
     auto it = map.find(key);
     if (it != map.end()) return it->second;
     return std::nullopt;
 }
 
 std::string Request::input(std::string_view key, std::string default_val) const {
-    return input_opt(key).value_or(std::move(default_val));
+    return inputOpt(key).value_or(std::move(default_val));
 }
 
 bool Request::filled(std::string_view key) const {
-    auto v = input_opt(key);
+    auto v = inputOpt(key);
     return v.has_value() && !v->empty();
 }
 void Request::merge(const std::map<std::string, std::string> &values) {
@@ -193,7 +193,7 @@ void Request::merge(const std::map<std::string, std::string> &values) {
     }
 }
 void Request::mergeIfMissing(const std::map<std::string, std::string> &values) {
-    auto existing = all_input();
+    auto existing = allInput();
     for (const auto &[k, v] : values) {
         if (existing.find(k) == existing.end()) {
             if (!body.empty()) body += '&';

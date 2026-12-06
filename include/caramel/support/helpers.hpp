@@ -51,7 +51,7 @@ inline int env_int(const char *key, int default_val = 0) {
 // now() / today() — time helpers
 // ---------------------------------------------------------------------------
 inline CarbonTime now()   { return CarbonTime::now(); }
-inline CarbonTime today() { return CarbonTime::now().start_of_day(); }
+inline CarbonTime today() { return CarbonTime::now().startOfDay(); }
 
 // ---------------------------------------------------------------------------
 // dump() / dd() — debug helpers

@@ -77,25 +77,25 @@ struct Request {
     std::map<std::string, std::string, std::less<>> params;
 
     std::string header(std::string_view name, std::string default_val = "") const;
-    std::string query_param(std::string_view name, std::string default_val = "") const;
+    std::string queryParam(std::string_view name, std::string default_val = "") const;
     std::string param(std::string_view name, std::string default_val = "") const;
-    bool has_header(std::string_view name) const;
-    bool has_query(std::string_view key) const;
-    bool has_param(std::string_view key) const;
-    std::string content_type() const;
-    bool is_json() const;
-    bool is_form() const;
+    bool hasHeader(std::string_view name) const;
+    bool hasQuery(std::string_view key) const;
+    bool hasParam(std::string_view key) const;
+    std::string contentType() const;
+    bool isJson() const;
+    bool isForm() const;
 
     // Returns true when the client signals it expects a JSON response via
     // the Accept header ("application/json" or "application/*" or "*/*+json").
-    bool wants_json() const {
+    bool wantsJson() const {
         auto accept = header("accept");
         return accept.find("application/json") != std::string::npos ||
                accept.find("application/*")    != std::string::npos ||
                accept.find("+json")            != std::string::npos;
     }
     // Returns true when the request body is JSON OR the client wants JSON.
-    bool expects_json() const { return is_json() || wants_json(); }
+    bool expectsJson() const { return isJson() || wantsJson(); }
     // Returns true for XMLHttpRequest clients (jQuery, Axios without explicit Accept).
     bool ajax() const {
         return header("x-requested-with") == "XMLHttpRequest";
@@ -140,17 +140,17 @@ struct Request {
     // Retrieve a value from the request body (JSON or form-encoded).
     // Returns default_val when the key is absent.
     std::string input(std::string_view key, std::string default_val = "") const;
-    std::optional<std::string> input_opt(std::string_view key) const;
+    std::optional<std::string> inputOpt(std::string_view key) const;
     // Retrieve an integer value from the request body.
     int integer(std::string_view key, int default_val = 0) const {
-        auto v = input_opt(key);
+        auto v = inputOpt(key);
         if (!v || v->empty()) return default_val;
         try { size_t pos = 0; int r = std::stoi(*v, &pos); return pos == v->size() ? r : default_val; }
         catch (...) { return default_val; }
     }
     // Retrieve a floating-point value from the request body.
     double number(std::string_view key, double default_val = 0.0) const {
-        auto v = input_opt(key);
+        auto v = inputOpt(key);
         if (!v || v->empty()) return default_val;
         try { size_t pos = 0; double r = std::stod(*v, &pos); return pos == v->size() ? r : default_val; }
         catch (...) { return default_val; }
@@ -158,7 +158,7 @@ struct Request {
     // Retrieve a boolean value from the request body.
     // "1", "true", "on", "yes" → true; everything else → false.
     bool boolean(std::string_view key, bool default_val = false) const {
-        auto v = input_opt(key);
+        auto v = inputOpt(key);
         if (!v) return default_val;
         return *v == "1" || *v == "true" || *v == "on" || *v == "yes";
     }
@@ -166,12 +166,12 @@ struct Request {
     bool filled(std::string_view key) const;
     // All top-level key/value pairs from the body (string values only for
     // JSON objects; arrays and nested objects are skipped).
-    std::map<std::string, std::string, std::less<>> all_input() const;
+    std::map<std::string, std::string, std::less<>> allInput() const;
 
-    // Return only the specified keys from all_input().
+    // Return only the specified keys from allInput().
     std::map<std::string, std::string, std::less<>>
     only(std::initializer_list<std::string_view> keys) const {
-        auto m = all_input();
+        auto m = allInput();
         std::map<std::string, std::string, std::less<>> result;
         for (auto k : keys) {
             auto it = m.find(k);
@@ -179,10 +179,10 @@ struct Request {
         }
         return result;
     }
-    // Return all_input() minus the specified keys.
+    // Return allInput() minus the specified keys.
     std::map<std::string, std::string, std::less<>>
     except(std::initializer_list<std::string_view> keys) const {
-        auto m = all_input();
+        auto m = allInput();
         for (auto k : keys) m.erase(std::string(k));
         return m;
     }
@@ -208,7 +208,7 @@ struct Request {
     // Execute callback if key exists and is non-empty.
     template <typename F>
     const Request &whenFilled(std::string_view key, F &&callback) const {
-        auto v = input_opt(key);
+        auto v = inputOpt(key);
         if (v && !v->empty()) callback(*this);
         return *this;
     }
@@ -237,8 +237,8 @@ struct Request {
     // Returns a string input value (alias for input).
     std::string str(std::string_view key, std::string default_val = "") const { return input(key, default_val); }
     // Returns a float value from input.
-    float float_(std::string_view key, float default_val = 0.0f) const {
-        auto v = input_opt(key);
+    float floatVal(std::string_view key, float default_val = 0.0f) const {
+        auto v = inputOpt(key);
         if (!v || v->empty()) return default_val;
         try { size_t pos = 0; float r = std::stof(*v, &pos); return pos == v->size() ? r : default_val; }
         catch (...) { return default_val; }
@@ -247,7 +247,7 @@ struct Request {
     std::vector<std::string> array(std::string_view key) const {
         std::vector<std::string> result;
         // Try JSON parsing
-        if (is_json()) {
+        if (isJson()) {
             auto val = json::parse(body);
             if (val.is_object()) {
                 auto it = val.as_object().find(std::string(key));
@@ -264,7 +264,7 @@ struct Request {
     // Returns all input keys.
     std::vector<std::string> keys() const {
         std::vector<std::string> result;
-        for (const auto &[k, v] : all_input()) result.push_back(k);
+        for (const auto &[k, v] : allInput()) result.push_back(k);
         return result;
     }
 
@@ -276,7 +276,7 @@ struct Request {
     //                             {"age",  {"required", "integer", "min:0"}}});
     Validator::Input validate(const Validator::Rules &rules) const {
         Validator::Input in;
-        for (const auto &[k, v] : all_input()) in[k] = v;
+        for (const auto &[k, v] : allInput()) in[k] = v;
         return Validator::make(in, rules).validated();
     }
 };
@@ -317,11 +317,11 @@ class HttpException : public std::runtime_error {
     throw HttpException(status, std::move(message));
 }
 // Throw if condition is true.
-inline void abort_if(bool condition, int status, std::string message = "") {
+inline void abortIf(bool condition, int status, std::string message = "") {
     if (condition) ::caramel::abort(status, std::move(message));
 }
 // Throw unless condition is true.
-inline void abort_unless(bool condition, int status, std::string message = "") {
+inline void abortUnless(bool condition, int status, std::string message = "") {
     if (!condition) ::caramel::abort(status, std::move(message));
 }
 
@@ -362,7 +362,7 @@ struct Response {
         return text(std::move(body), status);
     }
     // 204 No Content
-    static Response no_content() {
+    static Response noContent() {
         return Response{"", 204, "text/plain", {}};
     }
     // 201 Created with optional Location header and optional body
@@ -400,12 +400,12 @@ struct Response {
     }
 
     // Redirect to a path with an HTTP status (default 302).
-    static Response redirect_to(std::string url, int status = 302) {
+    static Response redirectTo(std::string url, int status = 302) {
         return redirect(std::move(url), status);
     }
 
     // Stream download: generate content via callback.
-    static Response stream_download(std::function<std::string()> generator,
+    static Response streamDownload(std::function<std::string()> generator,
                                     const std::string &filename,
                                     const std::string &ct = "application/octet-stream") {
         auto body = generator();
@@ -416,84 +416,84 @@ struct Response {
     }
 
     // Set multiple headers at once.
-    Response &with_headers(const std::map<std::string, std::string> &hdrs) & {
+    Response &withHeaders(const std::map<std::string, std::string> &hdrs) & {
         for (const auto &[k, v] : hdrs) headers[k] = v;
         return *this;
     }
-    Response with_headers(const std::map<std::string, std::string> &hdrs) && {
+    Response withHeaders(const std::map<std::string, std::string> &hdrs) && {
         for (const auto &[k, v] : hdrs) headers[k] = v;
         return std::move(*this);
     }
 
     // Remove a header.
-    Response &without_header(const std::string &name) & {
+    Response &withoutHeader(const std::string &name) & {
         headers.erase(name);
         return *this;
     }
-    Response without_header(const std::string &name) && {
+    Response withoutHeader(const std::string &name) && {
         headers.erase(name);
         return std::move(*this);
     }
 
     // Remove a cookie by setting it expired.
-    Response &without_cookie(const std::string &name, const std::string &path = "/") & {
-        return with_cookie(name + "=; Path=" + path + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0");
+    Response &withoutCookie(const std::string &name, const std::string &path = "/") & {
+        return withCookie(name + "=; Path=" + path + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0");
     }
-    Response without_cookie(const std::string &name, const std::string &path = "/") && {
-        return std::move(*this).with_cookie(name + "=; Path=" + path + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0");
+    Response withoutCookie(const std::string &name, const std::string &path = "/") && {
+        return std::move(*this).withCookie(name + "=; Path=" + path + "; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0");
     }
 
     // ---- Fluent builder methods --------------------------------------------
     // Set (or overwrite) a single response header; returns *this for chaining.
-    Response &with_header(std::string name, std::string value) & {
+    Response &withHeader(std::string name, std::string value) & {
         headers[std::move(name)] = std::move(value);
         return *this;
     }
-    Response with_header(std::string name, std::string value) && {
+    Response withHeader(std::string name, std::string value) && {
         headers[std::move(name)] = std::move(value);
         return std::move(*this);
     }
 
     // Set the HTTP status code; returns *this for chaining.
-    Response &with_status(int s) & { status = s; return *this; }
-    Response  with_status(int s) && { status = s; return std::move(*this); }
+    Response &withStatus(int s) & { status = s; return *this; }
+    Response  withStatus(int s) && { status = s; return std::move(*this); }
 
     // Set the Content-Type header.
-    Response &with_content_type(std::string ct) & {
+    Response &withContentType(std::string ct) & {
         content_type = std::move(ct);
         return *this;
     }
-    Response  with_content_type(std::string ct) && {
+    Response  withContentType(std::string ct) && {
         content_type = std::move(ct);
         return std::move(*this);
     }
 
     // Append a Set-Cookie header.  Pass a pre-formatted cookie string
     // (e.g. "session=abc; Path=/; HttpOnly") or use the named overload:
-    //   resp.with_cookie("name", "value", {{"Path","/"}, {"HttpOnly",""}})
-    Response &with_cookie(const std::string &cookie_string) & {
+    //   resp.withCookie("name", "value", {{"Path","/"}, {"HttpOnly",""}})
+    Response &withCookie(const std::string &cookie_string) & {
         // Multiple Set-Cookie headers are allowed; use a unique key per value.
         headers["Set-Cookie:" + std::to_string(headers.size())] = cookie_string;
         return *this;
     }
-    Response  with_cookie(const std::string &cookie_string) && {
+    Response  withCookie(const std::string &cookie_string) && {
         headers["Set-Cookie:" + std::to_string(headers.size())] = cookie_string;
         return std::move(*this);
     }
     // Named cookie helper with optional attribute map.
-    Response &with_cookie(const std::string &name, const std::string &value,
+    Response &withCookie(const std::string &name, const std::string &value,
                           std::map<std::string, std::string> attrs = {{"Path", "/"}}) & {
         std::string s = name + "=" + value;
         for (const auto &[k, v] : attrs)
             s += "; " + k + (v.empty() ? "" : "=" + v);
-        return with_cookie(s);
+        return withCookie(s);
     }
-    Response  with_cookie(const std::string &name, const std::string &value,
+    Response  withCookie(const std::string &name, const std::string &value,
                           std::map<std::string, std::string> attrs = {{"Path", "/"}}) && {
         std::string s = name + "=" + value;
         for (const auto &[k, v] : attrs)
             s += "; " + k + (v.empty() ? "" : "=" + v);
-        return std::move(*this).with_cookie(s);
+        return std::move(*this).withCookie(s);
     }
 
   private:

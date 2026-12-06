@@ -1,10 +1,10 @@
 // tests/query_builder_unit.cpp — Enhanced QueryBuilder and global scopes
 //
 // Covers:
-//   where_in / where_not_in
-//   where_null / where_not_null
-//   where_between / where_not_between
-//   or_where
+//   whereIn / whereNotIn
+//   whereNull / whereNotNull
+//   whereBetween / whereNotBetween
+//   orWhere
 //   ModelBuilder::when() / unless()
 //   Model global scopes: add_global_scope, without_global_scopes, find_unscoped
 
@@ -74,66 +74,66 @@ static void seed(Connection &conn) {
 // Tests
 // ---------------------------------------------------------------------------
 
-static void test_where_in(Connection &conn) {
+static void test_whereIn(Connection &conn) {
     auto results = Product::query(conn)
-        .where_in("price", {Value{100}, Value{300}, Value{500}})
+        .whereIn("price", {Value{100}, Value{300}, Value{500}})
         .get();
-    require(results.size() == 3, "where_in: 3 results for prices 100,300,500");
+    require(results.size() == 3, "whereIn: 3 results for prices 100,300,500");
 
     // Empty IN → 0 results
     auto empty = Product::query(conn)
-        .where_in("price", {})
+        .whereIn("price", {})
         .get();
-    require(empty.empty(), "where_in: empty values → 0 results");
+    require(empty.empty(), "whereIn: empty values → 0 results");
 }
 
-static void test_where_not_in(Connection &conn) {
+static void test_whereNotIn(Connection &conn) {
     auto results = Product::query(conn)
-        .where_not_in("price", {Value{100}, Value{200}})
+        .whereNotIn("price", {Value{100}, Value{200}})
         .get();
-    require(results.size() == 3, "where_not_in: 3 results (excluding 100,200)");
+    require(results.size() == 3, "whereNotIn: 3 results (excluding 100,200)");
 
     // Empty NOT IN → all results
     auto all = Product::query(conn)
-        .where_not_in("price", {})
+        .whereNotIn("price", {})
         .get();
-    require(all.size() == 5, "where_not_in: empty values → all 5 results");
+    require(all.size() == 5, "whereNotIn: empty values → all 5 results");
 }
 
-static void test_where_null_not_null(Connection &conn) {
-    auto nulls = Product::query(conn).where_null("tag").get();
-    require(nulls.size() == 2, "where_null: 2 products with null tag");
+static void test_whereNull_not_null(Connection &conn) {
+    auto nulls = Product::query(conn).whereNull("tag").get();
+    require(nulls.size() == 2, "whereNull: 2 products with null tag");
 
-    auto not_nulls = Product::query(conn).where_not_null("tag").get();
-    require(not_nulls.size() == 3, "where_not_null: 3 products with non-null tag");
+    auto not_nulls = Product::query(conn).whereNotNull("tag").get();
+    require(not_nulls.size() == 3, "whereNotNull: 3 products with non-null tag");
 }
 
-static void test_where_between(Connection &conn) {
+static void test_whereBetween(Connection &conn) {
     auto results = Product::query(conn)
-        .where_between("price", Value{150}, Value{350})
+        .whereBetween("price", Value{150}, Value{350})
         .get();
-    require(results.size() == 2, "where_between: 2 products in [150,350]");
+    require(results.size() == 2, "whereBetween: 2 products in [150,350]");
 
     auto not_between = Product::query(conn)
-        .where_not_between("price", Value{150}, Value{450})
+        .whereNotBetween("price", Value{150}, Value{450})
         .get();
-    require(not_between.size() == 2, "where_not_between: 2 products outside [150,450]");
+    require(not_between.size() == 2, "whereNotBetween: 2 products outside [150,450]");
 }
 
-static void test_or_where(Connection &conn) {
+static void test_orWhere(Connection &conn) {
     // name = Alpha OR name = Epsilon
     auto results = Product::query(conn)
         .where("name", Value{std::string("Alpha")})
-        .or_where("name", Value{std::string("Epsilon")})
+        .orWhere("name", Value{std::string("Epsilon")})
         .get();
-    require(results.size() == 2, "or_where: Alpha OR Epsilon → 2 results");
+    require(results.size() == 2, "orWhere: Alpha OR Epsilon → 2 results");
 
     // price < 200 OR price > 400 — use explicit std::vector to avoid where/value overload ambiguity
     auto results2 = Product::query(conn)
         .where("price < ?", std::vector<Value>{Value{int64_t{200}}})
-        .or_where("price > ?", std::vector<Value>{Value{int64_t{400}}})
+        .orWhere("price > ?", std::vector<Value>{Value{int64_t{400}}})
         .get();
-    require(results2.size() == 2, "or_where with raw cond: 2 results (price<200 OR price>400)");
+    require(results2.size() == 2, "orWhere with raw cond: 2 results (price<200 OR price>400)");
 }
 
 static void test_when_unless(Connection &conn) {
@@ -203,7 +203,7 @@ static void test_global_scopes(Connection &conn) {
 
     // Add second scope
     Product::add_global_scope("cheap_only", [](auto &q) {
-        q.where_between("price", Value{0}, Value{300});
+        q.whereBetween("price", Value{0}, Value{300});
     });
     auto both = Product::all(conn);
     require(both.size() == 2, "two global scopes: active + price<=300 → 2 results");
@@ -228,11 +228,11 @@ int main() {
     Connection conn = make_conn();
     seed(conn);
 
-    test_where_in(conn);
-    test_where_not_in(conn);
-    test_where_null_not_null(conn);
-    test_where_between(conn);
-    test_or_where(conn);
+    test_whereIn(conn);
+    test_whereNotIn(conn);
+    test_whereNull_not_null(conn);
+    test_whereBetween(conn);
+    test_orWhere(conn);
     test_when_unless(conn);
     test_global_scopes(conn);
 

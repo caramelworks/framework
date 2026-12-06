@@ -28,10 +28,10 @@ static void test_create() {
     require(ct.second() == 45,   "second");
 }
 
-static void test_from_timestamp() {
-    std::cout << "--- from_timestamp / timestamp roundtrip ---\n";
+static void test_fromTimestamp() {
+    std::cout << "--- fromTimestamp / timestamp roundtrip ---\n";
     int64_t ts = 1710496800; // 2024-03-15 10:00:00 UTC
-    auto ct = CarbonTime::from_timestamp(ts);
+    auto ct = CarbonTime::fromTimestamp(ts);
     require(ct.timestamp() == ts, "timestamp roundtrip");
     require(ct.year() == 2024, "year from timestamp");
 }
@@ -56,56 +56,56 @@ static void test_parse() {
 }
 
 static void test_format() {
-    std::cout << "--- format / to_iso8601 / to_date_string ---\n";
+    std::cout << "--- format / toIso8601 / toDateString ---\n";
     auto ct = CarbonTime::create(2024, 1, 5, 8, 9, 7);
-    require(ct.to_date_string() == "2024-01-05", "to_date_string");
-    require(ct.to_iso8601()     == "2024-01-05T08:09:07Z", "to_iso8601");
-    require(ct.to_time_string() == "08:09:07", "to_time_string");
+    require(ct.toDateString() == "2024-01-05", "toDateString");
+    require(ct.toIso8601()     == "2024-01-05T08:09:07Z", "toIso8601");
+    require(ct.toTimeString() == "08:09:07", "toTimeString");
 }
 
-static void test_add_seconds() {
+static void test_addSeconds() {
     std::cout << "--- add/sub seconds ---\n";
     auto base = CarbonTime::create(2024, 1, 1, 0, 0, 0);
-    auto plus = base.add_seconds(90);
+    auto plus = base.addSeconds(90);
     require(plus.minute() == 1 && plus.second() == 30, "add 90s → 1m30s");
-    auto minus = plus.sub_seconds(30);
+    auto minus = plus.subSeconds(30);
     require(minus.second() == 0 && minus.minute() == 1, "sub 30s");
 }
 
-static void test_add_minutes_hours() {
+static void test_addMinutes_hours() {
     std::cout << "--- add/sub minutes/hours ---\n";
     auto base = CarbonTime::create(2024, 1, 1, 10, 0, 0);
-    require(base.add_minutes(90).hour() == 11, "add 90 min → next hour");
-    require(base.add_hours(5).hour() == 15, "add 5 hours");
-    require(base.sub_hours(3).hour() == 7, "sub 3 hours");
+    require(base.addMinutes(90).hour() == 11, "add 90 min → next hour");
+    require(base.addHours(5).hour() == 15, "add 5 hours");
+    require(base.subHours(3).hour() == 7, "sub 3 hours");
 }
 
-static void test_add_days_weeks() {
+static void test_addDays_weeks() {
     std::cout << "--- add/sub days/weeks ---\n";
     auto base = CarbonTime::create(2024, 3, 1);
-    require(base.add_days(30).day() == 31 && base.add_days(30).month() == 3, "add 30 days March→March 31");
-    require(base.add_weeks(1).day() == 8, "add 1 week");
-    require(base.sub_days(1).month() == 2, "sub 1 day → Feb");
+    require(base.addDays(30).day() == 31 && base.addDays(30).month() == 3, "add 30 days March→March 31");
+    require(base.addWeeks(1).day() == 8, "add 1 week");
+    require(base.subDays(1).month() == 2, "sub 1 day → Feb");
 }
 
-static void test_add_months() {
+static void test_addMonths() {
     std::cout << "--- add/sub months ---\n";
     auto base = CarbonTime::create(2024, 1, 31);
-    auto feb  = base.add_months(1);
+    auto feb  = base.addMonths(1);
     // Jan 31 + 1 month → Feb 31 normalises to Mar 2 (2024 is leap year → Feb has 29 days)
     require(feb.month() == 3, "Jan31 + 1 month overflows to March");
 
-    auto jan31  = CarbonTime::create(2024, 3, 31).sub_months(2);
+    auto jan31  = CarbonTime::create(2024, 3, 31).subMonths(2);
     // March 31 - 2 months → Jan 31
     require(jan31.month() == 1 && jan31.day() == 31, "March31 - 2 months → Jan 31");
 }
 
-static void test_add_years() {
+static void test_addYears() {
     std::cout << "--- add/sub years ---\n";
     auto base = CarbonTime::create(2020, 2, 29); // leap day
-    auto y4   = base.add_years(4); // 2024 is also leap
+    auto y4   = base.addYears(4); // 2024 is also leap
     require(y4.year() == 2024 && y4.month() == 2 && y4.day() == 29, "leap day +4 years");
-    auto y1   = base.add_years(1); // 2021 is not leap → Feb 29 → Mar 1
+    auto y1   = base.addYears(1); // 2021 is not leap → Feb 29 → Mar 1
     require(y1.year() == 2021 && y1.month() == 3 && y1.day() == 1, "leap day +1 year normalises");
 }
 
@@ -113,10 +113,10 @@ static void test_diff() {
     std::cout << "--- diff_in_* ---\n";
     auto a = CarbonTime::create(2024, 1, 1, 0, 0, 0);
     auto b = CarbonTime::create(2024, 1, 2, 1, 0, 0);
-    require(b.diff_in_seconds(a) == 90000, "diff 25h in seconds");
-    require(b.diff_in_hours(a)   == 25,    "diff 25h in hours");
-    require(b.diff_in_days(a)    == 1,     "diff 25h in days (truncated)");
-    require(a.diff_in_seconds(b) == -90000, "negative diff");
+    require(b.diffInSeconds(a) == 90000, "diff 25h in seconds");
+    require(b.diffInHours(a)   == 25,    "diff 25h in hours");
+    require(b.diffInDays(a)    == 1,     "diff 25h in days (truncated)");
+    require(a.diffInSeconds(b) == -90000, "negative diff");
 }
 
 static void test_comparisons() {
@@ -128,30 +128,30 @@ static void test_comparisons() {
     require(a <= a, "a <= a");
     require(a == CarbonTime::create(2024, 1, 1), "equality");
     require(a != b, "inequality");
-    require(a.is_before(b), "is_before");
-    require(b.is_after(a),  "is_after");
-    require(a.is_equal(CarbonTime::create(2024, 1, 1)), "is_equal");
+    require(a.isBefore(b), "isBefore");
+    require(b.isAfter(a),  "isAfter");
+    require(a.isEqual(CarbonTime::create(2024, 1, 1)), "isEqual");
 }
 
-static void test_start_end_of_day() {
-    std::cout << "--- start_of_day / end_of_day ---\n";
+static void test_start_endOfDay() {
+    std::cout << "--- startOfDay / endOfDay ---\n";
     auto ct = CarbonTime::create(2024, 6, 15, 14, 30, 59);
-    auto s  = ct.start_of_day();
-    auto e  = ct.end_of_day();
-    require(s.hour() == 0 && s.minute() == 0 && s.second() == 0, "start_of_day midnight");
-    require(e.hour() == 23 && e.minute() == 59 && e.second() == 59, "end_of_day 23:59:59");
+    auto s  = ct.startOfDay();
+    auto e  = ct.endOfDay();
+    require(s.hour() == 0 && s.minute() == 0 && s.second() == 0, "startOfDay midnight");
+    require(e.hour() == 23 && e.minute() == 59 && e.second() == 59, "endOfDay 23:59:59");
     require(s.day() == 15 && e.day() == 15, "same day");
 }
 
-static void test_day_of_week_year() {
-    std::cout << "--- day_of_week / day_of_year ---\n";
-    // 2024-01-01 is Monday (day_of_week = 1)
+static void test_dayOfWeek_year() {
+    std::cout << "--- dayOfWeek / dayOfYear ---\n";
+    // 2024-01-01 is Monday (dayOfWeek = 1)
     auto ct = CarbonTime::create(2024, 1, 1);
-    require(ct.day_of_week() == 1, "2024-01-01 is Monday");
-    require(ct.day_of_year() == 1, "2024-01-01 is day 1 of year");
+    require(ct.dayOfWeek() == 1, "2024-01-01 is Monday");
+    require(ct.dayOfYear() == 1, "2024-01-01 is day 1 of year");
 
     auto dec31 = CarbonTime::create(2024, 12, 31);
-    require(dec31.day_of_year() == 366, "2024-12-31 is day 366 (leap year)");
+    require(dec31.dayOfYear() == 366, "2024-12-31 is day 366 (leap year)");
 }
 
 static void test_clock_freeze() {
@@ -196,50 +196,50 @@ static void test_clock_reset() {
     require(CarbonTime::now().year() >= 2024, "reset returns real year");
 }
 
-static void test_is_past_future() {
-    std::cout << "--- is_past / is_future ---\n";
+static void test_isPast_future() {
+    std::cout << "--- isPast / isFuture ---\n";
     ClockGuard g;
     TestClock::freeze_at(2024, 6, 15);
     auto past   = CarbonTime::create(2024, 1, 1);
     auto future = CarbonTime::create(2025, 1, 1);
     auto now_ct = CarbonTime::now();
-    require(past.is_past(),     "2024-01-01 is past relative to June");
-    require(future.is_future(), "2025-01-01 is future");
-    require(!now_ct.is_past(),  "now is not past");
+    require(past.isPast(),     "2024-01-01 is past relative to June");
+    require(future.isFuture(), "2025-01-01 is future");
+    require(!now_ct.isPast(),  "now is not past");
 }
 
-static void test_is_today() {
-    std::cout << "--- is_today ---\n";
+static void test_isToday() {
+    std::cout << "--- isToday ---\n";
     ClockGuard g;
     TestClock::freeze_at(2024, 6, 15, 10, 0, 0);
     auto today  = CarbonTime::create(2024, 6, 15, 23, 59, 59);
     auto yest   = CarbonTime::create(2024, 6, 14);
     auto tom    = CarbonTime::create(2024, 6, 16);
-    require(today.is_today(), "same-day is_today");
-    require(!yest.is_today(), "yesterday is not today");
-    require(!tom.is_today(),  "tomorrow is not today");
+    require(today.isToday(), "same-day isToday");
+    require(!yest.isToday(), "yesterday is not today");
+    require(!tom.isToday(),  "tomorrow is not today");
 }
 
 int main() {
     test_create();
-    test_from_timestamp();
+    test_fromTimestamp();
     test_parse();
     test_format();
-    test_add_seconds();
-    test_add_minutes_hours();
-    test_add_days_weeks();
-    test_add_months();
-    test_add_years();
+    test_addSeconds();
+    test_addMinutes_hours();
+    test_addDays_weeks();
+    test_addMonths();
+    test_addYears();
     test_diff();
     test_comparisons();
-    test_start_end_of_day();
-    test_day_of_week_year();
+    test_start_endOfDay();
+    test_dayOfWeek_year();
     test_clock_freeze();
     test_clock_freeze_at();
     test_clock_advance();
     test_clock_reset();
-    test_is_past_future();
-    test_is_today();
+    test_isPast_future();
+    test_isToday();
 
     std::cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed > 0 ? 1 : 0;

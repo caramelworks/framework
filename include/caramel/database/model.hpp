@@ -142,13 +142,13 @@ class ModelBase {
     double  real(const std::string &k, double def = 0.0)  const { return attrs_.real(k, def); }
     bool    boolean(const std::string &k, bool def = false) const { return attrs_.boolean(k, def); }
 
-    bool is_dirty() const { return attrs_.is_dirty(); }
-    bool is_dirty(const std::string &k) const { return attrs_.is_dirty(k); }
+    bool isDirty() const { return attrs_.is_dirty(); }
+    bool isDirty(const std::string &k) const { return attrs_.is_dirty(k); }
 
     void fill(const std::string &key, Value val) { attrs_.set(key, std::move(val)); }
 
     // Raw access to build result from a Row
-    void load_from_row(const Row &row) {
+    void loadFromRow(const Row &row) {
         for (const auto &col : row.column_names())
             attrs_.set_clean(col, row[col]);
         original_ = attrs_.all();
@@ -221,56 +221,56 @@ class ModelBuilder {
     ModelBuilder &where(const std::string &cond, std::vector<Value> bindings) {
         qb_.where(cond, std::move(bindings)); return *this;
     }
-    ModelBuilder &or_where(const std::string &col, const Value &val) {
-        qb_.or_where(col, val); return *this;
+    ModelBuilder &orWhere(const std::string &col, const Value &val) {
+        qb_.orWhere(col, val); return *this;
     }
-    ModelBuilder &or_where(const std::string &cond, std::vector<Value> bindings) {
-        qb_.or_where(cond, std::move(bindings)); return *this;
+    ModelBuilder &orWhere(const std::string &cond, std::vector<Value> bindings) {
+        qb_.orWhere(cond, std::move(bindings)); return *this;
     }
-    ModelBuilder &where_in(const std::string &col, const std::vector<Value> &vals) {
-        qb_.where_in(col, vals); return *this;
+    ModelBuilder &whereIn(const std::string &col, const std::vector<Value> &vals) {
+        qb_.whereIn(col, vals); return *this;
     }
-    ModelBuilder &where_not_in(const std::string &col, const std::vector<Value> &vals) {
-        qb_.where_not_in(col, vals); return *this;
+    ModelBuilder &whereNotIn(const std::string &col, const std::vector<Value> &vals) {
+        qb_.whereNotIn(col, vals); return *this;
     }
-    ModelBuilder &where_null(const std::string &col) {
-        qb_.where_null(col); return *this;
+    ModelBuilder &whereNull(const std::string &col) {
+        qb_.whereNull(col); return *this;
     }
-    ModelBuilder &where_not_null(const std::string &col) {
-        qb_.where_not_null(col); return *this;
+    ModelBuilder &whereNotNull(const std::string &col) {
+        qb_.whereNotNull(col); return *this;
     }
-    ModelBuilder &where_between(const std::string &col, const Value &min, const Value &max) {
-        qb_.where_between(col, min, max); return *this;
+    ModelBuilder &whereBetween(const std::string &col, const Value &min, const Value &max) {
+        qb_.whereBetween(col, min, max); return *this;
     }
-    ModelBuilder &where_not_between(const std::string &col, const Value &min, const Value &max) {
-        qb_.where_not_between(col, min, max); return *this;
+    ModelBuilder &whereNotBetween(const std::string &col, const Value &min, const Value &max) {
+        qb_.whereNotBetween(col, min, max); return *this;
     }
-    ModelBuilder &where_like(const std::string &col, const std::string &pattern) {
-        qb_.where_like(col, pattern); return *this;
+    ModelBuilder &whereLike(const std::string &col, const std::string &pattern) {
+        qb_.whereLike(col, pattern); return *this;
     }
-    ModelBuilder &where_column(const std::string &col1, const std::string &op, const std::string &col2) {
-        qb_.where_column(col1, op, col2); return *this;
+    ModelBuilder &whereColumn(const std::string &col1, const std::string &op, const std::string &col2) {
+        qb_.whereColumn(col1, op, col2); return *this;
     }
-    ModelBuilder &where_column(const std::string &col1, const std::string &col2) {
-        qb_.where_column(col1, col2); return *this;
+    ModelBuilder &whereColumn(const std::string &col1, const std::string &col2) {
+        qb_.whereColumn(col1, col2); return *this;
     }
-    ModelBuilder &where_date(const std::string &col, const std::string &op, const std::string &val) {
-        qb_.where_date(col, op, val); return *this;
+    ModelBuilder &whereDate(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.whereDate(col, op, val); return *this;
     }
-    ModelBuilder &where_month(const std::string &col, const std::string &op, const std::string &val) {
-        qb_.where_month(col, op, val); return *this;
+    ModelBuilder &whereMonth(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.whereMonth(col, op, val); return *this;
     }
-    ModelBuilder &where_day(const std::string &col, const std::string &op, const std::string &val) {
-        qb_.where_day(col, op, val); return *this;
+    ModelBuilder &whereDay(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.whereDay(col, op, val); return *this;
     }
-    ModelBuilder &where_year(const std::string &col, const std::string &op, const std::string &val) {
-        qb_.where_year(col, op, val); return *this;
+    ModelBuilder &whereYear(const std::string &col, const std::string &op, const std::string &val) {
+        qb_.whereYear(col, op, val); return *this;
     }
-    ModelBuilder &order_by(const std::string &col, bool asc = true) {
-        qb_.order_by(col, asc); return *this;
+    ModelBuilder &orderBy(const std::string &col, bool asc = true) {
+        qb_.orderBy(col, asc); return *this;
     }
-    ModelBuilder &order_by_desc(const std::string &col) {
-        qb_.order_by_desc(col); return *this;
+    ModelBuilder &orderByDesc(const std::string &col) {
+        qb_.orderByDesc(col); return *this;
     }
     ModelBuilder &latest(const std::string &col = "created_at") {
         qb_.latest(col); return *this;
@@ -278,8 +278,8 @@ class ModelBuilder {
     ModelBuilder &oldest(const std::string &col = "created_at") {
         qb_.oldest(col); return *this;
     }
-    ModelBuilder &in_random_order() {
-        qb_.in_random_order(); return *this;
+    ModelBuilder &inRandomOrder() {
+        qb_.inRandomOrder(); return *this;
     }
     ModelBuilder &limit(int64_t n)  { qb_.limit(n);  return *this; }
     ModelBuilder &offset(int64_t n) { qb_.offset(n); return *this; }
@@ -296,7 +296,7 @@ class ModelBuilder {
     M sole() {
         auto row = qb_.sole();
         M m;
-        m.load_from_row(row);
+        m.loadFromRow(row);
         return m;
     }
 
@@ -306,7 +306,7 @@ class ModelBuilder {
             std::vector<M> models;
             for (const auto &row : rows) {
                 M m;
-                m.load_from_row(row);
+                m.loadFromRow(row);
                 models.push_back(std::move(m));
             }
             return callback(std::move(models));
@@ -326,14 +326,14 @@ class ModelBuilder {
         std::vector<M> models;
         for (const auto &row : raw.data) {
             M m;
-            m.load_from_row(row);
+            m.loadFromRow(row);
             models.push_back(std::move(m));
         }
         return {std::move(models), raw.total, raw.per_page, raw.current_page, raw.last_page};
     }
 
-    // --- to_sql ---
-    std::string to_sql() const { return qb_.to_sql(); }
+    // --- toSql ---
+    std::string toSql() const { return qb_.toSql(); }
 
     // Conditional chaining: fn(builder) is called only when condition is true.
     template<typename Fn>
@@ -347,13 +347,13 @@ class ModelBuilder {
         return when(!condition, std::forward<Fn>(fn));
     }
 
-    // with_count<Related>(alias, fk):
+    // withCount<Related>(alias, fk):
     // After get(), runs one batch COUNT(*) query grouped by fk and injects
     // the alias + "_count" attribute into each returned model.
-    // Example: Post::query(conn).with_count<Comment>("comments","post_id").get()
+    // Example: Post::query(conn).withCount<Comment>("comments","post_id").get()
     //          → each Post has integer("comments_count")
     template<typename Related>
-    ModelBuilder &with_count(const std::string &alias,
+    ModelBuilder &withCount(const std::string &alias,
                               const std::string &foreign_key = "") {
         std::string fk = foreign_key.empty()
             ? (M::table() + "_id")
@@ -390,7 +390,7 @@ class ModelBuilder {
         std::vector<M> result;
         for (const auto &row : rows) {
             M m;
-            m.load_from_row(row);
+            m.loadFromRow(row);
             result.push_back(std::move(m));
         }
         for (auto &proc : post_processors_)
@@ -402,7 +402,7 @@ class ModelBuilder {
         auto row = qb_.first();
         if (!row) return std::nullopt;
         M m;
-        m.load_from_row(*row);
+        m.loadFromRow(*row);
         return m;
     }
 
@@ -414,7 +414,7 @@ class ModelBuilder {
     int64_t count() { return qb_.count(); }
     bool exists()   { return qb_.exists(); }
 
-    void delete_all() { qb_.delete_(); }
+    void deleteAll() { qb_.delete_(); }
 
   private:
     using PostProcessor = std::function<void(Connection &, std::vector<M> &)>;
@@ -649,23 +649,23 @@ class Model : public ModelBase {
         increment(conn, col, -amount);
     }
 
-    // is_clean(): inverse of is_dirty().
-    bool is_clean() const { return !attrs_.is_dirty(); }
-    bool is_clean(const std::string &k) const { return !attrs_.is_dirty(k); }
+    // isClean(): inverse of isDirty().
+    bool isClean() const { return !attrs_.is_dirty(); }
+    bool isClean(const std::string &k) const { return !attrs_.is_dirty(k); }
 
-    // --- findMany: find multiple records by ID ---
+    // --- find_many: find multiple records by ID ---
     static std::vector<Derived> find_many(Connection &conn, const std::vector<int64_t> &ids) {
         if (ids.empty()) return {};
         auto q = query(conn);
         std::vector<Value> vals;
         for (auto id : ids) vals.push_back(Value{id});
-        q.where_in(pk_name(), vals);
+        q.whereIn(pk_name(), vals);
         return q.get();
     }
 
     // --- findOr: find or call callback ---
     template <typename Fn>
-    static Derived find_or(Connection &conn, int64_t id, Fn &&fn) {
+    static Derived findOr(Connection &conn, int64_t id, Fn &&fn) {
         auto result = find(conn, id);
         if (result) return std::move(*result);
         return fn();
@@ -712,15 +712,15 @@ class Model : public ModelBase {
     void push(Connection &conn) { save(conn); }
 
     // --- wasChanged / getOriginal / getChanges ---
-    bool was_changed() const { return !changes_.empty(); }
-    bool was_changed(const std::string &key) const { return changes_.count(key) > 0; }
-    const std::unordered_map<std::string, Value> &get_changes() const { return changes_; }
-    const std::unordered_map<std::string, Value> &get_original() const { return original_; }
+    bool wasChanged() const { return !changes_.empty(); }
+    bool wasChanged(const std::string &key) const { return changes_.count(key) > 0; }
+    const std::unordered_map<std::string, Value> &getChanges() const { return changes_; }
+    const std::unordered_map<std::string, Value> &getOriginal() const { return original_; }
 
     // Serialize all attributes to a caramel::json::JsonValue object.
     // Integer, real, string and boolean (stored as int) attributes are included;
     // binary blobs are skipped. Null values appear as JSON null.
-    // Extra attributes injected by with_count() are included automatically.
+    // Extra attributes injected by withCount() are included automatically.
     // Note: use to_json() (inherited from ModelBase) to get the JSON string.
     json::JsonValue to_json_value() const {
         json::JsonObject obj;

@@ -42,7 +42,7 @@ static_assert(Authenticatable<TestUser>, "TestUser must satisfy Authenticatable"
 // ---------------------------------------------------------------------------
 static std::pair<Session, ArrayUserProvider<TestUser>> make_env() {
     static ArrayDriver driver;  // shared across test helpers for ID reuse
-    Session s{Session::generate_id(), driver};
+    Session s{Session::generateId(), driver};
 
     ArrayUserProvider<TestUser> provider;
     provider.add(TestUser::make("1", "alice@example.com", "hunter2"));
@@ -101,7 +101,7 @@ static void test_session_persists_auth() {
     // Request 1: login
     std::string session_id;
     {
-        Session s1{Session::generate_id(), array_driver};
+        Session s1{Session::generateId(), array_driver};
         ArrayUserProvider<TestUser> provider;
         provider.add(TestUser::make("1", "alice@example.com", "hunter2"));
         SessionGuard<TestUser> guard(s1, provider);
@@ -128,7 +128,7 @@ static void test_logout() {
 
     // Login
     {
-        Session s{Session::generate_id(), array_driver};
+        Session s{Session::generateId(), array_driver};
         ArrayUserProvider<TestUser> provider;
         provider.add(TestUser::make("1", "alice@example.com", "hunter2"));
         SessionGuard<TestUser> guard(s, provider);
@@ -152,7 +152,7 @@ static void test_logout() {
 static void test_once() {
     std::cout << "--- once: request-only auth (no session write) ---\n";
     ArrayDriver array_driver;
-    Session s{Session::generate_id(), array_driver};
+    Session s{Session::generateId(), array_driver};
     ArrayUserProvider<TestUser> provider;
     provider.add(TestUser::make("1", "alice@example.com", "hunter2"));
     SessionGuard<TestUser> guard(s, provider);
@@ -168,7 +168,7 @@ static void test_once() {
 static void test_login_direct() {
     std::cout << "--- login(user) directly ---\n";
     ArrayDriver array_driver;
-    Session s{Session::generate_id(), array_driver};
+    Session s{Session::generateId(), array_driver};
     ArrayUserProvider<TestUser> provider;
     TestUser alice = TestUser::make("1", "alice@example.com", "hunter2");
 
@@ -181,7 +181,7 @@ static void test_login_direct() {
 static void test_session_fixation_protection() {
     std::cout << "--- session fixation: ID changes on login ---\n";
     ArrayDriver array_driver;
-    std::string original_id = Session::generate_id();
+    std::string original_id = Session::generateId();
 
     Session s{original_id, array_driver};
     ArrayUserProvider<TestUser> provider;
@@ -195,7 +195,7 @@ static void test_session_fixation_protection() {
 static void test_custom_session_key() {
     std::cout << "--- custom session key ---\n";
     ArrayDriver array_driver;
-    Session s{Session::generate_id(), array_driver};
+    Session s{Session::generateId(), array_driver};
     ArrayUserProvider<TestUser> provider;
     provider.add(TestUser::make("42", "bob@example.com", "correct-horse"));
     SessionGuard<TestUser> guard(s, provider);

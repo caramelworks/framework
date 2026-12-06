@@ -138,15 +138,15 @@ static void test_collection() {
 }
 
 static void test_request_helpers() {
-    // wants_json
+    // wantsJson
     Request req;
     req.headers["accept"] = "application/json";
-    require(req.wants_json(),   "wants_json: true for application/json Accept");
-    require(req.expects_json(), "expects_json: true when wants_json");
+    require(req.wantsJson(),   "wantsJson: true for application/json Accept");
+    require(req.expectsJson(), "expectsJson: true when wantsJson");
 
     Request req2;
     req2.headers["accept"] = "text/html";
-    require(!req2.wants_json(), "wants_json: false for text/html Accept");
+    require(!req2.wantsJson(), "wantsJson: false for text/html Accept");
 
     // ajax
     Request req3;
@@ -156,12 +156,12 @@ static void test_request_helpers() {
     Request req4;
     require(!req4.ajax(), "ajax: false when header absent");
 
-    // expects_json with JSON body content-type
+    // expectsJson with JSON body content-type
     Request req5;
     req5.headers["content-type"] = "application/json";
     req5.body = "{}";
-    require(req5.is_json(),      "is_json: true for JSON content-type");
-    require(req5.expects_json(), "expects_json: true when body is JSON");
+    require(req5.isJson(),      "isJson: true for JSON content-type");
+    require(req5.expectsJson(), "expectsJson: true when body is JSON");
 }
 
 // ---------------------------------------------------------------------------

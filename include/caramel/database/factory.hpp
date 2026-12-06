@@ -27,7 +27,7 @@ class Faker {
 
     // Internet
     std::string email() {
-        return str::lower(str::replace_all(first_name(), " ", "")) +
+        return str::lower(str::replaceAll(first_name(), " ", "")) +
                "." + std::to_string(number_between(1, 9999)) +
                "@example.com";
     }

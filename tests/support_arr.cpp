@@ -105,16 +105,16 @@ static void test_where() {
     require(admins[1].at("name") == "Charlie", "where: second admin");
 }
 
-static void test_sort_by() {
-    std::cout << "--- Arr::sort_by ---\n";
+static void test_sortBy() {
+    std::cout << "--- Arr::sortBy ---\n";
     std::vector<std::string> v{"banana","apple","cherry","date"};
-    auto sorted = Arr::sort_by(v, [](const std::string &s){ return s; });
-    require(sorted[0] == "apple",  "sort_by: first");
-    require(sorted[3] == "date",   "sort_by: last");
+    auto sorted = Arr::sortBy(v, [](const std::string &s){ return s; });
+    require(sorted[0] == "apple",  "sortBy: first");
+    require(sorted[3] == "date",   "sortBy: last");
 
     std::vector<int> nums{3,1,4,1,5,9,2,6};
-    auto ns = Arr::sort_by(nums, [](int x){ return x; });
-    require(ns[0] == 1 && ns.back() == 9, "sort_by ints");
+    auto ns = Arr::sortBy(nums, [](int x){ return x; });
+    require(ns[0] == 1 && ns.back() == 9, "sortBy ints");
 }
 
 static void test_unique() {
@@ -151,7 +151,7 @@ static void test_uuid4() {
     auto u1 = str::uuid4();
     auto u2 = str::uuid4();
     require(u1.size() == 36, "uuid4 length 36");
-    require(str::is_uuid(u1), "uuid4 passes is_uuid");
+    require(str::isUuid(u1), "uuid4 passes isUuid");
     require(u1 != u2,         "two uuid4s differ");
     // Check version bit
     require(u1[14] == '4',    "version digit is 4");
@@ -160,12 +160,12 @@ static void test_uuid4() {
     require(y == '8' || y == '9' || y == 'a' || y == 'b', "variant bits correct");
 }
 
-static void test_is_uuid() {
-    std::cout << "--- str::is_uuid ---\n";
-    require(str::is_uuid("550e8400-e29b-41d4-a716-446655440000"), "valid UUID");
-    require(!str::is_uuid("not-a-uuid"),           "short invalid");
-    require(!str::is_uuid("550e8400-e29b-41d4-a716-44665544000g"), "bad char");
-    require(!str::is_uuid("550e8400e29b41d4a716446655440000"),    "no dashes");
+static void test_isUuid() {
+    std::cout << "--- str::isUuid ---\n";
+    require(str::isUuid("550e8400-e29b-41d4-a716-446655440000"), "valid UUID");
+    require(!str::isUuid("not-a-uuid"),           "short invalid");
+    require(!str::isUuid("550e8400-e29b-41d4-a716-44665544000g"), "bad char");
+    require(!str::isUuid("550e8400e29b41d4a716446655440000"),    "no dashes");
 }
 
 static void test_dot_undot() {
@@ -209,24 +209,24 @@ static void test_shuffle() {
     require(sv == vv, "shuffle: same elements");
 }
 
-static void test_cross_join() {
-    std::cout << "--- Arr::cross_join ---\n";
+static void test_crossJoin() {
+    std::cout << "--- Arr::crossJoin ---\n";
     std::vector<std::vector<std::string>> arrs{{"a","b"}, {"1","2"}};
-    auto result = Arr::cross_join(arrs);
-    require(result.size() == 4, "cross_join: 2x2 = 4");
+    auto result = Arr::crossJoin(arrs);
+    require(result.size() == 4, "crossJoin: 2x2 = 4");
     // Check a few combinations
     bool found_a1 = false, found_b2 = false;
     for (const auto &combo : result) {
         if (combo.size() == 2 && combo[0] == "a" && combo[1] == "1") found_a1 = true;
         if (combo.size() == 2 && combo[0] == "b" && combo[1] == "2") found_b2 = true;
     }
-    require(found_a1, "cross_join: contains [a,1]");
-    require(found_b2, "cross_join: contains [b,2]");
+    require(found_a1, "crossJoin: contains [a,1]");
+    require(found_b2, "crossJoin: contains [b,2]");
 
     // Single array → identity
     std::vector<std::vector<std::string>> single{{"x","y","z"}};
-    auto s = Arr::cross_join(single);
-    require(s.size() == 3, "cross_join: single array → 3 single-element combos");
+    auto s = Arr::crossJoin(single);
+    require(s.size() == 3, "crossJoin: single array → 3 single-element combos");
 }
 
 int main() {
@@ -237,15 +237,15 @@ int main() {
     test_wrap();
     test_pluck();
     test_where();
-    test_sort_by();
+    test_sortBy();
     test_unique();
     test_chunk();
     test_uuid4();
-    test_is_uuid();
+    test_isUuid();
     test_dot_undot();
     test_from_pairs();
     test_shuffle();
-    test_cross_join();
+    test_crossJoin();
 
     std::cout << "\n" << passed << " passed, " << failed << " failed\n";
     return failed > 0 ? 1 : 0;

@@ -140,9 +140,9 @@ static void test_query_builder_abstract() {
         assert(n == 2);
     });
 
-    TEST("order_by and limit", {
+    TEST("orderBy and limit", {
         auto rows = QueryBuilder(conn, "users")
-            .order_by("age", false) // DESC
+            .orderBy("age", false) // DESC
             .limit(1)
             .get();
         assert(rows.size() == 1);

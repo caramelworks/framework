@@ -1,8 +1,8 @@
-// tests/with_count_unit.cpp — ModelBuilder::with_count and to_json_value
+// tests/withCount_unit.cpp — ModelBuilder::withCount and to_json_value
 //
 // Tests:
-//   with_count<Related>(alias, fk) — batch COUNT(*) injection
-//   count_related<Related>(conn, models, fk) — free function
+//   withCount<Related>(alias, fk) — batch COUNT(*) injection
+//   countRelated<Related>(conn, models, fk) — free function
 //   Model::to_json_value() — JsonValue serialization
 
 #include <caramel/database/model.hpp>
@@ -58,7 +58,7 @@ static Connection make_conn() {
 // Tests
 // ---------------------------------------------------------------------------
 
-static void test_with_count(Connection &conn) {
+static void test_withCount(Connection &conn) {
     Post::clear_global_scopes();
 
     Post p1; p1.set_title("Post A"); p1.save(conn);
@@ -73,10 +73,10 @@ static void test_with_count(Connection &conn) {
     add_comment(p2.id(), "c4");
 
     auto posts = Post::query(conn)
-        .with_count<Comment>("comments", "post_id")
+        .withCount<Comment>("comments", "post_id")
         .get();
 
-    require(posts.size() == 3, "with_count: 3 posts returned");
+    require(posts.size() == 3, "withCount: 3 posts returned");
 
     // Find each post and check count
     int64_t a_count = 0, b_count = 0, c_count = 0;
@@ -86,27 +86,27 @@ static void test_with_count(Connection &conn) {
         if (p.title() == "Post B") b_count = cnt;
         if (p.title() == "Post C") c_count = cnt;
     }
-    require(a_count == 3, "with_count: Post A has 3 comments");
-    require(b_count == 1, "with_count: Post B has 1 comment");
-    require(c_count == 0, "with_count: Post C has 0 comments");
+    require(a_count == 3, "withCount: Post A has 3 comments");
+    require(b_count == 1, "withCount: Post B has 1 comment");
+    require(c_count == 0, "withCount: Post C has 0 comments");
 }
 
-static void test_with_count_filtered(Connection &conn) {
-    // with_count on filtered query (only get active posts)
+static void test_withCount_filtered(Connection &conn) {
+    // withCount on filtered query (only get active posts)
     auto posts = Post::query(conn)
         .where("title", Value{std::string("Post A")})
-        .with_count<Comment>("comments", "post_id")
+        .withCount<Comment>("comments", "post_id")
         .get();
 
-    require(posts.size() == 1, "with_count filtered: 1 post");
-    require(posts[0].integer("comments_count") == 3, "with_count filtered: Post A still has 3");
+    require(posts.size() == 1, "withCount filtered: 1 post");
+    require(posts[0].integer("comments_count") == 3, "withCount filtered: Post A still has 3");
 }
 
-static void test_count_related(Connection &conn) {
+static void test_countRelated(Connection &conn) {
     auto posts = Post::all(conn);
-    auto counts = rel::count_related<Comment>(conn, posts, "post_id");
+    auto counts = rel::countRelated<Comment>(conn, posts, "post_id");
 
-    require(counts.size() == 2, "count_related: map has 2 entries (Post A and B only)");
+    require(counts.size() == 2, "countRelated: map has 2 entries (Post A and B only)");
 
     int64_t a_id = 0, b_id = 0, c_id = 0;
     for (auto &p : posts) {
@@ -115,15 +115,15 @@ static void test_count_related(Connection &conn) {
         if (p.title() == "Post C") c_id = p.id();
     }
 
-    require(counts.count(a_id) > 0 && counts.at(a_id) == 3, "count_related: Post A = 3");
-    require(counts.count(b_id) > 0 && counts.at(b_id) == 1, "count_related: Post B = 1");
+    require(counts.count(a_id) > 0 && counts.at(a_id) == 3, "countRelated: Post A = 3");
+    require(counts.count(b_id) > 0 && counts.at(b_id) == 1, "countRelated: Post B = 1");
     // Post C has 0 — it's not in the map (no GROUP BY entry)
-    require(counts.count(c_id) == 0, "count_related: Post C not in map (0)");
+    require(counts.count(c_id) == 0, "countRelated: Post C not in map (0)");
 }
 
 static void test_to_json_value(Connection &conn) {
     auto posts = Post::query(conn)
-        .with_count<Comment>("comments", "post_id")
+        .withCount<Comment>("comments", "post_id")
         .get();
     require(!posts.empty(), "to_json_value setup: posts exist");
 
@@ -143,23 +143,23 @@ static void test_to_json_value(Connection &conn) {
     require(json_str.find("\"comments_count\"") != std::string::npos,
             "to_json_value serialize: has comments_count key");
 
-    // Plain model (no with_count)
+    // Plain model (no withCount)
     auto plain_posts = Post::all(conn);
     auto plain_jv = plain_posts[0].to_json_value();
     require(plain_jv.is_object(), "to_json_value plain: is object");
-    require(!plain_jv.has("comments_count"), "to_json_value plain: no comments_count without with_count");
+    require(!plain_jv.has("comments_count"), "to_json_value plain: no comments_count without withCount");
 }
 
 // ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
 int main() {
-    std::cout << "=== with_count and to_json_value tests ===\n";
+    std::cout << "=== withCount and to_json_value tests ===\n";
 
     Connection conn = make_conn();
-    test_with_count(conn);
-    test_with_count_filtered(conn);
-    test_count_related(conn);
+    test_withCount(conn);
+    test_withCount_filtered(conn);
+    test_countRelated(conn);
     test_to_json_value(conn);
 
     std::cout << "\nResult: " << passed << " passed, " << failed << " failed.\n";

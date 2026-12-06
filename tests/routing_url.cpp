@@ -159,59 +159,59 @@ static void test_mime_types() {
 // Response fluent builder methods
 // ---------------------------------------------------------------------------
 
-static void test_response_with_header() {
-    std::cout << "\n[Response fluent — with_header]\n";
-    auto r = Response::text("ok").with_header("X-Custom", "value");
-    require(r.headers.count("X-Custom") > 0, "with_header sets header");
-    require(r.headers.at("X-Custom") == "value", "with_header stores value");
+static void test_response_withHeader() {
+    std::cout << "\n[Response fluent — withHeader]\n";
+    auto r = Response::text("ok").withHeader("X-Custom", "value");
+    require(r.headers.count("X-Custom") > 0, "withHeader sets header");
+    require(r.headers.at("X-Custom") == "value", "withHeader stores value");
     // Chaining
     auto r2 = Response::text("ok")
-                  .with_header("X-A", "1")
-                  .with_header("X-B", "2");
-    require(r2.headers.at("X-A") == "1", "chained with_header X-A");
-    require(r2.headers.at("X-B") == "2", "chained with_header X-B");
+                  .withHeader("X-A", "1")
+                  .withHeader("X-B", "2");
+    require(r2.headers.at("X-A") == "1", "chained withHeader X-A");
+    require(r2.headers.at("X-B") == "2", "chained withHeader X-B");
 }
 
-static void test_response_with_status() {
-    std::cout << "\n[Response fluent — with_status]\n";
-    auto r = Response::text("created").with_status(201);
-    require(r.status == 201, "with_status sets status");
+static void test_response_withStatus() {
+    std::cout << "\n[Response fluent — withStatus]\n";
+    auto r = Response::text("created").withStatus(201);
+    require(r.status == 201, "withStatus sets status");
 }
 
-static void test_response_with_content_type() {
-    std::cout << "\n[Response fluent — with_content_type]\n";
-    auto r = Response::text("{}").with_content_type("application/json");
-    require(r.content_type == "application/json", "with_content_type sets content_type");
+static void test_response_withContentType() {
+    std::cout << "\n[Response fluent — withContentType]\n";
+    auto r = Response::text("{}").withContentType("application/json");
+    require(r.content_type == "application/json", "withContentType sets content_type");
 }
 
-static void test_response_with_cookie_string() {
-    std::cout << "\n[Response fluent — with_cookie (raw string)]\n";
-    auto r = Response::text("ok").with_cookie("session=abc; Path=/; HttpOnly");
+static void test_response_withCookie_string() {
+    std::cout << "\n[Response fluent — withCookie (raw string)]\n";
+    auto r = Response::text("ok").withCookie("session=abc; Path=/; HttpOnly");
     bool found = false;
     for (const auto &[k, v] : r.headers)
         if (v == "session=abc; Path=/; HttpOnly") found = true;
-    require(found, "with_cookie stores raw cookie string");
+    require(found, "withCookie stores raw cookie string");
 }
 
-static void test_response_with_cookie_named() {
-    std::cout << "\n[Response fluent — with_cookie (named)]\n";
-    auto r = Response::text("ok").with_cookie("token", "xyz", {{"Path", "/"}, {"HttpOnly", ""}});
+static void test_response_withCookie_named() {
+    std::cout << "\n[Response fluent — withCookie (named)]\n";
+    auto r = Response::text("ok").withCookie("token", "xyz", {{"Path", "/"}, {"HttpOnly", ""}});
     bool found = false;
     for (const auto &[k, v] : r.headers)
         if (v.find("token=xyz") != std::string::npos &&
             v.find("Path=/") != std::string::npos) found = true;
-    require(found, "named with_cookie includes name=value and Path");
+    require(found, "named withCookie includes name=value and Path");
 }
 
 static void test_response_multiple_cookies() {
     std::cout << "\n[Response fluent — multiple cookies]\n";
     auto r = Response::text("ok")
-                 .with_cookie("a=1")
-                 .with_cookie("b=2");
+                 .withCookie("a=1")
+                 .withCookie("b=2");
     int cookie_count = 0;
     for (const auto &[k, v] : r.headers)
         if (k.starts_with("Set-Cookie")) ++cookie_count;
-    require(cookie_count == 2, "multiple with_cookie calls stored separately");
+    require(cookie_count == 2, "multiple withCookie calls stored separately");
 }
 
 // ---------------------------------------------------------------------------
@@ -232,31 +232,31 @@ static void test_abort_throws_http_exception() {
     require(code == 404, "abort() sets status 404");
 }
 
-static void test_abort_if() {
-    std::cout << "\n[abort_if() — throws when condition true]\n";
+static void test_abortIf() {
+    std::cout << "\n[abortIf() — throws when condition true]\n";
     bool threw = false;
-    try { caramel::abort_if(true, 403); } catch (const caramel::HttpException &e) {
+    try { caramel::abortIf(true, 403); } catch (const caramel::HttpException &e) {
         threw = true;
-        require(e.status() == 403, "abort_if status 403");
+        require(e.status() == 403, "abortIf status 403");
     }
-    require(threw, "abort_if(true) throws");
-    // abort_if(false) must NOT throw
+    require(threw, "abortIf(true) throws");
+    // abortIf(false) must NOT throw
     bool no_throw = true;
-    try { caramel::abort_if(false, 403); } catch (...) { no_throw = false; }
-    require(no_throw, "abort_if(false) doesn't throw");
+    try { caramel::abortIf(false, 403); } catch (...) { no_throw = false; }
+    require(no_throw, "abortIf(false) doesn't throw");
 }
 
-static void test_abort_unless() {
-    std::cout << "\n[abort_unless() — throws when condition false]\n";
+static void test_abortUnless() {
+    std::cout << "\n[abortUnless() — throws when condition false]\n";
     bool threw = false;
-    try { caramel::abort_unless(false, 401); } catch (const caramel::HttpException &e) {
+    try { caramel::abortUnless(false, 401); } catch (const caramel::HttpException &e) {
         threw = true;
-        require(e.status() == 401, "abort_unless status 401");
+        require(e.status() == 401, "abortUnless status 401");
     }
-    require(threw, "abort_unless(false) throws");
+    require(threw, "abortUnless(false) throws");
     bool no_throw = true;
-    try { caramel::abort_unless(true, 401); } catch (...) { no_throw = false; }
-    require(no_throw, "abort_unless(true) doesn't throw");
+    try { caramel::abortUnless(true, 401); } catch (...) { no_throw = false; }
+    require(no_throw, "abortUnless(true) doesn't throw");
 }
 
 static void test_http_exception_default_message() {
@@ -267,10 +267,10 @@ static void test_http_exception_default_message() {
     require(std::string(e500.what()) == "Internal Server Error", "500 default message");
 }
 
-static void test_response_no_content() {
-    std::cout << "\n[Response::no_content / created / accepted]\n";
-    auto nc = Response::no_content();
-    require(nc.status == 204, "no_content() returns 204");
+static void test_response_noContent() {
+    std::cout << "\n[Response::noContent / created / accepted]\n";
+    auto nc = Response::noContent();
+    require(nc.status == 204, "noContent() returns 204");
     auto cr = Response::created("/users/1", "created");
     require(cr.status == 201, "created() returns 201");
     require(cr.headers.at("Location") == "/users/1", "created() sets Location");
@@ -401,19 +401,19 @@ int main() {
     test_mime_types();
 
     std::cout << "\n=== Response fluent builder ===\n";
-    test_response_with_header();
-    test_response_with_status();
-    test_response_with_content_type();
-    test_response_with_cookie_string();
-    test_response_with_cookie_named();
+    test_response_withHeader();
+    test_response_withStatus();
+    test_response_withContentType();
+    test_response_withCookie_string();
+    test_response_withCookie_named();
     test_response_multiple_cookies();
 
     std::cout << "\n=== HttpException / abort helpers ===\n";
     test_abort_throws_http_exception();
-    test_abort_if();
-    test_abort_unless();
+    test_abortIf();
+    test_abortUnless();
     test_http_exception_default_message();
-    test_response_no_content();
+    test_response_noContent();
 
     std::cout << "\n=== Named middleware groups ===\n";
     test_middleware_group_applied();

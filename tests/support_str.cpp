@@ -27,19 +27,19 @@ int main() {
         require(s::ltrim("  hi") == "hi", "ltrim");
         require(s::rtrim("hi  ") == "hi", "rtrim");
 
-        // starts_with / ends_with / contains
-        require(s::starts_with("hello", "he"), "starts_with");
-        require(!s::starts_with("hello", "lo"), "starts_with false");
-        require(s::starts_with("hello", ""), "starts_with empty prefix");
-        require(s::ends_with("hello", "lo"), "ends_with");
-        require(!s::ends_with("hello", "he"), "ends_with false");
+        // startsWith / endsWith / contains
+        require(s::startsWith("hello", "he"), "startsWith");
+        require(!s::startsWith("hello", "lo"), "startsWith false");
+        require(s::startsWith("hello", ""), "startsWith empty prefix");
+        require(s::endsWith("hello", "lo"), "endsWith");
+        require(!s::endsWith("hello", "he"), "endsWith false");
         require(s::contains("hello world", "world"), "contains");
         require(!s::contains("hello", "xyz"), "contains false");
 
-        // replace_all
-        require(s::replace_all("aababc", "ab", "X") == "aXXc", "replace_all");
-        require(s::replace_all("hello", "", "X") == "hello", "replace_all empty from");
-        require(s::replace_all("hello", "z", "X") == "hello", "replace_all no match");
+        // replaceAll
+        require(s::replaceAll("aababc", "ab", "X") == "aXXc", "replaceAll");
+        require(s::replaceAll("hello", "", "X") == "hello", "replaceAll empty from");
+        require(s::replaceAll("hello", "z", "X") == "hello", "replaceAll no match");
 
         // split
         {
@@ -65,21 +65,21 @@ int main() {
         require(s::join({}, "-") == "", "join empty");
         require(s::join({"x"}, "-") == "x", "join single");
 
-        // snake_case
-        require(s::snake_case("CamelCase") == "camel_case", "snake_case CamelCase");
-        require(s::snake_case("camelCase") == "camel_case", "snake_case camelCase");
-        require(s::snake_case("HTTPSRequest") == "httpsrequest", "snake_case all-caps acronym");
-        require(s::snake_case("MyHTTPRequest") == "my_httprequest", "snake_case mixed acronym");
-        require(s::snake_case("") == "", "snake_case empty");
-        require(s::snake_case("hello") == "hello", "snake_case already lower");
+        // snakeCase
+        require(s::snakeCase("CamelCase") == "camel_case", "snakeCase CamelCase");
+        require(s::snakeCase("camelCase") == "camel_case", "snakeCase camelCase");
+        require(s::snakeCase("HTTPSRequest") == "httpsrequest", "snakeCase all-caps acronym");
+        require(s::snakeCase("MyHTTPRequest") == "my_httprequest", "snakeCase mixed acronym");
+        require(s::snakeCase("") == "", "snakeCase empty");
+        require(s::snakeCase("hello") == "hello", "snakeCase already lower");
 
-        // camel_case
-        require(s::camel_case("snake_case") == "SnakeCase", "camel_case");
-        require(s::camel_case("hello") == "Hello", "camel_case single word");
-        require(s::camel_case("") == "", "camel_case empty");
+        // camelCase
+        require(s::camelCase("snake_case") == "SnakeCase", "camelCase");
+        require(s::camelCase("hello") == "Hello", "camelCase single word");
+        require(s::camelCase("") == "", "camelCase empty");
 
-        // lower_camel_case
-        require(s::lower_camel_case("snake_case") == "snakeCase", "lower_camel_case");
+        // lowerCamelCase
+        require(s::lowerCamelCase("snake_case") == "snakeCase", "lowerCamelCase");
 
         // count
         require(s::count("ababab", "ab") == 3, "count occurrences");
@@ -118,14 +118,14 @@ int main() {
         require(s::words("one two three four five", 3) == "one two three...", "words truncated");
         require(s::words("one two", 5) == "one two", "words not truncated");
 
-        // word_count
-        require(s::word_count("hello world") == 2, "word_count");
-        require(s::word_count("  one  two  three  ") == 3, "word_count with spaces");
+        // wordCount
+        require(s::wordCount("hello world") == 2, "wordCount");
+        require(s::wordCount("  one  two  three  ") == 3, "wordCount with spaces");
 
-        // pad_left / pad_right / pad_both
-        require(s::pad_left("5", 3, '0') == "005", "pad_left");
-        require(s::pad_right("hi", 5) == "hi   ", "pad_right");
-        require(s::pad_both("x", 5) == "  x  ", "pad_both");
+        // padLeft / padRight / padBoth
+        require(s::padLeft("5", 3, '0') == "005", "padLeft");
+        require(s::padRight("hi", 5) == "hi   ", "padRight");
+        require(s::padBoth("x", 5) == "  x  ", "padBoth");
 
         // start / finish
         require(s::start("/path", "/") == "/path", "start already starts");
@@ -133,12 +133,12 @@ int main() {
         require(s::finish("path", "/") == "path/", "finish suffix added");
         require(s::finish("path/", "/") == "path/", "finish already ends");
 
-        // before / after / before_last / after_last
+        // before / after / beforeLast / afterLast
         require(s::before("hello world", " ") == "hello", "before");
         require(s::after("hello world", " ") == "world", "after");
         require(s::before("a/b/c", "/") == "a", "before first");
-        require(s::before_last("a/b/c", "/") == "a/b", "before_last");
-        require(s::after_last("a/b/c", "/") == "c", "after_last");
+        require(s::beforeLast("a/b/c", "/") == "a/b", "beforeLast");
+        require(s::afterLast("a/b/c", "/") == "c", "afterLast");
 
         // between
         require(s::between("[hello]", "[", "]") == "hello", "between");
@@ -175,9 +175,9 @@ int main() {
         require(s::substr("hello world", 6) == "world", "substr from index");
         require(s::substr("hello world", 0, 5) == "hello", "substr with length");
 
-        // word_wrap
-        auto wrapped = s::word_wrap("one two three four five", 10);
-        require(wrapped.find('\n') != std::string::npos, "word_wrap inserts break");
+        // wordWrap
+        auto wrapped = s::wordWrap("one two three four five", 10);
+        require(wrapped.find('\n') != std::string::npos, "wordWrap inserts break");
 
         std::cout << "support.str: all tests passed\n";
         return 0;

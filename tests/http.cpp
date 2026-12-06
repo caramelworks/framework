@@ -71,25 +71,25 @@ int main() {
             req.headers["x-custom"]     = "foo";
             req.query["page"]           = "2";
 
-            require(req.has_header("content-type"), "has_header found");
-            require(req.has_header("Content-Type"), "has_header case-insensitive");
-            require(!req.has_header("missing"), "has_header absent");
+            require(req.hasHeader("content-type"), "hasHeader found");
+            require(req.hasHeader("Content-Type"), "hasHeader case-insensitive");
+            require(!req.hasHeader("missing"), "hasHeader absent");
             require(req.header("x-custom") == "foo", "header value");
             require(req.header("absent", "def") == "def", "header default");
-            require(req.has_query("page"), "has_query found");
-            require(!req.has_query("missing"), "has_query absent");
-            require(req.query_param("page") == "2", "query_param value");
-            require(req.query_param("missing", "1") == "1", "query_param default");
-            require(req.is_json(), "is_json");
-            require(!req.is_form(), "is_form false for json");
+            require(req.hasQuery("page"), "hasQuery found");
+            require(!req.hasQuery("missing"), "hasQuery absent");
+            require(req.queryParam("page") == "2", "queryParam value");
+            require(req.queryParam("missing", "1") == "1", "queryParam default");
+            require(req.isJson(), "isJson");
+            require(!req.isForm(), "isForm false for json");
         }
 
-        // --- is_form() ---
+        // --- isForm() ---
         {
             caramel::Request req;
             req.headers["content-type"] = "application/x-www-form-urlencoded";
-            require(req.is_form(), "is_form");
-            require(!req.is_json(), "is_json false for form");
+            require(req.isForm(), "isForm");
+            require(!req.isJson(), "isJson false for form");
         }
 
         // --- Route path params (unit, no live server) ---
@@ -97,8 +97,8 @@ int main() {
             caramel::Request req;
             req.params["id"] = "42";
             req.params["slug"] = "hello-world";
-            require(req.has_param("id"), "has_param found");
-            require(!req.has_param("missing"), "has_param absent");
+            require(req.hasParam("id"), "hasParam found");
+            require(!req.hasParam("missing"), "hasParam absent");
             require(req.param("id") == "42", "param value");
             require(req.param("slug") == "hello-world", "param slug");
             require(req.param("missing", "default") == "default", "param default");

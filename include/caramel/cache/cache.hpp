@@ -83,10 +83,10 @@ public:
     }
 
     // Force-release regardless of owner.
-    void force_release() { driver_.forget(name_); }
+    void forceRelease() { driver_.forget(name_); }
 
     // Returns true if the lock is currently held (by anyone).
-    bool is_locked() { return driver_.has(name_); }
+    bool isLocked() { return driver_.has(name_); }
 
     // Block until the lock is acquired or timeout expires.
     // Returns true if acquired.
@@ -350,8 +350,8 @@ public:
         return computed;
     }
 
-    // remember_forever: no TTL
-    std::string remember_forever(const std::string &key,
+    // rememberForever: no TTL
+    std::string rememberForever(const std::string &key,
                                  std::function<std::string()> fn) {
         return remember(key, 0, std::move(fn));
     }
@@ -396,7 +396,7 @@ public:
     // ---- missing (inverse of has) ------------------------------------------
     bool missing(const std::string &key) const { return !driver_->has(key); }
 
-    // ---- many / put_many ---------------------------------------------------
+    // ---- many / putMany ---------------------------------------------------
     std::unordered_map<std::string, std::optional<std::string>>
     many(const std::vector<std::string> &keys) const {
         std::unordered_map<std::string, std::optional<std::string>> result;
@@ -405,13 +405,13 @@ public:
         return result;
     }
 
-    void put_many(const std::unordered_map<std::string, std::string> &values, int64_t ttl_seconds = 0) {
+    void putMany(const std::unordered_map<std::string, std::string> &values, int64_t ttl_seconds = 0) {
         for (const auto &[k, v] : values)
             driver_->put(k, v, ttl_seconds);
     }
 
-    // ---- forget_many -------------------------------------------------------
-    void forget_many(const std::vector<std::string> &keys) {
+    // ---- forgetMany -------------------------------------------------------
+    void forgetMany(const std::vector<std::string> &keys) {
         for (const auto &k : keys)
             driver_->forget(k);
     }

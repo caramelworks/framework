@@ -249,7 +249,7 @@ static void test_scoped_model_builder() {
     // Use scoped builder with an inline scope function
     auto results = ScopedModelBuilder<Post>(Post::query(conn))
         .apply([](ModelBuilder<Post> &qb) {
-            qb.order_by("title", true).limit(2);
+            qb.orderBy("title", true).limit(2);
         })
         .get();
 

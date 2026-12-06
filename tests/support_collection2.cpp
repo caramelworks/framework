@@ -37,32 +37,32 @@ int main() {
             require(i[0] == 2 && i[1] == 4, "intersect values");
         }
 
-        // --- key_by ---
+        // --- keyBy ---
         {
             auto m = collect<std::string>({"a", "bb", "ccc"})
-                         .key_by([](const std::string &s) { return s.size(); });
-            require(m.at(1) == "a", "key_by 1");
-            require(m.at(2) == "bb", "key_by 2");
-            require(m.at(3) == "ccc", "key_by 3");
+                         .keyBy([](const std::string &s) { return s.size(); });
+            require(m.at(1) == "a", "keyBy 1");
+            require(m.at(2) == "bb", "keyBy 2");
+            require(m.at(3) == "ccc", "keyBy 3");
         }
 
-        // --- count_by ---
+        // --- countBy ---
         {
             auto cb = collect<std::string>({"a", "bb", "a", "ccc"})
-                          .count_by([](const std::string &s) { return s.size(); });
-            require(cb.at(1) == 2, "count_by size 1 → 2");
-            require(cb.at(2) == 1, "count_by size 2 → 1");
-            require(cb.at(3) == 1, "count_by size 3 → 1");
+                          .countBy([](const std::string &s) { return s.size(); });
+            require(cb.at(1) == 2, "countBy size 1 → 2");
+            require(cb.at(2) == 1, "countBy size 2 → 1");
+            require(cb.at(3) == 1, "countBy size 3 → 1");
         }
 
-        // --- flat_map ---
+        // --- flatMap ---
         {
-            auto flat = collect({1, 2, 3}).flat_map([](int x) {
+            auto flat = collect({1, 2, 3}).flatMap([](int x) {
                 return collect({x, x * 10});
             });
-            require(flat.count() == 6, "flat_map count");
-            require(flat[0] == 1 && flat[1] == 10, "flat_map first pair");
-            require(flat[4] == 3 && flat[5] == 30, "flat_map last pair");
+            require(flat.count() == 6, "flatMap count");
+            require(flat[0] == 1 && flat[1] == 10, "flatMap first pair");
+            require(flat[4] == 3 && flat[5] == 30, "flatMap last pair");
         }
 
         // --- zip ---

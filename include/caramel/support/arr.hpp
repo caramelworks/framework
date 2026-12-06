@@ -18,7 +18,7 @@
 //   Arr::wrap(val_or_vec)             — ensure value is in a vector
 //   Arr::pluck(vec_of_maps, key)      — extract key from each map
 //   Arr::where(vec_of_maps, k, v)     — filter maps where key == value
-//   Arr::sort_by(vec, key_fn)         — sort by key function
+//   Arr::sortBy(vec, key_fn)         — sort by key function
 //   Arr::unique(vec)                  — deduplicate (preserving order)
 //   Arr::chunk(vec, size)             — split into chunks
 //   Str::uuid4()                      — random UUID v4
@@ -189,7 +189,7 @@ public:
 
     // Sort by key function (returns sorted copy)
     template<typename T, typename KeyFn>
-    static std::vector<T> sort_by(std::vector<T> vec, KeyFn &&key_fn) {
+    static std::vector<T> sortBy(std::vector<T> vec, KeyFn &&key_fn) {
         std::stable_sort(vec.begin(), vec.end(),
             [&](const T &a, const T &b) { return key_fn(a) < key_fn(b); });
         return vec;
@@ -263,7 +263,7 @@ public:
     // Cross-join: return all combinations of elements from multiple vectors.
     template <typename T>
     static std::vector<std::vector<T>>
-    cross_join(const std::vector<std::vector<T>> &arrays) {
+    crossJoin(const std::vector<std::vector<T>> &arrays) {
         std::vector<std::vector<T>> result = {{}};
         for (const auto &arr : arrays) {
             std::vector<std::vector<T>> new_result;

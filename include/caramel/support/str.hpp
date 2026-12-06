@@ -48,12 +48,12 @@ inline std::string rtrim(std::string s) {
 }
 
 // Return true if `s` starts with `prefix`.
-inline bool starts_with(std::string_view s, std::string_view prefix) noexcept {
+inline bool startsWith(std::string_view s, std::string_view prefix) noexcept {
     return s.size() >= prefix.size() && s.substr(0, prefix.size()) == prefix;
 }
 
 // Return true if `s` ends with `suffix`.
-inline bool ends_with(std::string_view s, std::string_view suffix) noexcept {
+inline bool endsWith(std::string_view s, std::string_view suffix) noexcept {
     return s.size() >= suffix.size() && s.substr(s.size() - suffix.size()) == suffix;
 }
 
@@ -63,7 +63,7 @@ inline bool contains(std::string_view s, std::string_view needle) noexcept {
 }
 
 // Replace every non-overlapping occurrence of `from` with `to`.
-inline std::string replace_all(std::string s, std::string_view from, std::string_view to) {
+inline std::string replaceAll(std::string s, std::string_view from, std::string_view to) {
     if (from.empty())
         return s;
     std::size_t pos = 0;
@@ -102,9 +102,9 @@ inline std::string join(const std::vector<std::string> &parts, std::string_view 
     return result;
 }
 
-// Convert "CamelCase" or "camelCase" to "camel_case" (snake_case).
+// Convert "CamelCase" or "camelCase" to "camelCase" (snakeCase).
 // Inserts '_' before each uppercase letter that follows a lowercase or digit.
-inline std::string snake_case(std::string_view s) {
+inline std::string snakeCase(std::string_view s) {
     std::string result;
     result.reserve(s.size() + 4);
     for (std::size_t i = 0; i < s.size(); ++i) {
@@ -120,8 +120,8 @@ inline std::string snake_case(std::string_view s) {
     return result;
 }
 
-// Convert "snake_case" to "CamelCase" (UpperCamelCase / PascalCase).
-inline std::string camel_case(std::string_view s) {
+// Convert "snakeCase" to "CamelCase" (UpperCamelCase / PascalCase).
+inline std::string camelCase(std::string_view s) {
     std::string result;
     result.reserve(s.size());
     bool capitalize = true;
@@ -138,9 +138,9 @@ inline std::string camel_case(std::string_view s) {
     return result;
 }
 
-// Convert "snake_case" to "lowerCamelCase".
-inline std::string lower_camel_case(std::string_view s) {
-    std::string result = camel_case(s);
+// Convert "snakeCase" to "lowerCamelCase".
+inline std::string lowerCamelCase(std::string_view s) {
+    std::string result = camelCase(s);
     if (!result.empty())
         result[0] = static_cast<char>(std::tolower(static_cast<unsigned char>(result[0])));
     return result;
@@ -196,7 +196,7 @@ inline std::string uuid4() {
 }
 
 // Validate UUID v4 format (xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx)
-inline bool is_uuid(const std::string &s) {
+inline bool isUuid(const std::string &s) {
     if (s.size() != 36) return false;
     // dashes at positions 8, 13, 18, 23
     for (int p : {8, 13, 18, 23})
@@ -231,7 +231,7 @@ inline std::string slug(std::string_view s, std::string_view separator = "-") {
     return result;
 }
 
-// Convert "snake_case" to "kebab-case".
+// Convert "snakeCase" to "kebab-case".
 inline std::string kebab(std::string_view s) {
     std::string result(s);
     std::replace(result.begin(), result.end(), '_', '-');
@@ -253,10 +253,10 @@ inline std::string title(std::string_view s) {
     return result;
 }
 
-// Convert "snake_case_string" or "camelCaseString" to "Snake Case String".
+// Convert "snakeCase_string" or "camelCaseString" to "Snake Case String".
 inline std::string headline(std::string_view s) {
-    // First convert to snake_case, then title-case words split by underscore.
-    std::string sn = snake_case(s);
+    // First convert to snakeCase, then title-case words split by underscore.
+    std::string sn = snakeCase(s);
     std::string result;
     bool capitalize = true;
     for (char c : sn) {
@@ -283,17 +283,17 @@ inline std::string limit(std::string_view s, std::size_t lim = 100,
 // Limit to `max_words` words; append `end` if truncated.
 inline std::string words(std::string_view s, std::size_t max_words = 100,
                          std::string_view end = "...") {
-    std::size_t word_count = 0;
+    std::size_t wordCount = 0;
     std::size_t i = 0;
     while (i < s.size()) {
         // Skip whitespace
         while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) ++i;
         if (i == s.size()) break;
         // A word
-        ++word_count;
+        ++wordCount;
         std::size_t word_start = i;
         while (i < s.size() && !std::isspace(static_cast<unsigned char>(s[i]))) ++i;
-        if (word_count == max_words) {
+        if (wordCount == max_words) {
             // Check if there's more content
             std::size_t rest = i;
             while (rest < s.size() && std::isspace(static_cast<unsigned char>(s[rest]))) ++rest;
@@ -307,7 +307,7 @@ inline std::string words(std::string_view s, std::size_t max_words = 100,
 }
 
 // Count words in a string.
-inline std::size_t word_count(std::string_view s) {
+inline std::size_t wordCount(std::string_view s) {
     std::size_t count = 0;
     bool in_word = false;
     for (unsigned char c : s) {
@@ -318,19 +318,19 @@ inline std::size_t word_count(std::string_view s) {
 }
 
 // Left-pad `s` to at least `length` characters using `pad`.
-inline std::string pad_left(std::string s, std::size_t length, char pad = ' ') {
+inline std::string padLeft(std::string s, std::size_t length, char pad = ' ') {
     while (s.size() < length) s.insert(s.begin(), pad);
     return s;
 }
 
 // Right-pad `s` to at least `length` characters using `pad`.
-inline std::string pad_right(std::string s, std::size_t length, char pad = ' ') {
+inline std::string padRight(std::string s, std::size_t length, char pad = ' ') {
     while (s.size() < length) s += pad;
     return s;
 }
 
 // Pad both sides of `s` to `length`; left side gets the extra char if odd.
-inline std::string pad_both(std::string s, std::size_t length, char pad = ' ') {
+inline std::string padBoth(std::string s, std::size_t length, char pad = ' ') {
     while (s.size() < length) {
         s.insert(s.begin(), pad);
         if (s.size() < length) s += pad;
@@ -363,13 +363,13 @@ inline std::string after(std::string_view s, std::string_view search) {
 }
 
 // Return the substring before the last occurrence of `search`.
-inline std::string before_last(std::string_view s, std::string_view search) {
+inline std::string beforeLast(std::string_view s, std::string_view search) {
     auto pos = s.rfind(search);
     return pos == std::string_view::npos ? std::string(s) : std::string(s.substr(0, pos));
 }
 
 // Return the substring after the last occurrence of `search`.
-inline std::string after_last(std::string_view s, std::string_view search) {
+inline std::string afterLast(std::string_view s, std::string_view search) {
     auto pos = s.rfind(search);
     return pos == std::string_view::npos ? "" : std::string(s.substr(pos + search.size()));
 }
@@ -480,7 +480,7 @@ inline std::string substr(std::string_view s, std::ptrdiff_t start,
 }
 
 // Word-wrap: insert `brk` after at most `width` characters, breaking on spaces.
-inline std::string word_wrap(std::string_view s, std::size_t width = 75,
+inline std::string wordWrap(std::string_view s, std::size_t width = 75,
                               std::string_view brk = "\n") {
     std::string result;
     result.reserve(s.size() + s.size() / width + 1);
@@ -546,7 +546,7 @@ inline std::string singular(std::string_view s) {
 }
 
 // Check if string is ASCII only.
-inline bool is_ascii(std::string_view s) {
+inline bool isAscii(std::string_view s) {
     for (unsigned char c : s)
         if (c > 127) return false;
     return true;
@@ -601,12 +601,12 @@ inline std::string excerpt(std::string_view text, std::string_view phrase,
 }
 
 // Check if string is empty or contains only whitespace.
-inline bool is_empty(std::string_view s) {
+inline bool isEmpty(std::string_view s) {
     return trim(std::string(s)).empty();
 }
 
 // Check if string is NOT empty (after trimming).
-inline bool is_not_empty(std::string_view s) { return !is_empty(s); }
+inline bool isNotEmpty(std::string_view s) { return !isEmpty(s); }
 
 // Convert to ASCII by stripping non-ASCII bytes.
 inline std::string ascii(std::string_view s) {
@@ -637,7 +637,7 @@ inline bool is(std::string_view pattern, std::string_view value) {
 inline std::size_t length(std::string_view s) { return s.size(); }
 
 // Check if two strings are equal (case-insensitive).
-inline bool equals_ignore_case(std::string_view a, std::string_view b) {
+inline bool equalsIgnoreCase(std::string_view a, std::string_view b) {
     return lower(std::string(a)) == lower(std::string(b));
 }
 
@@ -659,7 +659,7 @@ inline std::string headline_to_slug(std::string_view s) {
 }
 
 // Check if string contains only digits.
-inline bool is_numeric(std::string_view s) {
+inline bool isNumeric(std::string_view s) {
     if (s.empty()) return false;
     for (char c : s)
         if (!std::isdigit(static_cast<unsigned char>(c))) return false;
@@ -667,7 +667,7 @@ inline bool is_numeric(std::string_view s) {
 }
 
 // Check if string contains only alphabetic characters.
-inline bool is_alpha(std::string_view s) {
+inline bool isAlpha(std::string_view s) {
     if (s.empty()) return false;
     for (char c : s)
         if (!std::isalpha(static_cast<unsigned char>(c))) return false;
@@ -675,7 +675,7 @@ inline bool is_alpha(std::string_view s) {
 }
 
 // Check if string contains only alphanumeric characters.
-inline bool is_alpha_numeric(std::string_view s) {
+inline bool isAlphaNumeric(std::string_view s) {
     if (s.empty()) return false;
     for (char c : s)
         if (!std::isalnum(static_cast<unsigned char>(c))) return false;
@@ -683,7 +683,7 @@ inline bool is_alpha_numeric(std::string_view s) {
 }
 
 // Repeat string with a separator.
-inline std::string repeat_with(std::string_view s, std::size_t times, std::string_view sep) {
+inline std::string repeatWith(std::string_view s, std::size_t times, std::string_view sep) {
     std::string result;
     for (std::size_t i = 0; i < times; ++i) {
         if (i > 0) result += sep;
@@ -694,13 +694,13 @@ inline std::string repeat_with(std::string_view s, std::size_t times, std::strin
 
 // Convert newlines to <br> tags.
 inline std::string nl2br(std::string s) {
-    return replace_all("\n", "<br>\n", std::move(s));
+    return replaceAll("\n", "<br>\n", std::move(s));
 }
 
 // Convert markdown-style bold/italic to plain text (strip ** and * markers).
-inline std::string strip_markdown(std::string s) {
-    s = replace_all("**", "", std::move(s));
-    s = replace_all("__", "", std::move(s));
+inline std::string stripMarkdown(std::string s) {
+    s = replaceAll("**", "", std::move(s));
+    s = replaceAll("__", "", std::move(s));
     return s;
 }
 

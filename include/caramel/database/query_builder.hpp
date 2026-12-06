@@ -28,17 +28,17 @@ class QueryBuilder {
         joins_.push_back("JOIN " + table + " ON " + col1 + " " + op + " " + col2);
         return *this;
     }
-    QueryBuilder &left_join(const std::string &table, const std::string &col1,
+    QueryBuilder &leftJoin(const std::string &table, const std::string &col1,
                             const std::string &op, const std::string &col2) {
         joins_.push_back("LEFT JOIN " + table + " ON " + col1 + " " + op + " " + col2);
         return *this;
     }
-    QueryBuilder &right_join(const std::string &table, const std::string &col1,
+    QueryBuilder &rightJoin(const std::string &table, const std::string &col1,
                              const std::string &op, const std::string &col2) {
         joins_.push_back("RIGHT JOIN " + table + " ON " + col1 + " " + op + " " + col2);
         return *this;
     }
-    QueryBuilder &cross_join(const std::string &table) {
+    QueryBuilder &crossJoin(const std::string &table) {
         joins_.push_back("CROSS JOIN " + table);
         return *this;
     }
@@ -57,13 +57,13 @@ class QueryBuilder {
     }
 
     // OR WHERE condition(s).
-    QueryBuilder &or_where(std::string condition, std::vector<Value> bindings = {}) {
+    QueryBuilder &orWhere(std::string condition, std::vector<Value> bindings = {}) {
         where_clauses_.push_back({std::move(condition), true});
         for (auto &b : bindings)
             bindings_.push_back(std::move(b));
         return *this;
     }
-    QueryBuilder &or_where(const std::string &column, const Value &value) {
+    QueryBuilder &orWhere(const std::string &column, const Value &value) {
         where_clauses_.push_back({column + " = ?", true});
         bindings_.push_back(value);
         return *this;
@@ -71,7 +71,7 @@ class QueryBuilder {
 
     // WHERE column IN (v1, v2, ...)
     // If values is empty, produces WHERE 0=1 (always false).
-    QueryBuilder &where_in(const std::string &column, const std::vector<Value> &values) {
+    QueryBuilder &whereIn(const std::string &column, const std::vector<Value> &values) {
         if (values.empty()) {
             where_clauses_.push_back({"0 = 1", false});
             return *this;
@@ -88,7 +88,7 @@ class QueryBuilder {
 
     // WHERE column NOT IN (v1, v2, ...)
     // If values is empty, no constraint is added (always true).
-    QueryBuilder &where_not_in(const std::string &column, const std::vector<Value> &values) {
+    QueryBuilder &whereNotIn(const std::string &column, const std::vector<Value> &values) {
         if (values.empty()) return *this;
         std::string ph;
         for (std::size_t i = 0; i < values.size(); ++i) {
@@ -101,19 +101,19 @@ class QueryBuilder {
     }
 
     // WHERE column IS NULL
-    QueryBuilder &where_null(const std::string &column) {
+    QueryBuilder &whereNull(const std::string &column) {
         where_clauses_.push_back({column + " IS NULL", false});
         return *this;
     }
 
     // WHERE column IS NOT NULL
-    QueryBuilder &where_not_null(const std::string &column) {
+    QueryBuilder &whereNotNull(const std::string &column) {
         where_clauses_.push_back({column + " IS NOT NULL", false});
         return *this;
     }
 
     // WHERE column BETWEEN min AND max (inclusive)
-    QueryBuilder &where_between(const std::string &column, const Value &min, const Value &max) {
+    QueryBuilder &whereBetween(const std::string &column, const Value &min, const Value &max) {
         where_clauses_.push_back({column + " BETWEEN ? AND ?", false});
         bindings_.push_back(min);
         bindings_.push_back(max);
@@ -121,7 +121,7 @@ class QueryBuilder {
     }
 
     // WHERE column NOT BETWEEN min AND max
-    QueryBuilder &where_not_between(const std::string &column, const Value &min, const Value &max) {
+    QueryBuilder &whereNotBetween(const std::string &column, const Value &min, const Value &max) {
         where_clauses_.push_back({column + " NOT BETWEEN ? AND ?", false});
         bindings_.push_back(min);
         bindings_.push_back(max);
@@ -129,48 +129,48 @@ class QueryBuilder {
     }
 
     // WHERE column LIKE pattern
-    QueryBuilder &where_like(const std::string &column, const std::string &pattern, bool case_sensitive = true) {
+    QueryBuilder &whereLike(const std::string &column, const std::string &pattern, bool case_sensitive = true) {
         where_clauses_.push_back({column + (case_sensitive ? " LIKE ?" : " LIKE ? COLLATE NOCASE"), false});
         bindings_.push_back(pattern);
         return *this;
     }
-    QueryBuilder &where_not_like(const std::string &column, const std::string &pattern) {
+    QueryBuilder &whereNotLike(const std::string &column, const std::string &pattern) {
         where_clauses_.push_back({column + " NOT LIKE ?", false});
         bindings_.push_back(pattern);
         return *this;
     }
 
     // WHERE column1 op column2
-    QueryBuilder &where_column(const std::string &col1, const std::string &op, const std::string &col2) {
+    QueryBuilder &whereColumn(const std::string &col1, const std::string &op, const std::string &col2) {
         where_clauses_.push_back({col1 + " " + op + " " + col2, false});
         return *this;
     }
-    QueryBuilder &where_column(const std::string &col1, const std::string &col2) {
-        return where_column(col1, "=", col2);
+    QueryBuilder &whereColumn(const std::string &col1, const std::string &col2) {
+        return whereColumn(col1, "=", col2);
     }
 
     // WHERE date(column) = value, etc.
-    QueryBuilder &where_date(const std::string &column, const std::string &op, const std::string &value) {
+    QueryBuilder &whereDate(const std::string &column, const std::string &op, const std::string &value) {
         where_clauses_.push_back({"date(" + column + ") " + op + " ?", false});
         bindings_.push_back(value);
         return *this;
     }
-    QueryBuilder &where_month(const std::string &column, const std::string &op, const std::string &value) {
+    QueryBuilder &whereMonth(const std::string &column, const std::string &op, const std::string &value) {
         where_clauses_.push_back({"strftime('%m', " + column + ") " + op + " ?", false});
         bindings_.push_back(value);
         return *this;
     }
-    QueryBuilder &where_day(const std::string &column, const std::string &op, const std::string &value) {
+    QueryBuilder &whereDay(const std::string &column, const std::string &op, const std::string &value) {
         where_clauses_.push_back({"strftime('%d', " + column + ") " + op + " ?", false});
         bindings_.push_back(value);
         return *this;
     }
-    QueryBuilder &where_year(const std::string &column, const std::string &op, const std::string &value) {
+    QueryBuilder &whereYear(const std::string &column, const std::string &op, const std::string &value) {
         where_clauses_.push_back({"strftime('%Y', " + column + ") " + op + " ?", false});
         bindings_.push_back(value);
         return *this;
     }
-    QueryBuilder &where_time(const std::string &column, const std::string &op, const std::string &value) {
+    QueryBuilder &whereTime(const std::string &column, const std::string &op, const std::string &value) {
         where_clauses_.push_back({"time(" + column + ") " + op + " ?", false});
         bindings_.push_back(value);
         return *this;
@@ -183,7 +183,7 @@ class QueryBuilder {
     }
 
     // --- RAW SELECT ---
-    QueryBuilder &select_raw(const std::string &expression, std::vector<Value> bindings = {}) {
+    QueryBuilder &selectRaw(const std::string &expression, std::vector<Value> bindings = {}) {
         raw_columns_.push_back(expression);
         for (auto &b : bindings)
             select_bindings_.push_back(std::move(b));
@@ -191,16 +191,16 @@ class QueryBuilder {
     }
 
     // --- ORDER shortcuts ---
-    QueryBuilder &order_by_desc(const std::string &column) {
-        return order_by(column, false);
+    QueryBuilder &orderByDesc(const std::string &column) {
+        return orderBy(column, false);
     }
     QueryBuilder &latest(const std::string &column = "created_at") {
-        return order_by(column, false);
+        return orderBy(column, false);
     }
     QueryBuilder &oldest(const std::string &column = "created_at") {
-        return order_by(column, true);
+        return orderBy(column, true);
     }
-    QueryBuilder &in_random_order() {
+    QueryBuilder &inRandomOrder() {
         orders_.push_back("RANDOM()");
         return *this;
     }
@@ -234,7 +234,7 @@ class QueryBuilder {
         return *this;
     }
 
-    QueryBuilder &group_by(std::string column) {
+    QueryBuilder &groupBy(std::string column) {
         group_by_.push_back(std::move(column));
         return *this;
     }
@@ -244,7 +244,7 @@ class QueryBuilder {
             bindings_.push_back(std::move(b));
         return *this;
     }
-    QueryBuilder &order_by(std::string column, bool asc = true) {
+    QueryBuilder &orderBy(std::string column, bool asc = true) {
         orders_.push_back(std::move(column) + (asc ? " ASC" : " DESC"));
         return *this;
     }
@@ -282,7 +282,7 @@ class QueryBuilder {
     }
 
     // Return true if no rows match.
-    bool doesnt_exist() { return !exists(); }
+    bool doesntExist() { return !exists(); }
 
     // Aggregate functions: SUM, AVG, MIN, MAX on a column.
     double sum(const std::string &column) {
@@ -348,7 +348,7 @@ class QueryBuilder {
     }
 
     // Process results in ordered chunks by ID. Callback returns false to stop.
-    void chunk_by_id(int64_t size, std::function<bool(std::vector<Row>)> callback,
+    void chunkById(int64_t size, std::function<bool(std::vector<Row>)> callback,
                      const std::string &column = "id") {
         int64_t last_id = 0;
         while (true) {
@@ -358,7 +358,7 @@ class QueryBuilder {
             auto saved_offset = offset_;
             auto saved_orders = orders_;
             where(column + " > ?", std::vector<Value>{Value{last_id}});
-            order_by(column, true);
+            orderBy(column, true);
             limit_ = size;
             offset_ = std::nullopt;
             auto rows = get();
@@ -388,7 +388,7 @@ class QueryBuilder {
 
     // Return first row, or call callback if none found.
     template <typename Fn>
-    Row first_or(Fn &&fn) {
+    Row firstOr(Fn &&fn) {
         auto row = first();
         if (row) return std::move(*row);
         return fn();
@@ -396,15 +396,15 @@ class QueryBuilder {
 
     // Find by primary key, or call callback if not found.
     template <typename Fn>
-    Row find_or(int64_t id, Fn &&fn, const std::string &pk = "id") {
+    Row findOr(int64_t id, Fn &&fn, const std::string &pk = "id") {
         auto row = find(id, pk);
         if (row) return std::move(*row);
         return fn();
     }
 
     // Get the SQL string (for debugging).
-    std::string to_sql() const { return build_select(); }
-    std::string to_raw_sql() const {
+    std::string toSql() const { return build_select(); }
+    std::string toRawSql() const {
         auto sql = build_select();
         // Simple replacement for debugging only
         for (const auto &b : bindings_) {
@@ -444,7 +444,7 @@ class QueryBuilder {
     }
 
     // --- INSERT OR IGNORE ---
-    int64_t insert_or_ignore(const std::vector<std::pair<std::string, Value>> &data) {
+    int64_t insertOrIgnore(const std::vector<std::pair<std::string, Value>> &data) {
         std::string cols, placeholders;
         std::vector<Value> vals;
         for (std::size_t i = 0; i < data.size(); ++i) {
@@ -484,7 +484,7 @@ class QueryBuilder {
     }
 
     // --- UPDATE OR INSERT ---
-    void update_or_insert(const std::vector<std::pair<std::string, Value>> &conditions,
+    void updateOrInsert(const std::vector<std::pair<std::string, Value>> &conditions,
                           const std::vector<std::pair<std::string, Value>> &values) {
         // Check if record exists
         auto qb = QueryBuilder(conn_, table_);

@@ -76,12 +76,12 @@ static void run_remember(Cache &c, const char *driver) {
     require(calls == 1, "factory not called again on hit");
 }
 
-static void run_remember_forever(Cache &c, const char *driver) {
-    std::cout << "--- remember_forever [" << driver << "] ---\n";
+static void run_rememberForever(Cache &c, const char *driver) {
+    std::cout << "--- rememberForever [" << driver << "] ---\n";
     c.flush();
-    auto v = c.remember_forever("pk", [] { return "permanent"; });
-    require(v == "permanent", "remember_forever value");
-    require(c.has("pk"), "remember_forever key persists");
+    auto v = c.rememberForever("pk", [] { return "permanent"; });
+    require(v == "permanent", "rememberForever value");
+    require(c.has("pk"), "rememberForever key persists");
 }
 
 static void run_increment_decrement(Cache &c, const char *driver) {
@@ -105,12 +105,12 @@ static void run_lock_acquire_release(Cache &c, const char *driver) {
     auto lock = c.lock("resource", 30);
     require(lock.acquire(), "first acquire succeeds");
     require(!lock.acquire(), "second acquire fails (already held)");
-    require(lock.is_locked(), "is_locked() true");
+    require(lock.isLocked(), "isLocked() true");
     require(lock.release(), "release succeeds");
-    require(!lock.is_locked(), "is_locked() false after release");
+    require(!lock.isLocked(), "isLocked() false after release");
     require(lock.acquire(), "can re-acquire after release");
-    lock.force_release();
-    require(!lock.is_locked(), "force_release clears lock");
+    lock.forceRelease();
+    require(!lock.isLocked(), "forceRelease clears lock");
 }
 
 static void run_lock_owner_isolation(Cache &c, const char *driver) {
@@ -145,7 +145,7 @@ static void test_driver(Cache c, const char *driver) {
     run_forever(c, driver);
     run_ttl(c, driver);
     run_remember(c, driver);
-    run_remember_forever(c, driver);
+    run_rememberForever(c, driver);
     run_increment_decrement(c, driver);
     run_lock_acquire_release(c, driver);
     run_lock_owner_isolation(c, driver);

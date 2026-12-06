@@ -58,16 +58,16 @@ static void test_skip() {
     eq_vec(LC::range(1, 4).skip(10).all(), {}, "skip more than available");
 }
 
-static void test_take_while() {
-    std::cout << "--- take_while ---\n";
-    auto r = LC::range(1, 100).take_while([](int n){ return n < 5; }).all();
-    eq_vec(r, {1,2,3,4}, "take_while < 5");
+static void test_takeWhile() {
+    std::cout << "--- takeWhile ---\n";
+    auto r = LC::range(1, 100).takeWhile([](int n){ return n < 5; }).all();
+    eq_vec(r, {1,2,3,4}, "takeWhile < 5");
 }
 
-static void test_skip_while() {
-    std::cout << "--- skip_while ---\n";
-    auto r = LC::range(1, 8).skip_while([](int n){ return n < 4; }).all();
-    eq_vec(r, {4,5,6,7}, "skip_while < 4");
+static void test_skipWhile() {
+    std::cout << "--- skipWhile ---\n";
+    auto r = LC::range(1, 8).skipWhile([](int n){ return n < 4; }).all();
+    eq_vec(r, {4,5,6,7}, "skipWhile < 4");
 }
 
 static void test_chain_filter_take() {
@@ -132,20 +132,20 @@ static void test_chunk() {
     eq_vec(chunks[2].to_vector(), {7},     "chunk 2 (partial)");
 }
 
-static void test_flat_map() {
-    std::cout << "--- flat_map ---\n";
+static void test_flatMap() {
+    std::cout << "--- flatMap ---\n";
     auto r = LC::range(1,4)
-               .flat_map<int>([](const int &n) -> std::vector<int> {
+               .flatMap<int>([](const int &n) -> std::vector<int> {
                    return {n, n*10};
                })
                .all();
-    eq_vec(r, {1,10,2,20,3,30}, "flat_map");
+    eq_vec(r, {1,10,2,20,3,30}, "flatMap");
 }
 
-static void test_is_empty() {
-    std::cout << "--- is_empty ---\n";
-    require(LC::from({}).is_empty(), "empty range is_empty");
-    require(!LC::range(1,3).is_empty(), "non-empty range not is_empty");
+static void test_isEmpty() {
+    std::cout << "--- isEmpty ---\n";
+    require(LC::from({}).isEmpty(), "empty range isEmpty");
+    require(!LC::range(1,3).isEmpty(), "non-empty range not isEmpty");
 }
 
 static void test_collect() {
@@ -172,8 +172,8 @@ int main() {
     test_map();
     test_take();
     test_skip();
-    test_take_while();
-    test_skip_while();
+    test_takeWhile();
+    test_skipWhile();
     test_chain_filter_take();
     test_first_last();
     test_count();
@@ -181,8 +181,8 @@ int main() {
     test_any_all_contains();
     test_unique();
     test_chunk();
-    test_flat_map();
-    test_is_empty();
+    test_flatMap();
+    test_isEmpty();
     test_collect();
     test_string_lazy();
 

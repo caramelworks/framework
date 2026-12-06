@@ -171,7 +171,7 @@ public:
     Session start(const std::string &id) { return Session{id, *driver_}; }
 
     // Create a brand-new session
-    Session create() { return Session{Session::generate_id(), *driver_}; }
+    Session create() { return Session{Session::generateId(), *driver_}; }
 
     // Remove session data
     void destroy(const std::string &id) { driver_->destroy(id); }

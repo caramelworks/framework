@@ -1,4 +1,4 @@
-/// tests/request_input.cpp — unit tests for Request::input(), filled(), all_input(), validate()
+/// tests/request_input.cpp — unit tests for Request::input(), filled(), allInput(), validate()
 #include <caramel/http.hpp>
 #include <caramel/validation/validator.hpp>
 #include <iostream>
@@ -38,7 +38,7 @@ static void test_json_input() {
     require(r.input("age") == "30",            "JSON integer field");
     require(r.input("active") == "true",       "JSON bool field");
     require(r.input("missing", "default") == "default", "missing key returns default");
-    require(!r.input_opt("missing").has_value(), "missing key returns nullopt");
+    require(!r.inputOpt("missing").has_value(), "missing key returns nullopt");
 }
 
 static void test_json_null_field() {
@@ -73,22 +73,22 @@ static void test_form_url_encoding() {
     require(r.input("path") == "/home",      "percent-encoded slash");
 }
 
-static void test_all_input_json() {
-    std::cout << "\n[Request::all_input — JSON]\n";
+static void test_allInput_json() {
+    std::cout << "\n[Request::allInput — JSON]\n";
     auto r = make_json(R"({"a":"1","b":"2"})");
-    auto m = r.all_input();
-    require(m.size() == 2,      "all_input returns all fields");
-    require(m.at("a") == "1",   "all_input field a");
-    require(m.at("b") == "2",   "all_input field b");
+    auto m = r.allInput();
+    require(m.size() == 2,      "allInput returns all fields");
+    require(m.at("a") == "1",   "allInput field a");
+    require(m.at("b") == "2",   "allInput field b");
 }
 
-static void test_all_input_form() {
-    std::cout << "\n[Request::all_input — form]\n";
+static void test_allInput_form() {
+    std::cout << "\n[Request::allInput — form]\n";
     auto r = make_form("x=10&y=20");
-    auto m = r.all_input();
-    require(m.size() == 2,      "all_input returns all form fields");
-    require(m.at("x") == "10",  "all_input form field x");
-    require(m.at("y") == "20",  "all_input form field y");
+    auto m = r.allInput();
+    require(m.size() == 2,      "allInput returns all form fields");
+    require(m.at("x") == "10",  "allInput form field x");
+    require(m.at("y") == "20",  "allInput form field y");
 }
 
 static void test_no_body() {
@@ -97,7 +97,7 @@ static void test_no_body() {
     r.method = "GET";
     r.path = "/";
     require(r.input("key", "dfl") == "dfl",  "no body returns default");
-    require(r.all_input().empty(),            "all_input empty without body");
+    require(r.allInput().empty(),            "allInput empty without body");
 }
 
 static void test_only_except() {
@@ -149,14 +149,14 @@ static void test_validate_form() {
 }
 
 int main() {
-    std::cout << "=== Request::input / filled / all_input / validate ===\n";
+    std::cout << "=== Request::input / filled / allInput / validate ===\n";
     test_json_input();
     test_json_null_field();
     test_json_filled();
     test_form_input();
     test_form_url_encoding();
-    test_all_input_json();
-    test_all_input_form();
+    test_allInput_json();
+    test_allInput_form();
     test_no_body();
     test_only_except();
     test_validate_pass();
