@@ -220,8 +220,18 @@ struct Parser {
             while (pos < src.size() && std::isdigit(static_cast<unsigned char>(src[pos]))) ++pos;
         }
         double d;
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
         auto [ptr, ec] = std::from_chars(src.data() + start, src.data() + pos, d);
         if (ec != std::errc{}) throw std::runtime_error("Invalid number");
+#else
+        try {
+            std::string s(src.data() + start, pos - start);
+            std::size_t spos = 0;
+            d = std::stod(s, &spos);
+            if (spos != s.size()) throw std::runtime_error("Invalid number");
+        } catch (const std::invalid_argument&) { throw std::runtime_error("Invalid number"); }
+          catch (const std::out_of_range&) { throw std::runtime_error("Invalid number"); }
+#endif
         return JsonValue(d);
     }
 

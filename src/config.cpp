@@ -40,10 +40,18 @@ double Config::Value::as_double(double default_val) const {
     if (auto *v = std::get_if<bool>(&data))
         return *v ? 1.0 : 0.0;
     if (auto *v = std::get_if<std::string>(&data)) {
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
         double out{};
         if (auto [p, ec] = std::from_chars(v->data(), v->data() + v->size(), out);
             ec == std::errc{})
             return out;
+#else
+        try {
+            std::size_t pos = 0;
+            double out = std::stod(*v, &pos);
+            if (pos == v->size()) return out;
+        } catch (...) {}
+#endif
     }
     return default_val;
 }
@@ -322,10 +330,19 @@ struct JsonParser {
             }
             std::string_view tok = src.substr(start, pos - start);
             if (is_float) {
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
                 double v{};
                 if (auto [p, ec] = std::from_chars(tok.data(), tok.data() + tok.size(), v);
                     ec == std::errc{})
                     return Config::Value{v};
+#else
+                try {
+                    std::string s(tok);
+                    std::size_t pos = 0;
+                    double v = std::stod(s, &pos);
+                    if (pos == s.size()) return Config::Value{v};
+                } catch (...) {}
+#endif
             } else {
                 int64_t v{};
                 if (auto [p, ec] = std::from_chars(tok.data(), tok.data() + tok.size(), v);

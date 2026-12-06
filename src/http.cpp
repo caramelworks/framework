@@ -1107,6 +1107,7 @@ int Application::run(int argc, char **argv) {
         stopping = false;
         auto old_int = std::signal(SIGINT, on_signal);
         auto old_term = std::signal(SIGTERM, on_signal);
+#ifdef __cpp_lib_jthread
         std::jthread shutdown([&](std::stop_token stop) {
             while (!stop.stop_requested() && !stopping)
                 std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -1116,6 +1117,18 @@ int Application::run(int argc, char **argv) {
         const bool success = async_srv.listen(host, port);
         shutdown.request_stop();
         shutdown.join();
+#else
+        std::atomic<bool> shutdown_flag{false};
+        std::thread shutdown([&] {
+            while (!shutdown_flag.load() && !stopping)
+                std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            if (stopping)
+                async_srv.stop();
+        });
+        const bool success = async_srv.listen(host, port);
+        shutdown_flag.store(true);
+        shutdown.join();
+#endif
         std::signal(SIGINT, old_int);
         std::signal(SIGTERM, old_term);
         return success ? 0 : 1;
@@ -1141,6 +1154,7 @@ int Application::run(int argc, char **argv) {
     stopping = 0;
     auto old_int = std::signal(SIGINT, on_signal);
     auto old_term = std::signal(SIGTERM, on_signal);
+#ifdef __cpp_lib_jthread
     std::jthread shutdown([&](std::stop_token stop) {
         while (!stop.stop_requested() && !stopping)
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
@@ -1150,6 +1164,18 @@ int Application::run(int argc, char **argv) {
     const bool success = impl_->server.listen_after_bind();
     shutdown.request_stop();
     shutdown.join();
+#else
+    std::atomic<bool> shutdown_flag{false};
+    std::thread shutdown([&] {
+        while (!shutdown_flag.load() && !stopping)
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        if (stopping)
+            impl_->server.stop();
+    });
+    const bool success = impl_->server.listen_after_bind();
+    shutdown_flag.store(true);
+    shutdown.join();
+#endif
     std::signal(SIGINT, old_int);
     std::signal(SIGTERM, old_term);
     return success ? 0 : 1;
