@@ -357,7 +357,7 @@ class QueryBuilder {
             auto saved_limit = limit_;
             auto saved_offset = offset_;
             auto saved_orders = orders_;
-            where(column + " > ?", {last_id});
+            where(column + " > ?", std::vector<Value>{Value{last_id}});
             order_by(column, true);
             limit_ = size;
             offset_ = std::nullopt;
