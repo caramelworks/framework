@@ -162,8 +162,8 @@ static void test_request_tracker_drain() {
     tracker.enter();
     std::thread worker([&] {
         std::this_thread::sleep_for(30ms);
-        tracker.leave();
         done = true;
+        tracker.leave();
     });
 
     bool ok = tracker.drain(500ms);

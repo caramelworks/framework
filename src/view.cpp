@@ -172,7 +172,11 @@ bool Engine::eval_expr(std::string_view expr_sv, const TemplateMap &vars) {
         } else {
             // Numeric comparison
             is_num_cmp = true;
+#if defined(__cpp_lib_to_chars) && __cpp_lib_to_chars >= 201611L
             std::from_chars(rhs.data(), rhs.data() + rhs.size(), rhs_num);
+#else
+            try { rhs_num = std::stod(std::string(rhs)); } catch (...) {}
+#endif
             lhs_num = lhs_val ? std::stod(lhs_val->to_string().empty() ? "0" : lhs_val->to_string()) : 0.0;
         }
 
