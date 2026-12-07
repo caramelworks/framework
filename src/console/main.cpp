@@ -4,6 +4,7 @@
 #include <caramel/config.hpp>
 #include <caramel/support/json.hpp>
 #include <caramel/support/terminal.hpp>
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>

@@ -79,6 +79,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <ctime>
 #include <functional>
 #include <optional>
 #include <regex>

@@ -1,8 +1,10 @@
 // tests/concurrency.cpp — unit tests for ThreadPool and Concurrency
 #include <caramel/concurrency/pool.hpp>
+#include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <vector>
 

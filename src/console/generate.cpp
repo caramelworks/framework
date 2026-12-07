@@ -1,5 +1,6 @@
 #include "generate.hpp"
 #include <algorithm>
+#include <filesystem>
 #include <caramel/support/terminal.hpp>
 #include <ctime>
 #include <fstream>

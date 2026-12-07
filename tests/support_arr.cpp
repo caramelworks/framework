@@ -1,5 +1,6 @@
 #include <caramel/support/arr.hpp>
 #include <caramel/support/str.hpp>
+#include <algorithm>
 #include <iostream>
 #include <string>
 

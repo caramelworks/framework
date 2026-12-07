@@ -2,6 +2,7 @@
 // Job control: retry/backoff, unique jobs, rate limiting, cancellation
 #pragma once
 #include <caramel/queue/queue.hpp>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <functional>

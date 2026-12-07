@@ -1,4 +1,5 @@
 #include <caramel/http.hpp>
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 #include <string>
