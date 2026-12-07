@@ -1,6 +1,7 @@
 // tests/view.cpp — unit tests for the Blade-like template engine
 #include <caramel/view.hpp>
 #include <cstdlib>
+#include <unistd.h>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
